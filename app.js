@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -221,6 +221,7 @@ async function connectFinance() {
     fin = snap.exists ? structuredClone(snap.data()) : null;
     finStatus = fin ? 'ok' : (snap.metadata.fromCache ? 'loading' : 'empty');
     if (currentView === 'financas') renderFinance();
+    if (currentView === 'dicas') renderMarket();
   }, () => { finStatus = 'error'; if (currentView === 'financas') renderFinance(); });
 }
 
@@ -874,7 +875,28 @@ function renderPlan() {
 }
 
 // ---------- Aba Dicas ----------
+// Orçamento do mercado: o valor vem da área privada (fin.market); o código só tem as proporções
+function renderMarket() {
+  const box = $('#market');
+  if (!box) return;
+  box.innerHTML = '';
+  const m = fin && fin.market;
+  if (!m || !m.budget) return;
+  let rest = m.budget;
+  const parts = MARKET_SPLIT.map(([label, pct], i) => {
+    const v = i === MARKET_SPLIT.length - 1 ? rest : Math.round((m.budget * pct) / 10) * 10;
+    rest -= v;
+    return [label, v];
+  });
+  const perDay = m.days ? m.budget / m.days : null;
+  box.append(el('div', { class: 'card banner' },
+    el('b', {}, `🛒 Mercado: ${brl(m.budget)}${m.people ? ` para ${m.people} pessoas` : ''}${m.until ? ` até o dia ${m.until}` : ''}`),
+    perDay ? el('p', { class: 'muted small' }, `Dá ${brl(perDay)} por dia${m.people ? ` (${brl(perDay / m.people)} por pessoa)` : ''}. A lista e os lugares estão no guia "Mercado do mês", aqui embaixo.`) : null,
+    el('ul', { class: 'fin-lines' }, parts.map(([label, v]) => el('li', {}, el('span', {}, label), el('span', {}, brl(v)))))));
+}
+
 function renderTips() {
+  renderMarket();
   renderStarter();
   renderShopping();
   const g = $('#guides');

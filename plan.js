@@ -131,7 +131,7 @@ const TRAINING_TIPS = `
 // Trajetos (calculados no OpenStreetMap; o tempo real já tem a margem do trânsito)
 const ROUTES = [
   { title: 'Casa → Santa Etelvina (levar a esposa)', info: '15,6 km · 30–40 min de manhã', dest: 'Santa Etelvina, Manaus - AM', steps: [
-    'Saia de casa pelo seu caminho de sempre (Papoula → Girassol) até a <b>Av. Autaz Mirim</b> (Grande Circular).',
+    'Saia de casa pelo seu caminho de sempre até a <b>Av. Autaz Mirim</b> (Grande Circular).',
     'Siga pela Autaz Mirim no sentido da Cidade de Deus / Rei Pelé · 1,6 km.',
     'Na rotatória, pegue a 2ª saída e continue na avenida, que vira <b>Av. Nossa Senhora da Conceição</b> · 2 km.',
     'Na próxima rotatória, pegue a 2ª saída na <b>Av. Margarita</b>, que continua como Av. Arquiteto José Henriques Bento Rodrigues · 1,3 km.',
@@ -147,14 +147,14 @@ const ROUTES = [
     'Mantenha-se à <b>direita</b> e entre na <b>Av. Autaz Mirim</b> descendo · 850 m. A academia (estacionamento do Vitória, antigo Rodrigues) fica do seu lado. <b>Não precisa fazer o retorno.</b>',
   ] },
   { title: 'Casa → Live Academia (sábado e dias saindo de casa)', info: '~3,4 km · 7–10 min', dest: 'Live Academia Autaz Mirim, Manaus', steps: [
-    'Desça pela <b>Rua Papoula</b> e vire à <b>direita</b> na <b>Rua Girassol</b> até a <b>Av. Autaz Mirim</b>.',
+    'Saia de casa pelo seu caminho de sempre até a <b>Av. Autaz Mirim</b>.',
     'Na Autaz Mirim, a academia fica do outro lado. Siga até perto da <b>Av. Rei Pelé</b>.',
     'Faça o <b>retorno em frente à delegacia</b>.',
     'Desça a Autaz Mirim até a academia, que fica do seu lado direito.',
   ] },
-  { title: 'Live Academia → casa', info: '~1,8 km · 3–5 min', dest: 'Rua Batrum, Tancredo Neves, Manaus - AM', steps: [
+  { title: 'Live Academia → casa', info: '~1,8 km · 3–5 min', dest: 'HOME', steps: [
     'Saia do estacionamento virando à <b>direita</b> na <b>Av. Autaz Mirim</b> · 1,2 km.',
-    'Entre no bairro à direita (pela Rua Rio Napo ou pelo seu caminho de sempre) até a Batrum.',
+    'Entre no bairro à direita pelo seu caminho de sempre até em casa.',
   ] },
   { title: 'Casa → trabalho (Coroado)', info: '7,6 km · 15–20 min', dest: 'Coroado, Manaus - AM', steps: [
     'Saia do bairro até a <b>Av. Autaz Mirim</b>.',
@@ -162,15 +162,18 @@ const ROUTES = [
     'Siga em frente: a avenida continua como <b>Av. Cosme Ferreira</b> · 3,7 km.',
     'Já no Coroado, vire à <b>direita</b> na <b>Rua Ouro Preto</b> e siga até o trabalho.',
   ] },
-  { title: 'Trabalho (Coroado) → casa, às 22h', info: '7,1 km · 10–12 min', dest: 'Rua Batrum, Tancredo Neves, Manaus - AM', steps: [
+  { title: 'Trabalho (Coroado) → casa, às 22h', info: '7,1 km · 10–12 min', dest: 'HOME', steps: [
     'Saia pela <b>Rua Ouro Preto</b> até a <b>Av. Cosme Ferreira</b>.',
     'Siga pela Cosme Ferreira no sentido Grande Circular · 3 km.',
     'Passe pelo complexo viário e continue na <b>Av. Autaz Mirim</b> · 2,2 km.',
-    'Entre no bairro à direita até a Batrum.',
+    'Entre no bairro à direita até em casa.',
   ] },
 ];
 
-const mapsLink = (dest) => 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(dest);
+// 'HOME' usa o endereço de Casa salvo no próprio Waze (nenhum endereço fica no código)
+const mapsLink = (dest) => dest === 'HOME'
+  ? 'https://waze.com/ul?favorite=home&navigate=yes'
+  : 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(dest);
 
 const ROUTES_HTML = `
 <p class="muted">O botão abre o Waze já navegando, saindo de onde você estiver, com o trânsito do momento.</p>
@@ -180,7 +183,7 @@ ${ROUTES.map((r) => `
   <ol>${r.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
   <a class="btn ghost maps" href="${mapsLink(r.dest)}" target="_blank" rel="noopener">🚦 Abrir no Waze</a>
 </div>`).join('')}
-<p class="muted small">Pro trajeto ficar exato até a porta, me passe o endereço do trabalho da sua esposa e do seu.</p>`;
+<p class="muted small">Os trajetos para casa usam o endereço de <b>Casa</b> salvo no seu Waze: no Waze, toque em Pesquisar → Casa e salve o seu endereço uma vez.</p>`;
 
 // Frases da capa: uma por dia, em sequência
 const QUOTES = [
@@ -352,6 +355,40 @@ ${[1, 2, 3, 4, 5].map((d) => {
 <p><b>Segurança:</b> comida cozida dura até 3 dias na geladeira. Leve a marmita na bolsa térmica com gelo e esquente bem, até ficar quente no meio, que é o que mata os germes. Se sobrar, não guarde para o dia seguinte: descarte.</p>
 <p><b>Se o trabalho tiver geladeira:</b> guarde a bolsa lá logo que chegar. Se tiver, me conte para eu ajustar.</p>`;
 
+// Mercado do mês com o vale-alimentação: onde comprar e o que levar.
+// O valor do orçamento vem da área privada (finanças); aqui ficam só as proporções.
+const MARKET_SPLIT = [
+  ['🏬 Compra grande no atacarejo (dia 1)', 0.53],
+  ['🥩 Carnes no açougue (dia 1)', 0.27],
+  ['🥬 Feira e peixe (por volta do dia 10)', 0.13],
+  ['🥖 Pão e leite no caminho', 0.07],
+];
+
+const MARKET_HTML = `
+<p><b>Onde comprar (perto de casa, na Autaz Mirim):</b></p>
+<ul>
+<li><b>Atacarejo (Assaí ou Atacadão da Autaz Mirim):</b> a compra grande do mês, de uma vez, no dia que o vale cai. Arroz, feijão, ovos, óleo, café e o que dura. Leve a lista e compare o preço por quilo nas etiquetas: no atacarejo, o fardo ou o pacote grande costuma sair mais barato.</li>
+<li><b>Açougue (Baratão da Carne, na Autaz Mirim):</b> frango e carne moída. Compre de uma vez, divida em porções e congele.</li>
+<li><b>Feira:</b> peixe (jaraqui), macaxeira, verdura e fruta, por volta do dia 10. Pergunte se passa o vale; se não passar, compre no hortifruti do atacarejo.</li>
+<li><b>Mercadinho do bairro:</b> só para emergência (pão, leite). É prático, mas costuma ser o mais caro.</li>
+</ul>
+<p><b>Rede mais barata em Manaus:</b> nas pesquisas de cesta básica do Procon Manaus em 2026, quem mais apareceu com o menor preço foi o <b>DB</b> (Hiper DB) e o <b>Nova Era</b>, na Av. Max Teixeira (Zona Norte). Se passar por lá, vale a compra grande lá. Não vale ir só para isso: a gasolina come a economia.</p>
+<p><b>O vale passa?</b> O Caju funciona na bandeira Visa em supermercado, atacarejo, açougue e padaria. Antes de encher o carrinho, confira no app do Caju ou pergunte no caixa. Produto de limpeza e higiene não é comida: pague com o dinheiro da reserva de mercado.</p>
+<p><b>Lista para 3 pessoas, do dia 1 ao 20:</b></p>
+<ul>
+<li><b>Atacarejo:</b> arroz 5 kg + 2 kg · feijão 3 kg · macarrão 4 pacotes · farinha 1 kg · ovos 2 bandejas de 30 · óleo 2 · café 2 × 500 g · açúcar 2 kg · leite 6 L · aveia 500 g · sardinha 4 latas · cebola 1 kg · alho · tomate 1 kg · banana 2 pencas · sal e temperos.</li>
+<li><b>Açougue:</b> coxa ou sobrecoxa 5 kg · carne moída (acém ou músculo) 2 kg.</li>
+<li><b>Feira (dia 10):</b> jaraqui 2 kg · macaxeira 2 kg · verdura · fruta · tomate e cebola para repor.</li>
+<li><b>No caminho:</b> pão e leite quando acabar.</li>
+</ul>
+<p><b>Regras para durar até o dia 20:</b></p>
+<ol>
+<li>Uma compra grande no dia 1, com lista. Ir ao mercado toda hora é o que mais faz o vale sumir.</li>
+<li>Primeiro o básico (arroz, feijão, ovos, frango); só depois o resto.</li>
+<li>Marmitas no domingo: comida pronta evita iFood e lanche na rua.</li>
+<li>Guarde a nota da compra grande e me mande o total. Com o preço real, eu ajusto a lista do mês seguinte.</li>
+</ol>`;
+
 // Guias (conteúdo fixo do app)
 const GUIDES = [
   ['💊 Suplementos', `
@@ -376,6 +413,8 @@ const GUIDES = [
 </ul>
 <p><b>Como saber se está funcionando:</b> pese e meça a cintura todo domingo. Se a cintura cai e a força no treino se mantém ou sobe, está certo. Se nada mudou em 3 semanas, diminua um pouco o carboidrato da noite.</p>
 <p><b>Água:</b> com 100 kg, calor de Manaus e treino, a meta é ~3,5 L por dia (14 copos de 250 ml).</p>`],
+
+  ['🛒 Mercado do mês: onde comprar e o que levar', MARKET_HTML],
 
   ['🍱 Marmitas: o que levar e como preparar', MEALS_HTML],
 
