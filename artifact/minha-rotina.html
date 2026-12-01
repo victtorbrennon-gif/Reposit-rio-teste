@@ -336,6 +336,87 @@ body.has-timer .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); 
 .warm-head small { color: var(--muted); font-size: .75rem; }
 .warm-chip { background: color-mix(in srgb, var(--hero-sun) 22%, transparent); color: var(--text); }
 
+/* ---------- layout mais prático ---------- */
+/* capa compacta fora da aba Hoje */
+body:not([data-view="hoje"]) .hero { padding: 12px 16px; }
+body:not([data-view="hoje"]) .hero .quote,
+body:not([data-view="hoje"]) .hero .greeting { display: none; }
+body:not([data-view="hoje"]) .hero h1 { font-size: 1.05rem; }
+body:not([data-view="hoje"]) .hero .ring { width: 46px; height: 46px; }
+body:not([data-view="hoje"]) .hero .ring span { font-size: .7rem; }
+body:not([data-view="hoje"]) .hero .sync { margin-top: 4px; }
+
+/* cartão Agora */
+.now-card { border: 2px solid var(--accent); display: grid; gap: 6px; }
+.now-label { color: var(--accent); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .7rem; }
+.now-row { display: flex; align-items: center; gap: 10px; }
+.now-row b { flex: 1; font-size: 1rem; line-height: 1.35; }
+.now-row .btn { flex: none; }
+.now-card p { margin: 0; }
+.task.is-now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* água compacta */
+.water-card { padding: 12px 14px; }
+.water-top { display: flex; align-items: center; gap: 8px; }
+.water-top b { font-size: .95rem; }
+.water-btns { margin-left: auto; display: flex; gap: 6px; }
+.water-btns .btn { padding: 8px 12px; }
+.water-card .water { margin: 10px 0 0; gap: 4px; }
+.water-card .water i { width: 14px; height: 18px; border-width: 1.5px; border-radius: 2px 2px 5px 5px; }
+
+/* contagem por período */
+h3.period { display: flex; align-items: center; gap: 8px; }
+h3.period .pc { margin-left: auto; font-size: .72rem; letter-spacing: 0; background: var(--line); color: var(--muted); border-radius: 999px; padding: 2px 8px; }
+h3.period .pc.full { background: var(--ok); color: #fff; }
+
+/* blocos que abrem e fecham */
+details.fold > summary { list-style: none; cursor: pointer; display: grid; gap: 2px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2 { margin: 0; }
+details.fold > summary h2::after { content: ' ▾'; color: var(--muted); font-size: .8rem; }
+details.fold[open] > summary { margin-bottom: 12px; }
+details.fold[open] > summary h2::after { content: ' ▴'; }
+
+/* seletor de tema */
+.skins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.skin { font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 12px; text-align: left; cursor: pointer; display: grid; gap: 4px; }
+.skin.on { border-color: var(--accent); }
+.skin small { color: var(--muted); font-size: .75rem; }
+.skin-dots { display: flex; gap: 4px; }
+.skin-dots i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgb(127 127 127 / .3); }
+
+/* ---------- tema Rubro-negro (preto e vermelho, sempre escuro) ---------- */
+html:root[data-skin="rubronegro"] {
+  --bg: #0a0a0a;
+  --card: #151515;
+  --text: #f5f5f5;
+  --muted: #a8a8a8;
+  --line: #2b2b2b;
+  --accent: #d10a0a;
+  --accent-soft: #2a0b0b;
+  --ok: #22c55e;
+  --danger: #ff5252;
+  --hero-night: #000000;
+  --hero-dawn: #8b0000;
+  --hero-sun: #ff2e2e;
+  --hero-text: #ffffff;
+  color-scheme: dark;
+}
+/* vermelho mais claro para texto sobre fundo escuro */
+html[data-skin="rubronegro"] .btn.ghost,
+html[data-skin="rubronegro"] .chip,
+html[data-skin="rubronegro"] .why.alt,
+html[data-skin="rubronegro"] .fin-next small,
+html[data-skin="rubronegro"] .now-label,
+html[data-skin="rubronegro"] .cal-help summary,
+html[data-skin="rubronegro"] .ob-import summary,
+html[data-skin="rubronegro"] .stat span,
+html[data-skin="rubronegro"] .tabs button.active { color: #ff5c5c; }
+html[data-skin="rubronegro"] .timer-actions .stop { color: #fff; }
+html[data-skin="rubronegro"] .hero { background:
+  radial-gradient(120% 90% at 85% 115%, #ff2e2e 0%, transparent 45%),
+  linear-gradient(165deg, #000 0%, #000 40%, #8b0000 100%); }
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -390,19 +471,21 @@ body.has-timer .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); 
         </details>
       </div>
 
-      <div id="today-list"></div>
+      <div class="card now-card" id="now" hidden></div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2>💧 Água</h2>
-          <span class="muted" id="water-label">0 / 8 copos</span>
+      <div class="card water-card">
+        <div class="water-top">
+          <b>💧 Água</b>
+          <span class="muted small" id="water-label">0 / 8 copos</span>
+          <div class="water-btns">
+            <button class="btn ghost" id="water-minus" type="button" aria-label="Tirar um copo">−</button>
+            <button class="btn" id="water-plus" type="button">+ copo</button>
+          </div>
         </div>
         <div class="water" id="water"></div>
-        <div class="row">
-          <button class="btn ghost" id="water-minus">− copo</button>
-          <button class="btn" id="water-plus">+ copo</button>
-        </div>
       </div>
+
+      <div id="today-list"></div>
 
       <div class="card">
         <div class="card-head">
@@ -435,77 +518,13 @@ body.has-timer .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); 
       <div id="guides"></div>
     </section>
 
-    <!-- ROTINA -->
-    <section class="view" id="view-rotina" hidden>
-      <div class="card">
-        <h2 id="form-title">Nova atividade</h2>
-        <form id="item-form">
-          <input type="hidden" id="f-id">
-          <label>Atividade
-            <input id="f-title" required maxlength="60" placeholder="Ex.: Academia, Ler 20 min…">
-          </label>
-          <div class="row">
-            <label class="grow">Período
-              <select id="f-period">
-                <option value="manha">🌅 Manhã</option>
-                <option value="tarde">☀️ Tarde</option>
-                <option value="noite">🌙 Noite</option>
-              </select>
-            </label>
-            <label class="grow">Horário (opcional)
-              <input id="f-time" type="time">
-            </label>
-          </div>
-          <fieldset>
-            <legend>Dias</legend>
-            <div class="days" id="f-days"></div>
-          </fieldset>
-          <div class="row">
-            <button type="button" class="btn ghost" id="f-cancel" hidden>Cancelar</button>
-            <button class="btn grow" type="submit" id="f-submit">Adicionar</button>
-          </div>
-        </form>
-      </div>
-      <div id="manage-list"></div>
-    </section>
-
     <!-- FINANÇAS -->
     <section class="view" id="view-financas" hidden>
       <div id="fin"></div>
     </section>
 
-    <!-- PROGRESSO -->
+    <!-- MAIS: progresso, rotina, aparência, lembretes, revisão e backup -->
     <section class="view" id="view-progresso" hidden>
-      <div class="card banner">
-        <b>📤 Revisão de segunda</b>
-        <p class="muted small">Toda segunda, mande o resumo da semana na conversa com o Claude. Ele analisa o que você fez e ajusta a rotina.</p>
-        <button class="btn" id="share-summary" type="button" style="width:100%">Enviar resumo da semana</button>
-        <textarea id="summary-box" rows="10" hidden aria-label="Resumo da semana"></textarea>
-      </div>
-      <div class="card">
-        <h2>🔔 Lembretes no iPhone</h2>
-        <p class="muted small">Toque em cada botão e confirme <b>Assinar</b>. Os avisos chegam pelo app Calendário, mesmo com este app fechado.</p>
-        <div class="row">
-          <a class="btn grow cal-link" data-file="rotina.ics">📅 Rotina</a>
-          <a class="btn grow cal-link" data-file="agua.ics">💧 Água</a>
-        </div>
-        <details class="cal-help">
-          <summary class="small">Não está tocando? Veja como ligar os alertas</summary>
-          <ol class="small">
-            <li>Abra <b>Ajustes → Apps → Calendário → Contas</b> (em iPhones mais antigos: <b>Ajustes → Calendário → Contas</b>).</li>
-            <li>Toque em <b>Calendários Assinados</b> e depois em <b>Minha Rotina</b>.</li>
-            <li>Desligue <b>Remover Alertas</b>. Faça o mesmo em <b>Água</b>.</li>
-            <li>Em <b>Ajustes → Notificações → Calendário</b>, deixe as notificações ligadas.</li>
-          </ol>
-          <p class="small">Se o botão não abrir o Calendário: em <b>Ajustes → Apps → Calendário → Contas → Adicionar Conta → Outra → Adicionar Calendário Assinado</b>, cole o link:</p>
-          <div class="row">
-            <button class="btn ghost grow cal-copy" type="button" data-file="rotina.ics">Copiar link da Rotina</button>
-            <button class="btn ghost grow cal-copy" type="button" data-file="agua.ics">Copiar link da Água</button>
-          </div>
-          <textarea id="cal-url-box" rows="2" hidden aria-label="Link do calendário"></textarea>
-          <p class="small muted">Os lembretes seguem a rotina sugerida. Quando o Claude ajustar a rotina nas revisões de segunda, eles se atualizam sozinhos. Mudanças que você fizer à mão na aba Rotina não vão para o calendário.</p>
-        </details>
-      </div>
       <div class="stats">
         <div class="stat"><span id="st-streak">0</span><small>dias seguidos ≥ 80%</small></div>
         <div class="stat"><span id="st-week">0%</span><small>média 7 dias</small></div>
@@ -533,19 +552,88 @@ body.has-timer .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); 
         <p class="muted small">Meça a cintura na altura do umbigo, sem encolher a barriga.</p>
         <div id="body-list"></div>
       </div>
+      <details class="card fold" id="rotina-box">
+        <summary><h2>🗓️ Editar rotina</h2><span class="muted small">adicionar, mudar ou tirar atividades</span></summary>
+        <h2 id="form-title">Nova atividade</h2>
+        <form id="item-form">
+          <input type="hidden" id="f-id">
+          <label>Atividade
+            <input id="f-title" required maxlength="60" placeholder="Ex.: Academia, Ler 20 min…">
+          </label>
+          <div class="row">
+            <label class="grow">Período
+              <select id="f-period">
+                <option value="manha">🌅 Manhã</option>
+                <option value="tarde">☀️ Tarde</option>
+                <option value="noite">🌙 Noite</option>
+              </select>
+            </label>
+            <label class="grow">Horário (opcional)
+              <input id="f-time" type="time">
+            </label>
+          </div>
+          <fieldset>
+            <legend>Dias</legend>
+            <div class="days" id="f-days"></div>
+          </fieldset>
+          <div class="row">
+            <button type="button" class="btn ghost" id="f-cancel" hidden>Cancelar</button>
+            <button class="btn grow" type="submit" id="f-submit">Adicionar</button>
+          </div>
+        </form>
+        <div id="manage-list"></div>
+      </details>
+
       <div class="card">
-        <h2>Backup</h2>
-        <p class="muted small">Os dados ficam só neste aparelho. Exporte para guardar uma cópia ou passar para outro celular.</p>
+        <h2>🎨 Tema</h2>
+        <div class="skins" id="skins"></div>
+      </div>
+
+      <div class="card">
+        <h2>🔔 Lembretes no iPhone</h2>
+        <p class="muted small">Toque em cada botão e confirme <b>Assinar</b>. Os avisos chegam pelo app Calendário, mesmo com este app fechado.</p>
         <div class="row">
-          <button class="btn ghost grow web-only" id="export">Exportar</button>
-          <label class="btn ghost grow file">Importar<input type="file" id="import" accept="application/json"></label>
+          <a class="btn grow cal-link" data-file="rotina.ics">📅 Rotina</a>
+          <a class="btn grow cal-link" data-file="agua.ics">💧 Água</a>
         </div>
+        <details class="cal-help">
+          <summary class="small">Não está tocando? Veja como ligar os alertas</summary>
+          <ol class="small">
+            <li>Abra <b>Ajustes → Apps → Calendário → Contas</b> (em iPhones mais antigos: <b>Ajustes → Calendário → Contas</b>).</li>
+            <li>Toque em <b>Calendários Assinados</b> e depois em <b>Minha Rotina</b>.</li>
+            <li>Desligue <b>Remover Alertas</b>. Faça o mesmo em <b>Água</b>.</li>
+            <li>Em <b>Ajustes → Notificações → Calendário</b>, deixe as notificações ligadas.</li>
+          </ol>
+          <p class="small">Se o botão não abrir o Calendário: em <b>Ajustes → Apps → Calendário → Contas → Adicionar Conta → Outra → Adicionar Calendário Assinado</b>, cole o link:</p>
+          <div class="row">
+            <button class="btn ghost grow cal-copy" type="button" data-file="rotina.ics">Copiar link da Rotina</button>
+            <button class="btn ghost grow cal-copy" type="button" data-file="agua.ics">Copiar link da Água</button>
+          </div>
+          <textarea id="cal-url-box" rows="2" hidden aria-label="Link do calendário"></textarea>
+          <p class="small muted">Os lembretes seguem a rotina sugerida. Quando o Claude ajustar a rotina nas revisões de segunda, eles se atualizam sozinhos. Mudanças que você fizer à mão em Editar rotina não vão para o calendário.</p>
+        </details>
+      </div>
+      <details class="card fold">
+        <summary><h2>📤 Revisão de segunda</h2><span class="muted small">o Claude lê seus dados sozinho</span></summary>
+        <p class="muted small">Toda segunda de manhã o Claude lê o que você marcou aqui e analisa a semana. Se quiser mandar um resumo na conversa mesmo assim, use o botão.</p>
+        <button class="btn ghost" id="share-summary" type="button" style="width:100%">Copiar resumo da semana</button>
+        <textarea id="summary-box" rows="10" hidden aria-label="Resumo da semana"></textarea>
+      </details>
+
+      <div class="card">
+        <h2>⚙️ Ajustes</h2>
         <label class="inline">Meta de água (copos/dia)
           <input type="number" id="water-goal" min="1" max="30">
         </label>
-        <div class="row version-row web-only">
+        <p class="muted small claude-only">Seus dados ficam salvos online, na sua conta do Claude.</p>
+        <p class="muted small web-only">Os dados ficam só neste aparelho. Exporte para guardar uma cópia.</p>
+        <div class="row">
+          <button class="btn ghost grow web-only" id="export">Exportar</button>
+          <label class="btn ghost grow file">Importar backup<input type="file" id="import" accept="application/json"></label>
+        </div>
+        <div class="row version-row">
           <span class="muted small" id="app-version"></span>
-          <button class="btn ghost" id="update-app" type="button">🔄 Atualizar app</button>
+          <button class="btn ghost web-only" id="update-app" type="button">🔄 Atualizar app</button>
         </div>
       </div>
     </section>
@@ -573,10 +661,9 @@ body.has-timer .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); 
   <nav class="tabs">
     <button data-view="hoje" class="active"><span>✅</span>Hoje</button>
     <button data-view="plano"><span>🏋️</span>Plano</button>
-    <button data-view="dicas"><span>💡</span>Dicas</button>
-    <button data-view="rotina"><span>🗓️</span>Rotina</button>
     <button data-view="financas"><span>💰</span>Finanças</button>
-    <button data-view="progresso"><span>📈</span>Progresso</button>
+    <button data-view="dicas"><span>💡</span>Dicas</button>
+    <button data-view="progresso"><span>📊</span>Mais</button>
   </nav>
 
   <script>
@@ -1036,12 +1123,12 @@ const GUIDES = [
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '3.4';
+const APP_VERSION = '4.0';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -1060,6 +1147,7 @@ const DEFAULT_STATE = {
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
+  skin: 'amanhecer', // tema: amanhecer | rubronegro
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -1162,6 +1250,7 @@ function applyRemote() {
   }
   if (!next.startDate) next.startDate = todayKey();
   state = next;
+  applySkin(state.skin);
   written = Object.fromEntries(Object.entries(docsFromState()).map(([p, b]) => [p, JSON.stringify(b)]));
   saveLocal();
   renderAll();
@@ -1501,6 +1590,31 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// ---------- Temas ----------
+const SKINS = {
+  amanhecer: { name: 'Amanhecer', sub: 'azul e laranja', dots: ['#1b2a4a', '#c2410c', '#fbbf24'] },
+  rubronegro: { name: 'Rubro-negro', sub: 'preto e vermelho', dots: ['#000000', '#b00000', '#ff2e2e'] },
+};
+function applySkin(skin) {
+  const s = SKINS[skin] ? skin : 'amanhecer';
+  document.documentElement.dataset.skin = s;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : '#4f46e5');
+}
+function renderSkins() {
+  const box = $('#skins');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const [key, s] of Object.entries(SKINS)) {
+    const on = (state.skin || 'amanhecer') === key;
+    box.append(el('button', { type: 'button', class: 'skin' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => {
+      state.skin = key; applySkin(key); save(); renderSkins(); toast(`Tema ${s.name} ✓`);
+    } },
+      el('span', { class: 'skin-dots' }, s.dots.map((c) => el('i', { style: `background:${c}` }))),
+      el('b', {}, s.name), el('small', {}, s.sub)));
+  }
+}
+
 // ---------- Aba Hoje ----------
 function renderHeader() {
   const now = new Date();
@@ -1516,6 +1630,34 @@ function renderHeader() {
   const pct = Math.round((r ?? 0) * 100);
   $('#ring-fg').style.strokeDashoffset = 100 - pct;
   $('#ring-text').textContent = `${pct}%`;
+}
+
+// "Agora": a atividade pendente do momento (a mais recente que já passou da hora ou a próxima)
+let nowId = null;
+function renderNow(items, done) {
+  const box = $('#now');
+  const d = new Date();
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const pending = items.filter((i) => i.time && !done.includes(i.id));
+  const late = pending.filter((i) => i.time <= hm);
+  const next = pending.filter((i) => i.time > hm);
+  const cur = late.length ? late[late.length - 1] : next[0];
+  const after = cur ? pending.find((i) => i.time > cur.time && i.id !== cur.id) : null;
+  nowId = cur ? cur.id : null;
+  box.innerHTML = '';
+  box.hidden = !items.length;
+  if (!items.length) return;
+  if (!cur) {
+    box.append(el('b', {}, 'Tudo com horário de hoje está feito 🎉'), el('p', { class: 'muted small' }, 'Confira se faltou algo sem horário na lista.'));
+    return;
+  }
+  box.append(
+    el('small', { class: 'now-label' }, cur.time <= hm ? `Agora · ${cur.time}` : `Próximo · ${cur.time}`),
+    el('div', { class: 'now-row' },
+      el('b', {}, cur.title),
+      el('button', { class: 'btn', type: 'button', onclick: () => toggleDone(cur.id) }, '✔ Feito')),
+    after ? el('p', { class: 'muted small' }, `Depois: ${after.time} · ${after.title}`) : null,
+    late.length > 1 ? el('p', { class: 'muted small' }, `${late.length - 1} atividade(s) atrasada(s) mais cedo na lista.`) : null);
 }
 
 function toggleDone(id) {
@@ -1550,16 +1692,18 @@ function renderToday() {
   const items = itemsFor(new Date());
   const done = state.done[todayKey()] || [];
   if (!items.length) {
-    wrap.append(el('div', { class: 'empty' }, 'Nada programado pra hoje. Adicione atividades na aba Rotina 🗓️'));
+    wrap.append(el('div', { class: 'empty' }, 'Nada programado pra hoje. Adicione atividades em Mais → Editar rotina 🗓️'));
   }
+  renderNow(items, done);
   for (const [p, label] of Object.entries(PERIODS)) {
     const group = items.filter((i) => i.period === p);
     if (!group.length) continue;
-    wrap.append(el('h3', {}, label));
+    const g = group.filter((i) => done.includes(i.id)).length;
+    wrap.append(el('h3', { class: 'period' }, label, el('span', { class: g === group.length ? 'pc full' : 'pc' }, `${g}/${group.length}`)));
     for (const it of group) {
       const isDone = done.includes(it.id);
       wrap.append(el('div', {
-        class: 'task' + (isDone ? ' done' : ''), role: 'checkbox', 'aria-checked': String(isDone), tabindex: '0',
+        class: 'task' + (isDone ? ' done' : '') + (it.id === nowId ? ' is-now' : ''), role: 'checkbox', 'aria-checked': String(isDone), tabindex: '0',
         onclick: () => toggleDone(it.id),
         onkeydown: (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleDone(it.id); } },
       },
@@ -1645,7 +1789,8 @@ function editItem(it) {
   $('#f-submit').textContent = 'Salvar';
   $('#f-cancel').hidden = false;
   renderDayPicker();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const box = $('#rotina-box'); if (box) box.open = true;
+  $('#item-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
   $('#f-title').focus();
 }
 
@@ -2263,6 +2408,7 @@ async function copyText(text, okMsg, fallbackBox) {
 let currentView = 'hoje';
 function show(view) {
   currentView = view;
+  document.body.dataset.view = view;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   renderAll();
@@ -2275,7 +2421,7 @@ function renderAll() {
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
   if (currentView === 'rotina') renderManage();
-  if (currentView === 'progresso') renderProgress();
+  if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }
 
 // ---------- Inicialização ----------
@@ -2337,6 +2483,8 @@ setInterval(() => { if (todayKey() !== lastDay) { lastDay = todayKey(); renderAl
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); updateTimer(); if (timer) lockScreen(); } });
 
 document.body.classList.toggle('in-claude', IN_CLAUDE);
+document.body.dataset.view = 'hoje';
+applySkin(state.skin);
 resetForm();
 saveLocal();
 renderAll();

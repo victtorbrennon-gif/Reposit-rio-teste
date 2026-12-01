@@ -2,12 +2,12 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '3.4';
+const APP_VERSION = '4.0';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -26,6 +26,7 @@ const DEFAULT_STATE = {
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
+  skin: 'amanhecer', // tema: amanhecer | rubronegro
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -128,6 +129,7 @@ function applyRemote() {
   }
   if (!next.startDate) next.startDate = todayKey();
   state = next;
+  applySkin(state.skin);
   written = Object.fromEntries(Object.entries(docsFromState()).map(([p, b]) => [p, JSON.stringify(b)]));
   saveLocal();
   renderAll();
@@ -467,6 +469,31 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// ---------- Temas ----------
+const SKINS = {
+  amanhecer: { name: 'Amanhecer', sub: 'azul e laranja', dots: ['#1b2a4a', '#c2410c', '#fbbf24'] },
+  rubronegro: { name: 'Rubro-negro', sub: 'preto e vermelho', dots: ['#000000', '#b00000', '#ff2e2e'] },
+};
+function applySkin(skin) {
+  const s = SKINS[skin] ? skin : 'amanhecer';
+  document.documentElement.dataset.skin = s;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : '#4f46e5');
+}
+function renderSkins() {
+  const box = $('#skins');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const [key, s] of Object.entries(SKINS)) {
+    const on = (state.skin || 'amanhecer') === key;
+    box.append(el('button', { type: 'button', class: 'skin' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => {
+      state.skin = key; applySkin(key); save(); renderSkins(); toast(`Tema ${s.name} ✓`);
+    } },
+      el('span', { class: 'skin-dots' }, s.dots.map((c) => el('i', { style: `background:${c}` }))),
+      el('b', {}, s.name), el('small', {}, s.sub)));
+  }
+}
+
 // ---------- Aba Hoje ----------
 function renderHeader() {
   const now = new Date();
@@ -482,6 +509,34 @@ function renderHeader() {
   const pct = Math.round((r ?? 0) * 100);
   $('#ring-fg').style.strokeDashoffset = 100 - pct;
   $('#ring-text').textContent = `${pct}%`;
+}
+
+// "Agora": a atividade pendente do momento (a mais recente que já passou da hora ou a próxima)
+let nowId = null;
+function renderNow(items, done) {
+  const box = $('#now');
+  const d = new Date();
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const pending = items.filter((i) => i.time && !done.includes(i.id));
+  const late = pending.filter((i) => i.time <= hm);
+  const next = pending.filter((i) => i.time > hm);
+  const cur = late.length ? late[late.length - 1] : next[0];
+  const after = cur ? pending.find((i) => i.time > cur.time && i.id !== cur.id) : null;
+  nowId = cur ? cur.id : null;
+  box.innerHTML = '';
+  box.hidden = !items.length;
+  if (!items.length) return;
+  if (!cur) {
+    box.append(el('b', {}, 'Tudo com horário de hoje está feito 🎉'), el('p', { class: 'muted small' }, 'Confira se faltou algo sem horário na lista.'));
+    return;
+  }
+  box.append(
+    el('small', { class: 'now-label' }, cur.time <= hm ? `Agora · ${cur.time}` : `Próximo · ${cur.time}`),
+    el('div', { class: 'now-row' },
+      el('b', {}, cur.title),
+      el('button', { class: 'btn', type: 'button', onclick: () => toggleDone(cur.id) }, '✔ Feito')),
+    after ? el('p', { class: 'muted small' }, `Depois: ${after.time} · ${after.title}`) : null,
+    late.length > 1 ? el('p', { class: 'muted small' }, `${late.length - 1} atividade(s) atrasada(s) mais cedo na lista.`) : null);
 }
 
 function toggleDone(id) {
@@ -516,16 +571,18 @@ function renderToday() {
   const items = itemsFor(new Date());
   const done = state.done[todayKey()] || [];
   if (!items.length) {
-    wrap.append(el('div', { class: 'empty' }, 'Nada programado pra hoje. Adicione atividades na aba Rotina 🗓️'));
+    wrap.append(el('div', { class: 'empty' }, 'Nada programado pra hoje. Adicione atividades em Mais → Editar rotina 🗓️'));
   }
+  renderNow(items, done);
   for (const [p, label] of Object.entries(PERIODS)) {
     const group = items.filter((i) => i.period === p);
     if (!group.length) continue;
-    wrap.append(el('h3', {}, label));
+    const g = group.filter((i) => done.includes(i.id)).length;
+    wrap.append(el('h3', { class: 'period' }, label, el('span', { class: g === group.length ? 'pc full' : 'pc' }, `${g}/${group.length}`)));
     for (const it of group) {
       const isDone = done.includes(it.id);
       wrap.append(el('div', {
-        class: 'task' + (isDone ? ' done' : ''), role: 'checkbox', 'aria-checked': String(isDone), tabindex: '0',
+        class: 'task' + (isDone ? ' done' : '') + (it.id === nowId ? ' is-now' : ''), role: 'checkbox', 'aria-checked': String(isDone), tabindex: '0',
         onclick: () => toggleDone(it.id),
         onkeydown: (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleDone(it.id); } },
       },
@@ -611,7 +668,8 @@ function editItem(it) {
   $('#f-submit').textContent = 'Salvar';
   $('#f-cancel').hidden = false;
   renderDayPicker();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const box = $('#rotina-box'); if (box) box.open = true;
+  $('#item-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
   $('#f-title').focus();
 }
 
@@ -1229,6 +1287,7 @@ async function copyText(text, okMsg, fallbackBox) {
 let currentView = 'hoje';
 function show(view) {
   currentView = view;
+  document.body.dataset.view = view;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   renderAll();
@@ -1241,7 +1300,7 @@ function renderAll() {
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
   if (currentView === 'rotina') renderManage();
-  if (currentView === 'progresso') renderProgress();
+  if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }
 
 // ---------- Inicialização ----------
@@ -1303,6 +1362,8 @@ setInterval(() => { if (todayKey() !== lastDay) { lastDay = todayKey(); renderAl
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); updateTimer(); if (timer) lockScreen(); } });
 
 document.body.classList.toggle('in-claude', IN_CLAUDE);
+document.body.dataset.view = 'hoje';
+applySkin(state.skin);
 resetForm();
 saveLocal();
 renderAll();
