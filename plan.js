@@ -219,54 +219,50 @@ const QUOTES = [
   'Você já começou. Agora o único jeito de perder é parar.',
 ];
 
-// Lista de compras: [grupo, semanal?, itens]
+// Lista de compras do mês: 3 pessoas, do dia 1 ao dia 20 (quando o vale acaba).
+// [grupo, renova todo mês?, itens]. Item: [o que e quanto, explicação].
 const SHOPPING = [
-  ['🥩 Proteínas', true, [
-    'Ovos: 1 bandeja de 30 (a proteína mais barata)',
-    'Frango (coxa ou sobrecoxa, mais em conta que o peito): 2 kg',
-    'Carne moída (acém ou músculo, mais em conta que o patinho): 1 kg',
-    'Peixe (jaraqui, o mais em conta): 1 kg',
-    'Sardinha em lata: 2 (lanche rápido)',
-    'Iogurte natural: 1 pote grande',
-    'Leite: 2 L',
+  ['🏬 Atacarejo, dia 1 (Assaí ou Atacadão da Autaz Mirim)', true, [
+    ['Café em pó: 4 pacotes de 500 g (2 kg)', 'Vocês tomam muito café: isso dá uns 100 g por dia para a casa. O pacote de 500 g a vácuo sai mais barato por quilo que o de 250 g. Pegue a marca tradicional mais barata, não a gourmet.'],
+    ['Açúcar: 3 kg', 'Muito café pede mais açúcar. O pacote de 5 kg às vezes sai mais barato: compare o preço por quilo.'],
+    ['Filtro de papel nº 103: 1 caixa (ou um coador de pano)', 'O coador de pano custa pouco, dura meses e corta essa compra.'],
+    ['Arroz tipo 1: 1 pacote de 5 kg + 1 de 2 kg', 'Uns 120 g cru por pessoa por dia. O pacote de 5 kg é o mais barato por quilo.'],
+    ['Feijão: 3 kg', 'Com o arroz, é a base do prato e da marmita.'],
+    ['Ovos: 2 bandejas de 30', 'A proteína mais barata que existe. Uma bandeja a cada 10 dias.'],
+    ['Leite: 6 caixas de 1 L', 'Se o fardo de 12 estiver mais barato por litro, leve o fardo: o leite de caixa dura meses fechado.'],
+    ['Macarrão: 4 pacotes de 500 g', 'Refeição rápida e barata quando o arroz acabar ou faltar tempo.'],
+    ['Farinha de mandioca: 1 kg', ''],
+    ['Óleo: 2 garrafas de 900 ml', ''],
+    ['Aveia em flocos: 500 g', 'Com leite e banana vira lanche e café da manhã.'],
+    ['Sardinha em lata: 4', 'Lanche rápido com proteína para levar no trabalho.'],
+    ['Sal, colorau e temperos', 'Só o que acabou.'],
+    ['Cebola 1 kg, alho e tomate 1 kg', 'No hortifruti do próprio atacarejo.'],
+    ['Banana: 2 pencas', 'Pré-treino e lanche das 18h.'],
   ]],
-  ['🍚 Carboidratos', true, [
-    'Arroz: 2 kg',
-    'Feijão: 1 kg',
-    'Macaxeira: 2 kg',
-    'Batata-doce: 1 kg',
-    'Aveia em flocos: 500 g',
-    'Goma de tapioca ou pão integral: 1 kg ou 1 pacote',
+  ['🥩 Açougue, dia 1 (Baratão da Carne, na Autaz Mirim)', true, [
+    ['Coxa ou sobrecoxa de frango: 5 kg', 'Bem mais em conta que o peito. Em casa, divida em porções de 500 g e congele.'],
+    ['Carne moída (acém ou músculo): 2 kg', 'Mais em conta que o patinho. Também em porções no congelador.'],
   ]],
-  ['🥦 Verduras e legumes', true, [
-    'Tomate: 1 kg',
-    'Cebola: 1 kg',
-    'Alho: 1 cabeça',
-    'Pepino: 4 un',
-    'Couve ou alface: 2 maços',
-    'Cenoura: 500 g',
-    'Jerimum (abóbora): 1 pedaço',
-    'Cheiro-verde: 2 maços',
+  ['🥬 Feira, por volta do dia 10', true, [
+    ['Jaraqui: 2 kg', 'O peixe mais em conta. Para o almoço em casa, não para a marmita.'],
+    ['Macaxeira: 2 kg', ''],
+    ['Verdura (couve, cheiro-verde) e fruta (mamão)', ''],
+    ['Tomate e cebola para repor', ''],
   ]],
-  ['🍌 Frutas', true, [
-    'Banana: 2 pencas (pré-treino e lanches)',
-    'Mamão: 1 un',
-    'Limão: 1 kg',
+  ['🥖 No caminho, quando acabar (padaria ou mercadinho)', true, [
+    ['Pão', 'Compre só o do dia. É aqui que o dinheiro escapa sem perceber.'],
+    ['Leite extra, se acabar antes do dia 20', ''],
   ]],
-  ['🧂 Despensa (quando acabar)', false, [
-    'Café em pó: 500 g (substitui o pré-treino)',
-    'Azeite ou óleo: 1 garrafa',
-    'Castanha-do-pará: 200 g (2 por dia)',
-    'Sal, colorau, pimenta-do-reino',
+  ['🧴 Limpeza e higiene (com dinheiro, não com o Caju)', true, [
+    ['Detergente, sabão, papel higiênico e pasta de dente', 'O vale é para comida. Isso sai da reserva de mercado e farmácia.'],
   ]],
-  ['💊 Suplementos (por ordem)', false, [
-    'Creatina: ✅ já tem',
-    'Whey concentrado: 900 g. Só depois de limpar o nome; ovos e frango já dão conta',
-    'Opcional: cafeína em cápsula de 200 mg (mais barata que pré-treino)',
+  ['💊 Suplementos', false, [
+    ['Creatina', '✅ Você já tem. 5 g todo dia.'],
+    ['Whey concentrado: 900 g', 'Só depois de limpar o nome. Ovos e frango já dão conta.'],
   ]],
 ];
 
-const SHOPPING_TIPS = 'Versão econômica. Pague com o Caju primeiro e compare o preço por quilo. Quantidades para 1 pessoa por 1 semana. Se a esposa comer junto, aumente arroz, feijão, legumes e frutas. Faça o mercado no sábado, depois do turno, para preparar as marmitas no domingo. Para economizar, compre frango e peixe na feira ou em promoção e congele em porções.';
+const SHOPPING_TIPS = 'Para 3 pessoas, do dia 1 ao dia 20. Pague com o Caju primeiro, faça uma compra grande só e compare o preço por quilo na etiqueta. No começo do mês, toque em "Recomeçar a lista do mês".';
 
 // Cardápio por dia da semana (0 = domingo). work = true leva marmita pro trabalho.
 const WEEK_MENU = {
@@ -374,13 +370,7 @@ const MARKET_HTML = `
 </ul>
 <p><b>Rede mais barata em Manaus:</b> nas pesquisas de cesta básica do Procon Manaus em 2026, quem mais apareceu com o menor preço foi o <b>DB</b> (Hiper DB) e o <b>Nova Era</b>, na Av. Max Teixeira (Zona Norte). Se passar por lá, vale a compra grande lá. Não vale ir só para isso: a gasolina come a economia.</p>
 <p><b>O vale passa?</b> O Caju funciona na bandeira Visa em supermercado, atacarejo, açougue e padaria. Antes de encher o carrinho, confira no app do Caju ou pergunte no caixa. Produto de limpeza e higiene não é comida: pague com o dinheiro da reserva de mercado.</p>
-<p><b>Lista para 3 pessoas, do dia 1 ao 20:</b></p>
-<ul>
-<li><b>Atacarejo:</b> arroz 5 kg + 2 kg · feijão 3 kg · macarrão 4 pacotes · farinha 1 kg · ovos 2 bandejas de 30 · óleo 2 · café 2 × 500 g · açúcar 2 kg · leite 6 L · aveia 500 g · sardinha 4 latas · cebola 1 kg · alho · tomate 1 kg · banana 2 pencas · sal e temperos.</li>
-<li><b>Açougue:</b> coxa ou sobrecoxa 5 kg · carne moída (acém ou músculo) 2 kg.</li>
-<li><b>Feira (dia 10):</b> jaraqui 2 kg · macaxeira 2 kg · verdura · fruta · tomate e cebola para repor.</li>
-<li><b>No caminho:</b> pão e leite quando acabar.</li>
-</ul>
+<p><b>A lista completa,</b> com quantidades, onde comprar e o porquê de cada item, está na <b>🛒 Lista de compras</b>, aqui na aba Dicas, com caixinhas para marcar no mercado.</p>
 <p><b>Regras para durar até o dia 20:</b></p>
 <ol>
 <li>Uma compra grande no dia 1, com lista. Ir ao mercado toda hora é o que mais faz o vale sumir.</li>

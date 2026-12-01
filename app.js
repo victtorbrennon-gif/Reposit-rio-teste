@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -945,27 +945,30 @@ function renderShopping() {
   const wasOpen = box.querySelector('details')?.open;
   box.innerHTML = '';
   state.shop = state.shop || {};
-  const total = SHOPPING.reduce((s, [, , items]) => s + items.length, 0);
-  const got = SHOPPING.reduce((s, [, , items]) => s + items.filter((i) => state.shop[i]).length, 0);
-  const d = el('details', { class: 'card guide' }, el('summary', {}, `🛒 Lista de compras (${got}/${total})`));
+  const norm = (it) => (Array.isArray(it) ? it : [it, '']);
+  const all = SHOPPING.flatMap(([, , items]) => items.map((it) => norm(it)[0]));
+  const got = all.filter((n) => state.shop[n]).length;
+  const d = el('details', { class: 'card guide' }, el('summary', {}, `🛒 Lista de compras do mês (${got}/${all.length})`));
   if (wasOpen) d.open = true;
   d.append(el('p', { class: 'muted small' }, SHOPPING_TIPS));
-  for (const [group, weekly, items] of SHOPPING) {
+  for (const [group, , items] of SHOPPING) {
     d.append(el('h3', {}, group));
-    for (const item of items) {
-      const id = 'shop-' + item.replace(/\W+/g, '-');
+    for (const it of items) {
+      const [name, why] = norm(it);
+      const id = 'shop-' + name.replace(/\W+/g, '-').slice(0, 60);
       const cb = el('input', { type: 'checkbox', id, onchange: (e) => {
-        if (e.target.checked) state.shop[item] = true; else delete state.shop[item];
+        if (e.target.checked) state.shop[name] = true; else delete state.shop[name];
         save(); renderShopping();
       } });
-      cb.checked = !!state.shop[item];
-      d.append(el('label', { class: 'shop-item' + (cb.checked ? ' got' : ''), for: id }, cb, el('span', {}, item)));
+      cb.checked = !!state.shop[name];
+      d.append(el('label', { class: 'shop-item starter' + (cb.checked ? ' got' : ''), for: id }, cb,
+        el('span', {}, el('span', { class: 'nm' }, name), why ? el('small', { class: 'why' }, why) : null)));
     }
   }
   d.append(el('button', { class: 'btn ghost', type: 'button', style: 'width:100%;margin-top:12px', onclick: () => {
-    for (const [, weekly, items] of SHOPPING) if (weekly) items.forEach((i) => delete state.shop[i]);
+    for (const [, monthly, items] of SHOPPING) if (monthly) items.forEach((it) => delete state.shop[norm(it)[0]]);
     save(); renderShopping();
-  } }, 'Desmarcar o mercado da semana'));
+  } }, 'Recomeçar a lista do mês'));
   box.append(d);
 }
 
