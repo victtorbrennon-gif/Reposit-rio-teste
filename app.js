@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -700,6 +700,37 @@ function markSet(i, ex, name) {
   if (ex.rest) startTimer(ex.rest, `Descanso · ${name}`);
 }
 
+// Aquecimento do primeiro exercício: séries leves que não contam como séries de trabalho.
+// Ficam em state.sets[dia]['<índice>w'], com carga própria em state.loads['<exercício> · aquecimento'].
+const WARM_SETS = 2;
+const WARM_REPS = 15;
+const warmKey = (name) => `${name} · aquecimento`;
+function markWarm(i, name) {
+  ensureAudio();
+  const k = todayKey();
+  const key = warmKey(name);
+  if (kgDraft[key] != null) {
+    const v = String(kgDraft[key]).trim();
+    if (v) state.loads[key] = v; else delete state.loads[key];
+    delete kgDraft[key];
+  }
+  const kg = parseFloat(String(state.loads[key] || '').replace(',', '.'));
+  const day = (state.sets[k] = state.sets[k] || {});
+  day[i + 'w'] = [...(day[i + 'w'] || []), { r: WARM_REPS, kg: Number.isFinite(kg) ? kg : null }];
+  save();
+  renderPlan();
+  startTimer(60, `Descanso · aquecimento`);
+}
+function undoWarm(i) {
+  const k = todayKey();
+  const rows = ((state.sets[k] || {})[i + 'w'] || []).slice(0, -1);
+  if (rows.length) state.sets[k][i + 'w'] = rows;
+  else if (state.sets[k]) { delete state.sets[k][i + 'w']; if (!Object.keys(state.sets[k]).length) delete state.sets[k]; }
+  stopTimer();
+  save();
+  renderPlan();
+}
+
 function undoSet(i, ex) {
   const k = todayKey();
   const rows = ((state.sets[k] || {})[i] || []).slice(0, -1);
@@ -802,6 +833,7 @@ function renderPlan() {
 
   const list = $('#plan-list');
   list.innerHTML = '';
+  const firstStrength = w.ex.findIndex(([, spec, rest]) => parseEx(spec, rest).kind === 'sets');
   w.ex.forEach(([name, spec, rest], i) => {
     const ex = parseEx(spec, rest);
     const specText = [spec, rest && `descanso ${rest}`].filter(Boolean).join(' · ');
@@ -830,10 +862,31 @@ function renderPlan() {
       reps.value = repDraft[i] ?? (rows.length ? rows[rows.length - 1].r : ex.reps) ?? '';
       const label = hold ? `▶ Segurar ${ex.hold} s`
         : rows.length < ex.n ? `✔ Série ${rows.length + 1} de ${ex.n}` : '＋ Série extra';
+      let warmRow = null;
+      if (!hold && i === firstStrength) {
+        const wrows = (state.sets[k] || {})[i + 'w'] || [];
+        const wk = warmKey(name);
+        const wInp = el('input', {
+          class: 'load', inputmode: 'decimal', placeholder: 'kg', 'aria-label': `Carga do aquecimento de ${name}`,
+          oninput: (e) => { kgDraft[wk] = e.target.value; },
+          onchange: (e) => { const v = e.target.value.trim(); if (v) state.loads[wk] = v; else delete state.loads[wk]; delete kgDraft[wk]; save(); },
+        });
+        wInp.value = kgDraft[wk] ?? state.loads[wk] ?? '';
+        warmRow = el('div', { class: 'warm' },
+          el('div', { class: 'warm-head' }, el('b', {}, `🔥 Aquecimento ${WARM_SETS} × ${WARM_REPS}`), el('small', {}, 'carga leve, não conta nas séries')),
+          wrows.length ? el('div', { class: 'chips' }, wrows.map((r, j) => el('span', { class: 'chip warm-chip' },
+            `${j + 1}º: ${r.r} reps${r.kg != null ? ' · ' + String(r.kg).replace('.', ',') + ' kg' : ''}`))) : null,
+          el('div', { class: 'exc-controls' },
+            el('label', { class: 'fld' }, 'kg', wInp),
+            el('button', { class: 'btn ghost setbtn', type: 'button', onclick: () => markWarm(i, name) },
+              wrows.length < WARM_SETS ? `🔥 Aquecer ${wrows.length + 1} de ${WARM_SETS}` : '🔥 Mais um aquecimento'),
+            wrows.length ? el('button', { class: 'undo', type: 'button', onclick: () => undoWarm(i) }, '↩︎ desfazer') : null));
+      }
       list.append(el('div', { class: 'exc' + (done ? ' done' : '') },
         el('div', { class: 'exc-head' },
           el('span', { class: 'check' }, done ? '✓' : ''),
           el('span', { class: 't-title' }, name, el('small', {}, specText))),
+        warmRow,
         chips.length ? el('div', { class: 'chips' }, chips) : null,
         el('div', { class: 'exc-controls' },
           hold ? null : el('label', { class: 'fld' }, 'reps', reps),
@@ -1088,10 +1141,10 @@ function weeklySummary() {
     const wk = (state.wk[k] || []).length;
     L.push(`- ${fmt(d)}: ${r === null ? 'sem registro' : Math.round(r * 100) + '%'} · treino ${wk}/${w.ex.length} (${w.title}) · água ${state.water[k] || 0}/${state.waterGoal}`);
     const sets = Object.entries(state.sets[k] || {}).map(([i, rows]) => {
-      const ex = w.ex[i];
+      const ex = w.ex[parseInt(i, 10)];
       if (!ex) return null;
       const hold = parseEx(ex[1], ex[2]).kind === 'hold';
-      return `${ex[0]}: ` + rows.map((s) => hold ? `${s.r}s` : `${s.r}${s.kg != null ? '×' + s.kg + 'kg' : ''}`).join(', ');
+      return `${ex[0]}${String(i).endsWith('w') ? ' (aquecimento)' : ''}: ` + rows.map((s) => hold ? `${s.r}s` : `${s.r}${s.kg != null ? '×' + s.kg + 'kg' : ''}`).join(', ');
     }).filter(Boolean);
     if (sets.length) L.push(`  séries: ${sets.join(' | ')}`);
   }

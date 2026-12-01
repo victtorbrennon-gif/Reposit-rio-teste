@@ -327,3 +327,9 @@ body.has-timer .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); 
 .fin-goal-rule small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
 .fin-goal form { margin-top: 4px; }
 .fin-goal input { min-width: 0; }
+
+.warm { background: var(--bg); border: 1px dashed var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+.warm-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.warm-head b { font-size: .85rem; }
+.warm-head small { color: var(--muted); font-size: .75rem; }
+.warm-chip { background: color-mix(in srgb, var(--hero-sun) 22%, transparent); color: var(--text); }

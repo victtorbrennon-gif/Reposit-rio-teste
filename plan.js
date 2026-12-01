@@ -124,7 +124,7 @@ const WORKOUTS = {
 
 const TRAINING_TIPS = `
 <p><b>Como progredir:</b> use uma carga em que você chegue ao fim da faixa de repetições com 1–2 repetições ainda "sobrando". Quando fizer o número máximo de repetições em <b>todas</b> as séries, aumente a carga na próxima vez (2–5 kg nas pernas, 1–2 kg nos braços). Anote a carga no campo "kg".</p>
-<p><b>Aquecimento:</b> 5 min de bike + 1–2 séries leves do primeiro exercício.</p>
+<p><b>Aquecimento:</b> 5 min de bike e 2 × 15 leves no primeiro exercício. Ele tem um botão próprio, <b>🔥 Aquecer</b>, que não conta nas séries de trabalho. As séries de trabalho começam na carga de verdade.</p>
 <p><b>A cada 6–8 semanas:</b> faça uma semana mais leve (metade das séries) para recuperar.</p>
 <p><b>Tempo total:</b> cerca de 60 min de musculação + 10–15 min de cardio. Termina perto das 9h.</p>`;
 
