@@ -416,15 +416,18 @@ html[data-skin="rubronegro"] .hero { background:
   linear-gradient(165deg, #000 0%, #000 40%, #8b0000 100%); }
 
 /* estudo */
-.study-map { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; margin: 12px 0 6px; position: relative; }
-.study-map::before { content: ""; position: absolute; left: 6%; right: 6%; top: 17px; height: 4px; background: var(--line); border-radius: 2px; }
-.study-stop { position: relative; border: 0; background: none; padding: 0 0 4px; display: grid; justify-items: center; gap: 4px; cursor: pointer; color: var(--text); font: inherit; min-height: 44px; }
-.study-dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem;
+.study-lv { margin-top: 12px; }
+.study-lv > small { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.study-map { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 2px; }
+.study-stop { border: 0; background: none; padding: 0 0 2px; display: grid; justify-items: center; align-content: start; gap: 4px; cursor: pointer; color: var(--text); font: inherit; min-height: 44px; }
+.study-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem;
   background: radial-gradient(closest-side, var(--card) 72%, transparent 74%), conic-gradient(var(--accent) var(--p), var(--line) 0); }
 .study-stop.full .study-dot { background: var(--accent); color: #fff; }
 .study-stop.cur .study-dot { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--accent); }
-.study-stop small { font-size: .68rem; line-height: 1.2; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.study-stop.opt .study-dot { color: var(--muted); }
+.study-stop small { font-size: .66rem; line-height: 1.2; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .study-stop.cur small { color: var(--accent); font-weight: 700; }
+.study-lv-head { margin-top: 22px; display: grid; gap: 2px; }
 .study-week summary { font-size: .95rem; }
 .study-week.cur { border-color: var(--accent); }
 .study-week .fin-bar { margin: 4px 0 6px; height: 6px; }
@@ -434,4 +437,9 @@ html[data-skin="rubronegro"] .hero { background:
 .study-link { display: inline-block; margin-top: 2px; color: var(--accent); }
 .study-next .row { margin-top: 2px; }
 .study-next .btn { text-decoration: none; }
-@media (max-width: 420px) { .study-map { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } .study-map::before { display: none; } }
+.study-practice { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; display: grid; gap: 6px; }
+.study-practice p { margin: 0; font-size: .9rem; line-height: 1.45; }
+.study-practice.got p { color: var(--muted); }
+.study-practice .btn { justify-self: start; }
+.study-habits b { display: block; font-size: .9rem; }
+@media (max-width: 420px) { .study-map { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

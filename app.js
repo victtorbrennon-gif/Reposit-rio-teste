@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -22,7 +22,7 @@ const DEFAULT_STATE = {
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
-  study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita } (trilha de estudo, plan.js)
+  study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita, 'dia-AAAA-MM-DD': prática do dia } (trilha de estudo, plan.js)
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
@@ -1052,18 +1052,25 @@ function renderStarter() {
   box.append(d);
 }
 
-// ---------- Estudo (trilha Claude Developer, conteúdo em plan.js) ----------
+// ---------- Estudo (trilha "Mestre no Claude", conteúdo em plan.js) ----------
 const studyKey = (w, i) => `${w}-${i}`;
-const studyTotal = () => STUDY.reduce((a, w) => a + w.k.length, 0);
+const studyCore = () => STUDY.map((w, i) => i).filter((i) => !STUDY[i].opt); // semanas que contam na porcentagem
 const studyWeekDone = (w) => STUDY[w].k.filter((_, i) => (state.study || {})[studyKey(w, i)]).length;
-const studyDoneCount = () => STUDY.reduce((a, _, w) => a + studyWeekDone(w), 0);
-// Próxima tarefa: a primeira não feita, em ordem. null quando a trilha acabou.
+const studyTotal = () => studyCore().reduce((a, w) => a + STUDY[w].k.length, 0);
+const studyDoneCount = () => studyCore().reduce((a, w) => a + studyWeekDone(w), 0);
+// Próxima tarefa: a primeira não feita, em ordem (o nível opcional vem por último). null quando acabou tudo.
 function studyNext() {
   const st = state.study || {};
   for (let w = 0; w < STUDY.length; w++) {
     for (let i = 0; i < STUDY[w].k.length; i++) if (!st[studyKey(w, i)]) return { w, i, t: STUDY[w].k[i] };
   }
   return null;
+}
+// Prática do dia: uma por dia, em rodízio; marcada em state.study['dia-AAAA-MM-DD']
+const practiceKey = (k) => 'dia-' + k;
+function practiceFor(d) {
+  const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+  return STUDY_PRACTICE[((n % STUDY_PRACTICE.length) + STUDY_PRACTICE.length) % STUDY_PRACTICE.length];
 }
 function toggleStudy(key, on) {
   state.study = { ...(state.study || {}) };
@@ -1074,26 +1081,38 @@ function toggleStudy(key, on) {
 const extLink = (href, cls, text) => el('a', { class: cls, href, target: '_blank', rel: 'noopener' }, text);
 function studyTaskText(t) {
   return el('span', {},
-    el('span', { class: 'nm' }, el('span', { class: 'study-tag' + (t[0] === 'p' ? ' proj' : '') }, t[0] === 'p' ? 'Projeto' : 'Estudo'), t[1]),
+    el('span', { class: 'nm' }, el('span', { class: 'study-tag' + (t[0] === 'p' ? ' proj' : '') }, t[0] === 'p' ? 'Prática' : 'Estudo'), t[1]),
     t[2] ? el('a', { class: 'why study-link', href: t[2], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Abrir link ↗') : null);
 }
-// Cartão da próxima tarefa: na aba Estudo e, compacto, no fim da aba Hoje.
+// Cartão do estudo: próxima tarefa + prática do dia. Na aba Estudo e, compacto, no fim da aba Hoje.
 function studyNextCard(compact) {
   const nx = studyNext();
   const total = studyTotal(), dn = studyDoneCount();
-  if (!nx) {
-    return el('div', { class: 'card banner fin-next' }, el('small', {}, `📚 Trilha completa · ${dn} de ${total}`),
-      el('b', {}, 'Você terminou as 8 semanas! 🎉 Veja na semana 8 se já dá para se inscrever na prova.'));
+  const pk = practiceKey(todayKey());
+  const practiced = !!(state.study || {})[pk];
+  const card = el('div', { class: 'card banner fin-next study-next' });
+  if (nx) {
+    const w = STUDY[nx.w];
+    card.append(
+      el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n}${w.opt ? ' (opcional)' : ` · ${dn} de ${total}`}`),
+      el('b', {}, nx.t[1]),
+      el('div', { class: 'row' },
+        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
+        !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
+  } else {
+    card.append(el('small', {}, '📚 Trilha completa'), el('b', {}, 'Você terminou tudo, até o nível de desenvolvedor! 🎉'));
   }
-  const w = STUDY[nx.w];
-  return el('div', { class: 'card banner fin-next study-next' },
-    el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n} · ${dn} de ${total}`),
-    el('b', {}, nx.t[1]),
-    el('div', { class: 'row' },
-      compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
-      !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
-      el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
+  card.append(el('div', { class: 'study-practice' + (practiced ? ' got' : '') },
+    el('small', {}, practiced ? 'Prática de hoje · feita ✓' : 'Prática de hoje · uns 10 min'),
+    el('p', {}, practiceFor(new Date())),
+    el('button', { class: 'btn ghost', type: 'button', 'aria-pressed': String(practiced), onclick: () => { toggleStudy(pk, !practiced); if (!practiced) toast('Prática feita ✓'); } },
+      practiced ? 'Desfazer' : '✔ Pratiquei')));
+  return card;
 }
+// Dias com prática nos últimos 7 dias (contando hoje)
+const practiceWeek = () => [0, 1, 2, 3, 4, 5, 6].filter((n) => (state.study || {})[practiceKey(dateKey(daysAgo(n)))]).length;
+
 function renderStudy() {
   const box = $('#study');
   const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
@@ -1106,45 +1125,48 @@ function renderStudy() {
 
   box.append(studyNextCard(false));
 
-  // Mapa das 8 semanas: cada parada enche conforme as tarefas da semana
+  // Mapa: uma linha por nível, uma parada por semana, que enche conforme as tarefas
+  const goTo = (i) => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   box.append(el('div', { class: 'card' },
-    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha em 8 semanas'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
-    el('div', { class: 'study-map' }, STUDY.map((w, i) => {
-      const n = studyWeekDone(i), full = n === w.k.length;
-      return el('button', {
-        type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : ''),
-        'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`,
-        onclick: () => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
-      }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, String(i + 1)), el('small', {}, w.n));
-    })),
-    el('p', { class: 'muted small' }, 'Cerca de 5 h por semana (uns 45 min por dia). Cursos e documentação são grátis; a API custa poucos dólares no total; a prova custa cerca de US$ 125 e hoje exige e-mail de empresa parceira da Anthropic.')));
+    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha Mestre no Claude'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
+    STUDY_LEVELS.map(([name], lv) => el('div', { class: 'study-lv' },
+      el('small', {}, `Nível ${lv + 1} · ${name}`),
+      el('div', { class: 'study-map' }, STUDY.map((w, i) => {
+        if (w.lv !== lv) return null;
+        const n = studyWeekDone(i), full = n === w.k.length;
+        return el('button', {
+          type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : '') + (w.opt ? ' opt' : ''),
+          'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`, onclick: () => goTo(i),
+        }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, w.opt ? '★' : String(i + 1)), el('small', {}, w.n));
+      })))),
+    el('p', { class: 'muted small' }, `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.`)));
 
-  // Semanas, com a atual aberta
-  STUDY.forEach((w, wi) => {
-    const n = studyWeekDone(wi);
-    const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
-      el('summary', {}, `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
-    d.open = open.has(String(wi)) || (first && wi === cur);
-    d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
-    w.k.forEach((t, i) => {
-      const key = studyKey(wi, i), id = 'sd-' + key;
-      const on = !!state.study[key];
-      const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
-      cb.checked = on;
-      const isNext = nx && nx.w === wi && nx.i === i;
-      d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+  // Semanas, agrupadas por nível, com a atual aberta
+  STUDY_LEVELS.forEach(([name, desc], lv) => {
+    box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `Nível ${lv + 1}: ${name}`), el('span', { class: 'muted small' }, desc)));
+    STUDY.forEach((w, wi) => {
+      if (w.lv !== lv) return;
+      const n = studyWeekDone(wi);
+      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
+        el('summary', {}, w.opt ? `${w.n} ` : `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
+      d.open = open.has(String(wi)) || (first && wi === cur);
+      d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
+      w.k.forEach((t, i) => {
+        const key = studyKey(wi, i), id = 'sd-' + key;
+        const on = !!state.study[key];
+        const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
+        cb.checked = on;
+        const isNext = nx && nx.w === wi && nx.i === i;
+        d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+      });
+      box.append(d);
     });
-    box.append(d);
   });
 
-  // Onde cada tema do exame é estudado
-  box.append(el('div', { class: 'card' }, el('h2', {}, '🎯 Temas do exame'),
-    el('ul', { class: 'fin-lines' }, STUDY_TOPICS.map((name, ti) => {
-      const weeks = STUDY.map((w, wi) => (w.d.includes(ti + 1) ? wi + 1 : 0)).filter(Boolean);
-      return el('li', {}, el('span', {}, name), el('span', { class: 'muted' }, 'semanas ' + weeks.join(', ').replace(/, (\d+)$/, ' e $1')));
-    }))));
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🧠 Hábitos de quem domina'),
+    el('ul', { class: 'fin-lines study-habits' }, STUDY_HABITS.map(([t, sub]) => el('li', {}, el('span', {}, el('b', {}, t), el('small', {}, sub)))))));
 
-  box.append(el('div', { class: 'card' }, el('h2', {}, '🔗 Links oficiais'),
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🔗 Links'),
     el('ul', { class: 'fin-lines' }, STUDY_LINKS.map(([t, sub, url]) =>
       el('li', {}, el('span', {}, extLink(url, '', t), el('small', {}, sub)))))));
 }
@@ -1155,9 +1177,10 @@ function studySummary(days) {
   const from = dateKey(days[0]), to = dateKey(days[days.length - 1]);
   const week = [];
   STUDY.forEach((w, wi) => w.k.forEach((t, i) => { const d = st[studyKey(wi, i)]; if (d && d >= from && d <= to) week.push(`- Semana ${wi + 1}: ${t[1]}`); }));
+  const practice = days.filter((d) => st[practiceKey(dateKey(d))]).length;
   const nx = studyNext();
-  return ['', `ESTUDO CLAUDE: ${studyDoneCount()}/${studyTotal()} tarefas da trilha`,
-    ...(week.length ? ['Feito na semana:', ...week] : ['Nada feito na semana.']),
+  return ['', `ESTUDO (trilha Mestre no Claude): ${studyDoneCount()}/${studyTotal()} tarefas · prática do dia em ${practice}/7 dias`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
     nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
 }
 
