@@ -447,3 +447,72 @@ const GUIDES = [
 <p>Reservei <b>1h30 de segunda a sexta (09:45–11:15)</b>, ou seja, 7h30 por semana de foco, e o domingo à noite para planejar.</p>
 <p>O ponto de partida são as suas lives de games no TikTok (sábado, e às vezes domingo, às 20h). Use o bloco para preparar as lives, editar cortes dos melhores momentos e postar durante a semana. Quando o projeto das lives estiver no GitHub, o Claude monta um plano para elas virarem renda.</p>`],
 ];
+
+// ---------- Estudo: trilha Claude Developer em 8 semanas ----------
+// Cada tarefa é [tipo, texto, link opcional]; tipo 'c' = estudo, 'p' = projeto prático.
+// O progresso fica em state.study, com a chave 'semana-tarefa' (ex.: '0-2') e a data em que foi feita.
+// Não mude a ordem das tarefas já existentes: a chave é a posição. Para acrescentar, ponha no fim da semana.
+const ACADEMY = 'https://anthropic.skilljar.com';
+const STUDY = [
+  { n: 'Fundamentos', h: '4 h', why: 'Entender o que o Claude faz bem e como pedir as coisas.', d: [6], k: [
+    ['c', 'Fazer o curso Claude 101 na Anthropic Academy', ACADEMY],
+    ['c', 'Fazer o curso AI Fluency: Framework & Foundations', ACADEMY],
+    ['c', 'Baixar o certificado de cada curso e guardar num lugar só'],
+    ['p', 'Usar o Claude todo dia numa tarefa real e anotar o que funcionou: contexto, exemplos e pedido claro'],
+  ] },
+  { n: 'Claude Code', h: '5 h', why: 'Aprender o fluxo básico de programar com o Claude Code.', d: [3], k: [
+    ['c', 'Fazer o curso Claude Code in Action', ACADEMY],
+    ['c', 'Ler na doc: visão geral, início rápido e fluxos comuns', 'https://code.claude.com/docs/en/overview'],
+    ['p', 'Neste app (Minha Rotina), rodar /init e revisar o CLAUDE.md que ele cria'],
+    ['p', 'Pedir uma mudança pequena no app (ex.: uma atividade nova no plan.js), planejando antes de editar'],
+    ['c', 'Praticar permissões, /clear, /compact e commits feitos pelo Claude'],
+  ] },
+  { n: 'Claude Code avançado', h: '5 h', why: 'Automatizar o seu jeito de trabalhar.', d: [3, 8], k: [
+    ['c', 'Ler na doc: hooks, skills, subagentes e settings.json', 'https://code.claude.com/docs/en/overview'],
+    ['p', 'Criar uma skill que regenera os calendários (node tools/gerar-calendario.js)'],
+    ['p', 'Criar um hook que roda o build do artifact depois de editar app.js'],
+    ['p', 'Usar um subagente para revisar o código antes de cada commit'],
+  ] },
+  { n: 'API do Claude', h: '6 h', why: 'Chamar o Claude pelo código, com controle de custo.', d: [2, 5], k: [
+    ['c', 'Fazer a primeira metade do curso Building with the Claude API', ACADEMY],
+    ['c', 'Ler o guia de início e a visão geral dos modelos (Haiku, Sonnet, Opus)', 'https://platform.claude.com/docs/en/home'],
+    ['c', 'Criar conta no Console, colocar o crédito mínimo e definir limite de gasto'],
+    ['p', 'Escrever tools/revisao-semanal.js: lê o backup JSON da rotina e pede um resumo da semana'],
+  ] },
+  { n: 'Prompts e ferramentas', h: '6 h', why: 'Fazer respostas confiáveis e testáveis.', d: [6, 8, 4], k: [
+    ['c', 'Terminar o curso da API: engenharia de prompt, avaliação e tool use', ACADEMY],
+    ['c', 'Ler na doc: structured outputs, prompt caching e janela de contexto', 'https://platform.claude.com/docs/en/home'],
+    ['p', 'Dar ao script uma ferramenta que calcula sequência e média; o Claude decide quando chamar'],
+    ['p', 'Fazer o resumo sair em JSON validado'],
+    ['p', 'Testar 3 versões do prompt em 5 semanas de exemplo e escolher a melhor (eval simples)'],
+  ] },
+  { n: 'MCP', h: '5 h', why: 'Ligar o Claude aos seus dados por um protocolo padrão.', d: [8], k: [
+    ['c', 'Fazer o curso Introduction to Model Context Protocol', ACADEMY],
+    ['c', 'Fazer o curso Model Context Protocol: Advanced Topics', ACADEMY],
+    ['c', 'Ler em modelcontextprotocol.io: tools, resources, prompts e transportes', 'https://modelcontextprotocol.io'],
+    ['p', 'Criar um servidor MCP local com a ferramenta progresso_da_semana e conectar no Claude Code'],
+  ] },
+  { n: 'Agentes', h: '6 h', why: 'Montar fluxos em várias etapas com segurança.', d: [1, 7], k: [
+    ['c', 'Ler o artigo Building effective agents', 'https://www.anthropic.com/engineering/building-effective-agents'],
+    ['c', 'Ler na doc: Agent SDK (sessões, ferramentas e permissões)', 'https://platform.claude.com/docs/en/home'],
+    ['p', 'Criar com o Agent SDK um agente que faz a revisão semanal sozinho, usando o seu servidor MCP'],
+    ['c', 'Estudar segurança: prompt injection, permissões mínimas e dados sensíveis (finanças fora da API)'],
+  ] },
+  { n: 'Revisão para o exame', h: '6 h', why: 'Fechar lacunas e decidir sobre a prova.', d: [1, 2, 3, 4, 5, 6, 7, 8], k: [
+    ['c', 'Ler o guia oficial do exame (link no post do Atal) e marcar os temas fracos', 'https://x.com/ZabihullahAtal/status/2128454376448544799'],
+    ['c', 'Assistir ao curso de preparação do freeCodeCamp (link no mesmo post)'],
+    ['c', 'Revisar escolha de modelo, custo, caching, batch, testes e segurança'],
+    ['p', 'Explicar em voz alta cada um dos 8 temas sem consultar nada'],
+    ['c', 'Ver na página oficial o preço atual e se você pode se inscrever'],
+  ] },
+];
+// Temas do exame Claude Certified Developer – Foundations (o número é usado em STUDY[].d)
+const STUDY_TOPICS = ['Agentes e fluxos de trabalho', 'Aplicações e integração com a API', 'Claude Code', 'Avaliação, testes e depuração', 'Seleção e otimização de modelos', 'Engenharia de prompts e contexto', 'Segurança e proteção', 'Ferramentas e MCP'];
+const STUDY_LINKS = [
+  ['Anthropic Academy', 'Todos os cursos gratuitos, com certificado', ACADEMY],
+  ['Documentação do Claude Code', 'Instalação, fluxos, hooks, skills, subagentes', 'https://code.claude.com/docs/en/overview'],
+  ['Documentação da API', 'Mensagens, modelos, tool use, caching, Agent SDK', 'https://platform.claude.com/docs/en/home'],
+  ['Model Context Protocol', 'Especificação e guias para servidores MCP', 'https://modelcontextprotocol.io'],
+  ['Building effective agents', 'Artigo da Anthropic sobre padrões de agentes', 'https://www.anthropic.com/engineering/building-effective-agents'],
+  ['Post original do Atal', 'Link do guia do exame e do curso do freeCodeCamp', 'https://x.com/ZabihullahAtal/status/2128454376448544799'],
+];
