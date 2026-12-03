@@ -447,3 +447,131 @@ const GUIDES = [
 <p>Reservei <b>1h30 de segunda a sexta (09:45–11:15)</b>, ou seja, 7h30 por semana de foco, e o domingo à noite para planejar.</p>
 <p>O ponto de partida são as suas lives de games no TikTok (sábado, e às vezes domingo, às 20h). Use o bloco para preparar as lives, editar cortes dos melhores momentos e postar durante a semana. Quando o projeto das lives estiver no GitHub, o Claude monta um plano para elas virarem renda.</p>`],
 ];
+
+// ---------- Estudo: trilha "Mestre no Claude" ----------
+// Feita para quem não programa: níveis 1 e 2 não usam código; o nível 3 ensina o básico
+// construindo coisas; o nível 4 (desenvolvedor) é opcional e não conta na porcentagem.
+// Cada tarefa é [tipo, texto, link opcional]; tipo 'c' = estudo, 'p' = prática.
+// O progresso fica em state.study, com a chave 'semana-tarefa' (ex.: '0-2') e a data em que foi feita.
+// Não mude a ordem das tarefas já existentes: a chave é a posição. Para acrescentar, ponha no fim da semana.
+const ACADEMY = 'https://anthropic.skilljar.com';
+const HELP = 'https://support.claude.com';
+const FCC = 'https://www.freecodecamp.org/portuguese/learn';
+const STUDY_LEVELS = [
+  ['Usar bem', 'Pedir bem e conferir o que o Claude entrega. Sem programação.'],
+  ['Dominar as ferramentas', 'Um recurso do Claude por semana, sempre numa coisa útil para você.'],
+  ['Construir coisas', 'Claude Code no seu próprio app e o básico de lógica, para entender o que ele escreve.'],
+  ['Desenvolvedor (opcional)', 'API, MCP e agentes. Só vale depois do nível 3. Não conta na porcentagem.'],
+];
+const STUDY = [
+  // Nível 1: usar bem
+  { lv: 0, n: 'Primeiros passos', h: '3 h', why: 'Os dois cursos que todo mundo deveria fazer, feitos para quem não programa.', k: [
+    ['c', 'Fazer o curso Claude 101 na Anthropic Academy', ACADEMY],
+    ['c', 'Fazer o curso AI Fluency: Framework & Foundations (ensina os 4 Ds: delegar, descrever, discernir e usar com responsabilidade)', ACADEMY],
+    ['c', 'Baixar o certificado de cada curso e guardar num lugar só'],
+    ['p', 'Fazer a prática do dia (aba Hoje) em pelo menos 5 dias desta semana'],
+  ] },
+  { lv: 0, n: 'Pedir bem', h: '3 h', why: 'Os três hábitos que mais mudam a qualidade das respostas.', k: [
+    ['c', 'Ler na Central de Ajuda do Claude os artigos sobre como escrever bons pedidos', HELP],
+    ['p', 'Hábito 1: começar os pedidos com contexto (quem você é, o que quer e para quê)'],
+    ['p', 'Hábito 2: mostrar um exemplo do que você quer (um roteiro, uma legenda, uma mensagem)'],
+    ['p', 'Hábito 3: pedir "me faça perguntas antes de responder" em 3 pedidos da semana'],
+    ['p', 'Corrigir uma resposta ruim dizendo por que não serviu, até ela ficar boa'],
+    ['c', 'Pôr os cursos no LinkedIn e no currículo com o nome exato (ex.: "Claude 101, Anthropic Academy, 2026")'],
+  ] },
+  // Nível 2: dominar as ferramentas
+  { lv: 1, n: 'Projetos', h: '3 h', why: 'Guardar informações suas para não repetir o contexto toda vez.', k: [
+    ['c', 'Ler na Central de Ajuda como funcionam os Projetos', HELP],
+    ['p', 'Criar o projeto "Minhas lives" com seu estilo, seus jogos e seu público'],
+    ['p', 'Pedir nesse projeto 5 ideias de live e 1 roteiro de abertura de 30 segundos'],
+    ['p', 'Criar o projeto "Minha vida" com rotina, trabalho e metas'],
+  ] },
+  { lv: 1, n: 'Artifacts', h: '3 h', why: 'Criar apps e páginas como este app da Rotina, só conversando.', k: [
+    ['c', 'Ler na Central de Ajuda sobre Artifacts', HELP],
+    ['p', 'Pedir um app simples de controle das lives (data, jogo, duração, seguidores ganhos)'],
+    ['p', 'Melhorar esse app em 3 pedidos seguidos, testando no celular a cada mudança'],
+    ['c', 'Aprender a compartilhar um artifact e a voltar para uma versão anterior'],
+  ] },
+  { lv: 1, n: 'Pesquisa', h: '3 h', why: 'Buscar informação com fontes e saber conferir.', k: [
+    ['c', 'Ler na Central de Ajuda sobre pesquisa e busca na web', HELP],
+    ['p', 'Pesquisar com o Claude o que faz uma live de games crescer no TikTok, pedindo as fontes'],
+    ['p', 'Abrir 2 fontes que ele trouxe e conferir se dizem mesmo aquilo'],
+    ['p', 'Checar um post viral sobre IA, como fizemos com o do Atal'],
+  ] },
+  { lv: 1, n: 'Skills e conectores', h: '3 h', why: 'Ensinar tarefas repetidas e ligar o Claude aos seus apps.', k: [
+    ['c', 'Ler na Central de Ajuda sobre Skills e conectores', HELP],
+    ['p', 'Se usar Google Agenda ou Drive, conectar e pedir um resumo da sua semana'],
+    ['p', 'Criar uma skill com o seu jeito de escrever legendas para os cortes das lives'],
+    ['p', 'Revisar os 4 Ds e anotar em qual você ainda erra mais'],
+  ] },
+  // Nível 3: construir coisas
+  { lv: 2, n: 'Claude Code', h: '4 h', why: 'Começar a mexer no seu próprio app com o Claude Code.', k: [
+    ['c', 'Fazer o curso Claude Code in Action', ACADEMY],
+    ['c', 'Ler na documentação a visão geral e os fluxos comuns', 'https://code.claude.com/docs/en/overview'],
+    ['p', 'Neste app (Minha Rotina), rodar /init e ler o CLAUDE.md que ele cria'],
+  ] },
+  { lv: 2, n: 'Mudanças no seu app', h: '4 h', why: 'Pedir, conferir e entender cada mudança.', k: [
+    ['p', 'Pedir uma mudança pequena no app, pedindo um plano antes de ele editar'],
+    ['p', 'Pedir ao Claude para explicar, parte por parte, o que ele mudou'],
+    ['c', 'Praticar /clear, /compact, as permissões e os commits feitos pelo Claude'],
+  ] },
+  { lv: 2, n: 'Lógica 1', h: '4 h', why: 'O básico de JavaScript, 30 minutos por dia.', k: [
+    ['c', 'freeCodeCamp: variáveis e tipos de dados em JavaScript', FCC],
+    ['c', 'freeCodeCamp: funções', FCC],
+    ['p', 'Achar uma função no app.js e explicar com suas palavras o que ela faz (o Claude confere)'],
+  ] },
+  { lv: 2, n: 'Lógica 2', h: '4 h', why: 'Decisões, repetições e listas.', k: [
+    ['c', 'freeCodeCamp: condições (if) e laços (for)', FCC],
+    ['c', 'freeCodeCamp: arrays e objetos', FCC],
+    ['p', 'Achar no plan.js a lista do treino e mudar um exercício você mesmo, sem o Claude escrever'],
+  ] },
+  { lv: 2, n: 'Lógica 3', h: '4 h', why: 'Juntar tudo e mexer no app com as próprias mãos.', k: [
+    ['c', 'freeCodeCamp: fazer um mini projeto completo', FCC],
+    ['p', 'Explicar ao Claude como o app salva os seus dados e pedir para ele corrigir a sua explicação'],
+    ['p', 'Fazer sozinho uma mudança pequena no app e pedir uma revisão ao Claude'],
+  ] },
+  { lv: 2, n: 'Projeto final', h: '4 h', why: 'Um app seu, do zero, para mostrar.', k: [
+    ['p', 'Construir com o Claude Code um app novo do zero para as lives'],
+    ['p', 'Pôr no currículo uma linha sobre os apps que você criou com IA'],
+    ['c', 'Decidir: seguir para o nível 4 (desenvolvedor) ou focar em renda com o que já sabe'],
+  ] },
+  // Nível 4: desenvolvedor (opcional)
+  { lv: 3, opt: true, n: 'Desenvolvedor', h: '6 h/sem', why: 'O caminho até a prova Claude Certified Developer. Leva umas 5 semanas.', k: [
+    ['c', 'Fazer o curso Building with the Claude API', ACADEMY],
+    ['c', 'Fazer os cursos Introduction to MCP e MCP: Advanced Topics', ACADEMY],
+    ['c', 'Ler o artigo Building effective agents', 'https://www.anthropic.com/engineering/building-effective-agents'],
+    ['c', 'Ler na documentação da API: modelos, tool use e Agent SDK', 'https://platform.claude.com/docs/en/home'],
+    ['c', 'Ler o guia oficial do exame e ver preço e requisitos (link no post do Atal)', 'https://x.com/ZabihullahAtal/status/2128454376448544799'],
+  ] },
+];
+// Prática do dia (aba Hoje): uma por dia, em rodízio. Uns 10 minutos, sem programação.
+const STUDY_PRACTICE = [
+  'Peça ao Claude um roteiro de abertura de 30 segundos para a próxima live, contando o jogo e quem assiste.',
+  'Cole uma mensagem que você precisa mandar e peça 3 versões: mais curta, mais gentil e mais firme.',
+  'Peça para o Claude te fazer 5 perguntas antes de montar o cardápio das marmitas da semana.',
+  'Pegue uma resposta de ontem e diga ao Claude o que não serviu. Veja se a nova fica melhor.',
+  'Peça a explicação de um assunto que você não entende e depois peça de novo "como para uma criança de 10 anos".',
+  'Mostre uma legenda que você gosta e peça 5 no mesmo estilo para cortes da live.',
+  'Peça ao Claude para fazer uma conta do mês passo a passo, e confira você também.',
+  'Pergunte algo que você já sabe e veja se o Claude erra. Se errar, corrija e veja como ele reage.',
+  'Peça um plano de 3 passos para um problema real seu desta semana.',
+  'Conte uma ideia sua e peça para o Claude criticar sem passar a mão na cabeça.',
+  'Cole uma anotação bagunçada e peça para virar uma lista organizada.',
+  'Peça 10 títulos para a live e escolha um pelos motivos que ele der.',
+  'Numa resposta do Claude, pergunte "por que você fez assim?" e veja o raciocínio.',
+  'Peça uma tabela comparando duas opções de compra: preço, vantagens e desvantagens.',
+];
+// Lembretes fixos da aba Estudo
+const STUDY_HABITS = [
+  ['Dê contexto', 'Quem você é, o que quer e para quê. Ex.: "sou motoboy, trabalho das 12h às 22h, quero..."'],
+  ['Mostre um exemplo', 'Cole algo parecido com o que você quer. Ele copia o estilo.'],
+  ['Deixe ele perguntar', '"Me faça perguntas antes de responder" evita respostas genéricas.'],
+  ['Corrija, não desista', 'Resposta ruim? Diga o que não serviu e por quê. É isso que separa quem usa de quem domina.'],
+  ['Confira', 'O Claude pode errar fatos e contas. Peça as fontes e confira o que importa.'],
+];
+const STUDY_LINKS = [
+  ['Anthropic Academy', 'Cursos gratuitos, com certificado', ACADEMY],
+  ['Central de Ajuda do Claude', 'Como usar Projetos, Artifacts, Pesquisa, Skills e conectores', HELP],
+  ['freeCodeCamp em português', 'Lógica e JavaScript do zero, grátis', FCC],
+  ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
+];

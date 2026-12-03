@@ -2,12 +2,12 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.2';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -22,6 +22,7 @@ const DEFAULT_STATE = {
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
+  study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita, 'dia-AAAA-MM-DD': prática do dia } (trilha de estudo, plan.js)
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
@@ -267,7 +268,14 @@ function renderFinance() {
   const debts = fin.debts || [];
   const cashIn = income.filter((i) => i.kind !== 'voucher').reduce((s, i) => s + (+i.amount || 0), 0);
   const billsTotal = bills.reduce((s, b) => s + (+b.amount || 0), 0);
-  const left = cashIn - billsTotal;
+  // Folga do dia a dia: dinheiro que fica na conta até o próximo salário (lanche na rua, imprevisto)
+  const buf = fin.buffer && +fin.buffer.amount ? fin.buffer : null;
+  const left = cashIn - billsTotal - (buf ? +buf.amount : 0);
+  let bufDays = null;
+  if (buf && buf.until) {
+    const ms = new Date(buf.until + 'T12:00:00') - daysAgo(0);
+    bufDays = Math.max(1, Math.round(ms / 86400000));
+  }
   const mk = finMonth();
   fin.paid = fin.paid || {};
   const paidNow = fin.paid[mk] || [];
@@ -330,7 +338,10 @@ function renderFinance() {
     el('div', { class: 'fin-sum' },
       el('div', {}, el('small', {}, 'Entra'), el('b', { class: 'pos' }, brl(cashIn))),
       el('div', {}, el('small', {}, 'Contas e parcelas'), el('b', {}, brl(billsTotal))),
-      el('div', {}, el('small', {}, 'Sobra'), el('b', { class: left >= 0 ? 'pos' : 'neg' }, brl(left)))),
+      el('div', {}, el('small', {}, buf ? 'Para guardar' : 'Sobra'), el('b', { class: left >= 0 ? 'pos' : 'neg' }, brl(left)))),
+    buf ? el('div', { class: 'fin-buffer' },
+      el('b', {}, `🪙 Folga do dia a dia: ${brl(buf.amount)}`),
+      el('small', {}, (bufDays ? `até o dia ${buf.until.slice(8, 10)}/${buf.until.slice(5, 7)} · uns ${brl(buf.amount / bufDays)} por dia. ` : '') + (buf.note || 'Fica na conta para lanche na rua e imprevisto.'))) : null,
     el('ul', { class: 'fin-lines' }, income.map((i) => el('li', {},
       el('span', {}, i.name, i.note ? el('small', {}, i.note) : null),
       el('span', { class: i.kind === 'voucher' ? 'muted' : '' }, brl(i.amount) + (i.kind === 'voucher' ? ' *' : ''))))),
@@ -592,6 +603,7 @@ function renderToday() {
       ));
     }
   }
+  wrap.append(studyNextCard(true));
 
   // água
   const n = state.water[todayKey()] || 0;
@@ -1050,6 +1062,138 @@ function renderStarter() {
   box.append(d);
 }
 
+// ---------- Estudo (trilha "Mestre no Claude", conteúdo em plan.js) ----------
+const studyKey = (w, i) => `${w}-${i}`;
+const studyCore = () => STUDY.map((w, i) => i).filter((i) => !STUDY[i].opt); // semanas que contam na porcentagem
+const studyWeekDone = (w) => STUDY[w].k.filter((_, i) => (state.study || {})[studyKey(w, i)]).length;
+const studyTotal = () => studyCore().reduce((a, w) => a + STUDY[w].k.length, 0);
+const studyDoneCount = () => studyCore().reduce((a, w) => a + studyWeekDone(w), 0);
+// Próxima tarefa: a primeira não feita, em ordem (o nível opcional vem por último). null quando acabou tudo.
+function studyNext() {
+  const st = state.study || {};
+  for (let w = 0; w < STUDY.length; w++) {
+    for (let i = 0; i < STUDY[w].k.length; i++) if (!st[studyKey(w, i)]) return { w, i, t: STUDY[w].k[i] };
+  }
+  return null;
+}
+// Prática do dia: uma por dia, em rodízio; marcada em state.study['dia-AAAA-MM-DD']
+const practiceKey = (k) => 'dia-' + k;
+function practiceFor(d) {
+  const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+  return STUDY_PRACTICE[((n % STUDY_PRACTICE.length) + STUDY_PRACTICE.length) % STUDY_PRACTICE.length];
+}
+function toggleStudy(key, on) {
+  state.study = { ...(state.study || {}) };
+  if (on) state.study[key] = todayKey(); else delete state.study[key];
+  save();
+  renderAll();
+}
+const extLink = (href, cls, text) => el('a', { class: cls, href, target: '_blank', rel: 'noopener' }, text);
+function studyTaskText(t) {
+  return el('span', {},
+    el('span', { class: 'nm' }, el('span', { class: 'study-tag' + (t[0] === 'p' ? ' proj' : '') }, t[0] === 'p' ? 'Prática' : 'Estudo'), t[1]),
+    t[2] ? el('a', { class: 'why study-link', href: t[2], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Abrir link ↗') : null);
+}
+// Cartão do estudo: próxima tarefa + prática do dia. Na aba Estudo e, compacto, no fim da aba Hoje.
+function studyNextCard(compact) {
+  const nx = studyNext();
+  const total = studyTotal(), dn = studyDoneCount();
+  const pk = practiceKey(todayKey());
+  const practiced = !!(state.study || {})[pk];
+  const card = el('div', { class: 'card banner fin-next study-next' });
+  if (nx) {
+    const w = STUDY[nx.w];
+    card.append(
+      el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n}${w.opt ? ' (opcional)' : ` · ${dn} de ${total}`}`),
+      el('b', {}, nx.t[1]),
+      el('div', { class: 'row' },
+        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
+        !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
+  } else {
+    card.append(el('small', {}, '📚 Trilha completa'), el('b', {}, 'Você terminou tudo, até o nível de desenvolvedor! 🎉'));
+  }
+  card.append(el('div', { class: 'study-practice' + (practiced ? ' got' : '') },
+    el('small', {}, practiced ? 'Prática de hoje · feita ✓' : 'Prática de hoje · uns 10 min'),
+    el('p', {}, practiceFor(new Date())),
+    el('button', { class: 'btn ghost', type: 'button', 'aria-pressed': String(practiced), onclick: () => { toggleStudy(pk, !practiced); if (!practiced) toast('Prática feita ✓'); } },
+      practiced ? 'Desfazer' : '✔ Pratiquei')));
+  return card;
+}
+// Dias com prática nos últimos 7 dias (contando hoje)
+const practiceWeek = () => [0, 1, 2, 3, 4, 5, 6].filter((n) => (state.study || {})[practiceKey(dateKey(daysAgo(n)))]).length;
+
+function renderStudy() {
+  const box = $('#study');
+  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
+  const first = !box.childElementCount;
+  box.innerHTML = '';
+  state.study = state.study || {};
+  const nx = studyNext();
+  const cur = nx ? nx.w : STUDY.length - 1;
+  const total = studyTotal(), dn = studyDoneCount();
+
+  box.append(studyNextCard(false));
+
+  // Mapa: uma linha por nível, uma parada por semana, que enche conforme as tarefas
+  const goTo = (i) => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha Mestre no Claude'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
+    STUDY_LEVELS.map(([name], lv) => el('div', { class: 'study-lv' },
+      el('small', {}, `Nível ${lv + 1} · ${name}`),
+      el('div', { class: 'study-map' }, STUDY.map((w, i) => {
+        if (w.lv !== lv) return null;
+        const n = studyWeekDone(i), full = n === w.k.length;
+        return el('button', {
+          type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : '') + (w.opt ? ' opt' : ''),
+          'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`, onclick: () => goTo(i),
+        }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, w.opt ? '★' : String(i + 1)), el('small', {}, w.n));
+      })))),
+    el('p', { class: 'muted small' }, `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.`)));
+
+  // Semanas, agrupadas por nível, com a atual aberta
+  STUDY_LEVELS.forEach(([name, desc], lv) => {
+    box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `Nível ${lv + 1}: ${name}`), el('span', { class: 'muted small' }, desc)));
+    STUDY.forEach((w, wi) => {
+      if (w.lv !== lv) return;
+      const n = studyWeekDone(wi);
+      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
+        el('summary', {}, w.opt ? `${w.n} ` : `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
+      d.open = open.has(String(wi)) || (first && wi === cur);
+      d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
+      w.k.forEach((t, i) => {
+        const key = studyKey(wi, i), id = 'sd-' + key;
+        const on = !!state.study[key];
+        const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
+        cb.checked = on;
+        const isNext = nx && nx.w === wi && nx.i === i;
+        d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+      });
+      box.append(d);
+    });
+  });
+
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🧠 Hábitos de quem domina'),
+    el('ul', { class: 'fin-lines study-habits' }, STUDY_HABITS.map(([t, sub]) => el('li', {}, el('span', {}, el('b', {}, t), el('small', {}, sub)))))));
+
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🔗 Links'),
+    el('ul', { class: 'fin-lines' }, STUDY_LINKS.map(([t, sub, url]) =>
+      el('li', {}, el('span', {}, extLink(url, '', t), el('small', {}, sub)))))));
+}
+
+// Linhas do estudo no resumo da revisão de segunda
+function studySummary(days) {
+  const st = state.study || {};
+  const from = dateKey(days[0]), to = dateKey(days[days.length - 1]);
+  const week = [];
+  STUDY.forEach((w, wi) => w.k.forEach((t, i) => { const d = st[studyKey(wi, i)]; if (d && d >= from && d <= to) week.push(`- Semana ${wi + 1}: ${t[1]}`); }));
+  const practice = days.filter((d) => st[practiceKey(dateKey(d))]).length;
+  const nx = studyNext();
+  return ['', `ESTUDO (trilha Mestre no Claude): ${studyDoneCount()}/${studyTotal()} tarefas · prática do dia em ${practice}/7 dias`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
+    nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
+
 // ---------- Lista de compras ----------
 function renderShopping() {
   const box = $('#shopping');
@@ -1232,6 +1376,8 @@ function weeklySummary() {
   const notes = days.filter((d) => state.notes[dateKey(d)]).map((d) => `- ${fmt(d)}: ${state.notes[dateKey(d)].trim().replace(/\s+/g, ' ')}`);
   if (notes.length) L.push('', 'NOTAS:', ...notes);
 
+  L.push(...studySummary(days));
+
   L.push('', 'Como me senti na semana (sono, energia, dores, fome): ');
   return L.join('\n');
 }
@@ -1299,6 +1445,7 @@ function renderAll() {
   if (currentView === 'plano') renderPlan();
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
+  if (currentView === 'estudo') renderStudy();
   if (currentView === 'rotina') renderManage();
   if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }

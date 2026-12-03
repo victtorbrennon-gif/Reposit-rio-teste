@@ -417,6 +417,39 @@ html[data-skin="rubronegro"] .hero { background:
   radial-gradient(120% 90% at 85% 115%, #ff2e2e 0%, transparent 45%),
   linear-gradient(165deg, #000 0%, #000 40%, #8b0000 100%); }
 
+.fin-buffer { background: var(--bg); border: 1px dashed var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: grid; gap: 2px; }
+.fin-buffer b { font-size: .95rem; }
+.fin-buffer small { color: var(--muted); font-size: .8rem; line-height: 1.4; }
+
+/* estudo */
+.study-lv { margin-top: 12px; }
+.study-lv > small { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.study-map { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 2px; }
+.study-stop { border: 0; background: none; padding: 0 0 2px; display: grid; justify-items: center; align-content: start; gap: 4px; cursor: pointer; color: var(--text); font: inherit; min-height: 44px; }
+.study-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem;
+  background: radial-gradient(closest-side, var(--card) 72%, transparent 74%), conic-gradient(var(--accent) var(--p), var(--line) 0); }
+.study-stop.full .study-dot { background: var(--accent); color: #fff; }
+.study-stop.cur .study-dot { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--accent); }
+.study-stop.opt .study-dot { color: var(--muted); }
+.study-stop small { font-size: .66rem; line-height: 1.2; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.study-stop.cur small { color: var(--accent); font-weight: 700; }
+.study-lv-head { margin-top: 22px; display: grid; gap: 2px; }
+.study-week summary { font-size: .95rem; }
+.study-week.cur { border-color: var(--accent); }
+.study-week .fin-bar { margin: 4px 0 6px; height: 6px; }
+.study-week .fin-bar div { background: var(--accent); }
+.study-tag, .shop-item.starter .study-tag { display: inline-block; font-size: .68rem; font-weight: 700; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; text-decoration: none; }
+.study-tag.proj, .shop-item.starter .study-tag.proj { color: var(--accent); background: var(--accent-soft); }
+.study-link { display: inline-block; margin-top: 2px; color: var(--accent); }
+.study-next .row { margin-top: 2px; }
+.study-next .btn { text-decoration: none; }
+.study-practice { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; display: grid; gap: 6px; }
+.study-practice p { margin: 0; font-size: .9rem; line-height: 1.45; }
+.study-practice.got p { color: var(--muted); }
+.study-practice .btn { justify-self: start; }
+.study-habits b { display: block; font-size: .9rem; }
+@media (max-width: 420px) { .study-map { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -516,6 +549,15 @@ html[data-skin="rubronegro"] .hero { background:
       <div id="starter"></div>
       <div id="shopping"></div>
       <div id="guides"></div>
+    </section>
+
+    <!-- ESTUDO: trilha Mestre no Claude -->
+    <section class="view" id="view-estudo" hidden>
+      <div class="card-head plan-head">
+        <h2>Estudo: Mestre no Claude</h2>
+        <span class="muted small">grátis, sem precisar programar</span>
+      </div>
+      <div id="study"></div>
     </section>
 
     <!-- FINANÇAS -->
@@ -661,6 +703,7 @@ html[data-skin="rubronegro"] .hero { background:
   <nav class="tabs">
     <button data-view="hoje" class="active"><span>✅</span>Hoje</button>
     <button data-view="plano"><span>🏋️</span>Plano</button>
+    <button data-view="estudo"><span>📚</span>Estudo</button>
     <button data-view="financas"><span>💰</span>Finanças</button>
     <button data-view="dicas"><span>💡</span>Dicas</button>
     <button data-view="progresso"><span>📊</span>Mais</button>
@@ -1117,18 +1160,146 @@ const GUIDES = [
 <p>O ponto de partida são as suas lives de games no TikTok (sábado, e às vezes domingo, às 20h). Use o bloco para preparar as lives, editar cortes dos melhores momentos e postar durante a semana. Quando o projeto das lives estiver no GitHub, o Claude monta um plano para elas virarem renda.</p>`],
 ];
 
+// ---------- Estudo: trilha "Mestre no Claude" ----------
+// Feita para quem não programa: níveis 1 e 2 não usam código; o nível 3 ensina o básico
+// construindo coisas; o nível 4 (desenvolvedor) é opcional e não conta na porcentagem.
+// Cada tarefa é [tipo, texto, link opcional]; tipo 'c' = estudo, 'p' = prática.
+// O progresso fica em state.study, com a chave 'semana-tarefa' (ex.: '0-2') e a data em que foi feita.
+// Não mude a ordem das tarefas já existentes: a chave é a posição. Para acrescentar, ponha no fim da semana.
+const ACADEMY = 'https://anthropic.skilljar.com';
+const HELP = 'https://support.claude.com';
+const FCC = 'https://www.freecodecamp.org/portuguese/learn';
+const STUDY_LEVELS = [
+  ['Usar bem', 'Pedir bem e conferir o que o Claude entrega. Sem programação.'],
+  ['Dominar as ferramentas', 'Um recurso do Claude por semana, sempre numa coisa útil para você.'],
+  ['Construir coisas', 'Claude Code no seu próprio app e o básico de lógica, para entender o que ele escreve.'],
+  ['Desenvolvedor (opcional)', 'API, MCP e agentes. Só vale depois do nível 3. Não conta na porcentagem.'],
+];
+const STUDY = [
+  // Nível 1: usar bem
+  { lv: 0, n: 'Primeiros passos', h: '3 h', why: 'Os dois cursos que todo mundo deveria fazer, feitos para quem não programa.', k: [
+    ['c', 'Fazer o curso Claude 101 na Anthropic Academy', ACADEMY],
+    ['c', 'Fazer o curso AI Fluency: Framework & Foundations (ensina os 4 Ds: delegar, descrever, discernir e usar com responsabilidade)', ACADEMY],
+    ['c', 'Baixar o certificado de cada curso e guardar num lugar só'],
+    ['p', 'Fazer a prática do dia (aba Hoje) em pelo menos 5 dias desta semana'],
+  ] },
+  { lv: 0, n: 'Pedir bem', h: '3 h', why: 'Os três hábitos que mais mudam a qualidade das respostas.', k: [
+    ['c', 'Ler na Central de Ajuda do Claude os artigos sobre como escrever bons pedidos', HELP],
+    ['p', 'Hábito 1: começar os pedidos com contexto (quem você é, o que quer e para quê)'],
+    ['p', 'Hábito 2: mostrar um exemplo do que você quer (um roteiro, uma legenda, uma mensagem)'],
+    ['p', 'Hábito 3: pedir "me faça perguntas antes de responder" em 3 pedidos da semana'],
+    ['p', 'Corrigir uma resposta ruim dizendo por que não serviu, até ela ficar boa'],
+    ['c', 'Pôr os cursos no LinkedIn e no currículo com o nome exato (ex.: "Claude 101, Anthropic Academy, 2026")'],
+  ] },
+  // Nível 2: dominar as ferramentas
+  { lv: 1, n: 'Projetos', h: '3 h', why: 'Guardar informações suas para não repetir o contexto toda vez.', k: [
+    ['c', 'Ler na Central de Ajuda como funcionam os Projetos', HELP],
+    ['p', 'Criar o projeto "Minhas lives" com seu estilo, seus jogos e seu público'],
+    ['p', 'Pedir nesse projeto 5 ideias de live e 1 roteiro de abertura de 30 segundos'],
+    ['p', 'Criar o projeto "Minha vida" com rotina, trabalho e metas'],
+  ] },
+  { lv: 1, n: 'Artifacts', h: '3 h', why: 'Criar apps e páginas como este app da Rotina, só conversando.', k: [
+    ['c', 'Ler na Central de Ajuda sobre Artifacts', HELP],
+    ['p', 'Pedir um app simples de controle das lives (data, jogo, duração, seguidores ganhos)'],
+    ['p', 'Melhorar esse app em 3 pedidos seguidos, testando no celular a cada mudança'],
+    ['c', 'Aprender a compartilhar um artifact e a voltar para uma versão anterior'],
+  ] },
+  { lv: 1, n: 'Pesquisa', h: '3 h', why: 'Buscar informação com fontes e saber conferir.', k: [
+    ['c', 'Ler na Central de Ajuda sobre pesquisa e busca na web', HELP],
+    ['p', 'Pesquisar com o Claude o que faz uma live de games crescer no TikTok, pedindo as fontes'],
+    ['p', 'Abrir 2 fontes que ele trouxe e conferir se dizem mesmo aquilo'],
+    ['p', 'Checar um post viral sobre IA, como fizemos com o do Atal'],
+  ] },
+  { lv: 1, n: 'Skills e conectores', h: '3 h', why: 'Ensinar tarefas repetidas e ligar o Claude aos seus apps.', k: [
+    ['c', 'Ler na Central de Ajuda sobre Skills e conectores', HELP],
+    ['p', 'Se usar Google Agenda ou Drive, conectar e pedir um resumo da sua semana'],
+    ['p', 'Criar uma skill com o seu jeito de escrever legendas para os cortes das lives'],
+    ['p', 'Revisar os 4 Ds e anotar em qual você ainda erra mais'],
+  ] },
+  // Nível 3: construir coisas
+  { lv: 2, n: 'Claude Code', h: '4 h', why: 'Começar a mexer no seu próprio app com o Claude Code.', k: [
+    ['c', 'Fazer o curso Claude Code in Action', ACADEMY],
+    ['c', 'Ler na documentação a visão geral e os fluxos comuns', 'https://code.claude.com/docs/en/overview'],
+    ['p', 'Neste app (Minha Rotina), rodar /init e ler o CLAUDE.md que ele cria'],
+  ] },
+  { lv: 2, n: 'Mudanças no seu app', h: '4 h', why: 'Pedir, conferir e entender cada mudança.', k: [
+    ['p', 'Pedir uma mudança pequena no app, pedindo um plano antes de ele editar'],
+    ['p', 'Pedir ao Claude para explicar, parte por parte, o que ele mudou'],
+    ['c', 'Praticar /clear, /compact, as permissões e os commits feitos pelo Claude'],
+  ] },
+  { lv: 2, n: 'Lógica 1', h: '4 h', why: 'O básico de JavaScript, 30 minutos por dia.', k: [
+    ['c', 'freeCodeCamp: variáveis e tipos de dados em JavaScript', FCC],
+    ['c', 'freeCodeCamp: funções', FCC],
+    ['p', 'Achar uma função no app.js e explicar com suas palavras o que ela faz (o Claude confere)'],
+  ] },
+  { lv: 2, n: 'Lógica 2', h: '4 h', why: 'Decisões, repetições e listas.', k: [
+    ['c', 'freeCodeCamp: condições (if) e laços (for)', FCC],
+    ['c', 'freeCodeCamp: arrays e objetos', FCC],
+    ['p', 'Achar no plan.js a lista do treino e mudar um exercício você mesmo, sem o Claude escrever'],
+  ] },
+  { lv: 2, n: 'Lógica 3', h: '4 h', why: 'Juntar tudo e mexer no app com as próprias mãos.', k: [
+    ['c', 'freeCodeCamp: fazer um mini projeto completo', FCC],
+    ['p', 'Explicar ao Claude como o app salva os seus dados e pedir para ele corrigir a sua explicação'],
+    ['p', 'Fazer sozinho uma mudança pequena no app e pedir uma revisão ao Claude'],
+  ] },
+  { lv: 2, n: 'Projeto final', h: '4 h', why: 'Um app seu, do zero, para mostrar.', k: [
+    ['p', 'Construir com o Claude Code um app novo do zero para as lives'],
+    ['p', 'Pôr no currículo uma linha sobre os apps que você criou com IA'],
+    ['c', 'Decidir: seguir para o nível 4 (desenvolvedor) ou focar em renda com o que já sabe'],
+  ] },
+  // Nível 4: desenvolvedor (opcional)
+  { lv: 3, opt: true, n: 'Desenvolvedor', h: '6 h/sem', why: 'O caminho até a prova Claude Certified Developer. Leva umas 5 semanas.', k: [
+    ['c', 'Fazer o curso Building with the Claude API', ACADEMY],
+    ['c', 'Fazer os cursos Introduction to MCP e MCP: Advanced Topics', ACADEMY],
+    ['c', 'Ler o artigo Building effective agents', 'https://www.anthropic.com/engineering/building-effective-agents'],
+    ['c', 'Ler na documentação da API: modelos, tool use e Agent SDK', 'https://platform.claude.com/docs/en/home'],
+    ['c', 'Ler o guia oficial do exame e ver preço e requisitos (link no post do Atal)', 'https://x.com/ZabihullahAtal/status/2128454376448544799'],
+  ] },
+];
+// Prática do dia (aba Hoje): uma por dia, em rodízio. Uns 10 minutos, sem programação.
+const STUDY_PRACTICE = [
+  'Peça ao Claude um roteiro de abertura de 30 segundos para a próxima live, contando o jogo e quem assiste.',
+  'Cole uma mensagem que você precisa mandar e peça 3 versões: mais curta, mais gentil e mais firme.',
+  'Peça para o Claude te fazer 5 perguntas antes de montar o cardápio das marmitas da semana.',
+  'Pegue uma resposta de ontem e diga ao Claude o que não serviu. Veja se a nova fica melhor.',
+  'Peça a explicação de um assunto que você não entende e depois peça de novo "como para uma criança de 10 anos".',
+  'Mostre uma legenda que você gosta e peça 5 no mesmo estilo para cortes da live.',
+  'Peça ao Claude para fazer uma conta do mês passo a passo, e confira você também.',
+  'Pergunte algo que você já sabe e veja se o Claude erra. Se errar, corrija e veja como ele reage.',
+  'Peça um plano de 3 passos para um problema real seu desta semana.',
+  'Conte uma ideia sua e peça para o Claude criticar sem passar a mão na cabeça.',
+  'Cole uma anotação bagunçada e peça para virar uma lista organizada.',
+  'Peça 10 títulos para a live e escolha um pelos motivos que ele der.',
+  'Numa resposta do Claude, pergunte "por que você fez assim?" e veja o raciocínio.',
+  'Peça uma tabela comparando duas opções de compra: preço, vantagens e desvantagens.',
+];
+// Lembretes fixos da aba Estudo
+const STUDY_HABITS = [
+  ['Dê contexto', 'Quem você é, o que quer e para quê. Ex.: "sou motoboy, trabalho das 12h às 22h, quero..."'],
+  ['Mostre um exemplo', 'Cole algo parecido com o que você quer. Ele copia o estilo.'],
+  ['Deixe ele perguntar', '"Me faça perguntas antes de responder" evita respostas genéricas.'],
+  ['Corrija, não desista', 'Resposta ruim? Diga o que não serviu e por quê. É isso que separa quem usa de quem domina.'],
+  ['Confira', 'O Claude pode errar fatos e contas. Peça as fontes e confira o que importa.'],
+];
+const STUDY_LINKS = [
+  ['Anthropic Academy', 'Cursos gratuitos, com certificado', ACADEMY],
+  ['Central de Ajuda do Claude', 'Como usar Projetos, Artifacts, Pesquisa, Skills e conectores', HELP],
+  ['freeCodeCamp em português', 'Lógica e JavaScript do zero, grátis', FCC],
+  ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
+];
+
 </script>
   <script>
 'use strict';
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.2';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -1143,6 +1314,7 @@ const DEFAULT_STATE = {
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
+  study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita, 'dia-AAAA-MM-DD': prática do dia } (trilha de estudo, plan.js)
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
@@ -1388,7 +1560,14 @@ function renderFinance() {
   const debts = fin.debts || [];
   const cashIn = income.filter((i) => i.kind !== 'voucher').reduce((s, i) => s + (+i.amount || 0), 0);
   const billsTotal = bills.reduce((s, b) => s + (+b.amount || 0), 0);
-  const left = cashIn - billsTotal;
+  // Folga do dia a dia: dinheiro que fica na conta até o próximo salário (lanche na rua, imprevisto)
+  const buf = fin.buffer && +fin.buffer.amount ? fin.buffer : null;
+  const left = cashIn - billsTotal - (buf ? +buf.amount : 0);
+  let bufDays = null;
+  if (buf && buf.until) {
+    const ms = new Date(buf.until + 'T12:00:00') - daysAgo(0);
+    bufDays = Math.max(1, Math.round(ms / 86400000));
+  }
   const mk = finMonth();
   fin.paid = fin.paid || {};
   const paidNow = fin.paid[mk] || [];
@@ -1451,7 +1630,10 @@ function renderFinance() {
     el('div', { class: 'fin-sum' },
       el('div', {}, el('small', {}, 'Entra'), el('b', { class: 'pos' }, brl(cashIn))),
       el('div', {}, el('small', {}, 'Contas e parcelas'), el('b', {}, brl(billsTotal))),
-      el('div', {}, el('small', {}, 'Sobra'), el('b', { class: left >= 0 ? 'pos' : 'neg' }, brl(left)))),
+      el('div', {}, el('small', {}, buf ? 'Para guardar' : 'Sobra'), el('b', { class: left >= 0 ? 'pos' : 'neg' }, brl(left)))),
+    buf ? el('div', { class: 'fin-buffer' },
+      el('b', {}, `🪙 Folga do dia a dia: ${brl(buf.amount)}`),
+      el('small', {}, (bufDays ? `até o dia ${buf.until.slice(8, 10)}/${buf.until.slice(5, 7)} · uns ${brl(buf.amount / bufDays)} por dia. ` : '') + (buf.note || 'Fica na conta para lanche na rua e imprevisto.'))) : null,
     el('ul', { class: 'fin-lines' }, income.map((i) => el('li', {},
       el('span', {}, i.name, i.note ? el('small', {}, i.note) : null),
       el('span', { class: i.kind === 'voucher' ? 'muted' : '' }, brl(i.amount) + (i.kind === 'voucher' ? ' *' : ''))))),
@@ -1713,6 +1895,7 @@ function renderToday() {
       ));
     }
   }
+  wrap.append(studyNextCard(true));
 
   // água
   const n = state.water[todayKey()] || 0;
@@ -2171,6 +2354,138 @@ function renderStarter() {
   box.append(d);
 }
 
+// ---------- Estudo (trilha "Mestre no Claude", conteúdo em plan.js) ----------
+const studyKey = (w, i) => `${w}-${i}`;
+const studyCore = () => STUDY.map((w, i) => i).filter((i) => !STUDY[i].opt); // semanas que contam na porcentagem
+const studyWeekDone = (w) => STUDY[w].k.filter((_, i) => (state.study || {})[studyKey(w, i)]).length;
+const studyTotal = () => studyCore().reduce((a, w) => a + STUDY[w].k.length, 0);
+const studyDoneCount = () => studyCore().reduce((a, w) => a + studyWeekDone(w), 0);
+// Próxima tarefa: a primeira não feita, em ordem (o nível opcional vem por último). null quando acabou tudo.
+function studyNext() {
+  const st = state.study || {};
+  for (let w = 0; w < STUDY.length; w++) {
+    for (let i = 0; i < STUDY[w].k.length; i++) if (!st[studyKey(w, i)]) return { w, i, t: STUDY[w].k[i] };
+  }
+  return null;
+}
+// Prática do dia: uma por dia, em rodízio; marcada em state.study['dia-AAAA-MM-DD']
+const practiceKey = (k) => 'dia-' + k;
+function practiceFor(d) {
+  const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+  return STUDY_PRACTICE[((n % STUDY_PRACTICE.length) + STUDY_PRACTICE.length) % STUDY_PRACTICE.length];
+}
+function toggleStudy(key, on) {
+  state.study = { ...(state.study || {}) };
+  if (on) state.study[key] = todayKey(); else delete state.study[key];
+  save();
+  renderAll();
+}
+const extLink = (href, cls, text) => el('a', { class: cls, href, target: '_blank', rel: 'noopener' }, text);
+function studyTaskText(t) {
+  return el('span', {},
+    el('span', { class: 'nm' }, el('span', { class: 'study-tag' + (t[0] === 'p' ? ' proj' : '') }, t[0] === 'p' ? 'Prática' : 'Estudo'), t[1]),
+    t[2] ? el('a', { class: 'why study-link', href: t[2], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Abrir link ↗') : null);
+}
+// Cartão do estudo: próxima tarefa + prática do dia. Na aba Estudo e, compacto, no fim da aba Hoje.
+function studyNextCard(compact) {
+  const nx = studyNext();
+  const total = studyTotal(), dn = studyDoneCount();
+  const pk = practiceKey(todayKey());
+  const practiced = !!(state.study || {})[pk];
+  const card = el('div', { class: 'card banner fin-next study-next' });
+  if (nx) {
+    const w = STUDY[nx.w];
+    card.append(
+      el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n}${w.opt ? ' (opcional)' : ` · ${dn} de ${total}`}`),
+      el('b', {}, nx.t[1]),
+      el('div', { class: 'row' },
+        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
+        !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
+  } else {
+    card.append(el('small', {}, '📚 Trilha completa'), el('b', {}, 'Você terminou tudo, até o nível de desenvolvedor! 🎉'));
+  }
+  card.append(el('div', { class: 'study-practice' + (practiced ? ' got' : '') },
+    el('small', {}, practiced ? 'Prática de hoje · feita ✓' : 'Prática de hoje · uns 10 min'),
+    el('p', {}, practiceFor(new Date())),
+    el('button', { class: 'btn ghost', type: 'button', 'aria-pressed': String(practiced), onclick: () => { toggleStudy(pk, !practiced); if (!practiced) toast('Prática feita ✓'); } },
+      practiced ? 'Desfazer' : '✔ Pratiquei')));
+  return card;
+}
+// Dias com prática nos últimos 7 dias (contando hoje)
+const practiceWeek = () => [0, 1, 2, 3, 4, 5, 6].filter((n) => (state.study || {})[practiceKey(dateKey(daysAgo(n)))]).length;
+
+function renderStudy() {
+  const box = $('#study');
+  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
+  const first = !box.childElementCount;
+  box.innerHTML = '';
+  state.study = state.study || {};
+  const nx = studyNext();
+  const cur = nx ? nx.w : STUDY.length - 1;
+  const total = studyTotal(), dn = studyDoneCount();
+
+  box.append(studyNextCard(false));
+
+  // Mapa: uma linha por nível, uma parada por semana, que enche conforme as tarefas
+  const goTo = (i) => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha Mestre no Claude'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
+    STUDY_LEVELS.map(([name], lv) => el('div', { class: 'study-lv' },
+      el('small', {}, `Nível ${lv + 1} · ${name}`),
+      el('div', { class: 'study-map' }, STUDY.map((w, i) => {
+        if (w.lv !== lv) return null;
+        const n = studyWeekDone(i), full = n === w.k.length;
+        return el('button', {
+          type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : '') + (w.opt ? ' opt' : ''),
+          'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`, onclick: () => goTo(i),
+        }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, w.opt ? '★' : String(i + 1)), el('small', {}, w.n));
+      })))),
+    el('p', { class: 'muted small' }, `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.`)));
+
+  // Semanas, agrupadas por nível, com a atual aberta
+  STUDY_LEVELS.forEach(([name, desc], lv) => {
+    box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `Nível ${lv + 1}: ${name}`), el('span', { class: 'muted small' }, desc)));
+    STUDY.forEach((w, wi) => {
+      if (w.lv !== lv) return;
+      const n = studyWeekDone(wi);
+      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
+        el('summary', {}, w.opt ? `${w.n} ` : `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
+      d.open = open.has(String(wi)) || (first && wi === cur);
+      d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
+      w.k.forEach((t, i) => {
+        const key = studyKey(wi, i), id = 'sd-' + key;
+        const on = !!state.study[key];
+        const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
+        cb.checked = on;
+        const isNext = nx && nx.w === wi && nx.i === i;
+        d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+      });
+      box.append(d);
+    });
+  });
+
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🧠 Hábitos de quem domina'),
+    el('ul', { class: 'fin-lines study-habits' }, STUDY_HABITS.map(([t, sub]) => el('li', {}, el('span', {}, el('b', {}, t), el('small', {}, sub)))))));
+
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🔗 Links'),
+    el('ul', { class: 'fin-lines' }, STUDY_LINKS.map(([t, sub, url]) =>
+      el('li', {}, el('span', {}, extLink(url, '', t), el('small', {}, sub)))))));
+}
+
+// Linhas do estudo no resumo da revisão de segunda
+function studySummary(days) {
+  const st = state.study || {};
+  const from = dateKey(days[0]), to = dateKey(days[days.length - 1]);
+  const week = [];
+  STUDY.forEach((w, wi) => w.k.forEach((t, i) => { const d = st[studyKey(wi, i)]; if (d && d >= from && d <= to) week.push(`- Semana ${wi + 1}: ${t[1]}`); }));
+  const practice = days.filter((d) => st[practiceKey(dateKey(d))]).length;
+  const nx = studyNext();
+  return ['', `ESTUDO (trilha Mestre no Claude): ${studyDoneCount()}/${studyTotal()} tarefas · prática do dia em ${practice}/7 dias`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
+    nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
+
 // ---------- Lista de compras ----------
 function renderShopping() {
   const box = $('#shopping');
@@ -2353,6 +2668,8 @@ function weeklySummary() {
   const notes = days.filter((d) => state.notes[dateKey(d)]).map((d) => `- ${fmt(d)}: ${state.notes[dateKey(d)].trim().replace(/\s+/g, ' ')}`);
   if (notes.length) L.push('', 'NOTAS:', ...notes);
 
+  L.push(...studySummary(days));
+
   L.push('', 'Como me senti na semana (sono, energia, dores, fome): ');
   return L.join('\n');
 }
@@ -2420,6 +2737,7 @@ function renderAll() {
   if (currentView === 'plano') renderPlan();
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
+  if (currentView === 'estudo') renderStudy();
   if (currentView === 'rotina') renderManage();
   if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }
