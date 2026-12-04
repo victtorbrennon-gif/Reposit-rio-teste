@@ -450,3 +450,9 @@ html[data-skin="rubronegro"] .hero { background:
 
 .xmas h3 { margin: 14px 0 4px; }
 .xmas .fin-sum { margin-bottom: 6px; }
+
+.sug { display: grid; gap: 4px; background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
+.sug small { color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.sug b { font-size: .85rem; font-weight: 600; line-height: 1.35; }
+.sug-btn { justify-self: start; padding: 6px 10px; font-size: .8rem; }
+html[data-skin="rubronegro"] .sug { background: #1f0a0a; }

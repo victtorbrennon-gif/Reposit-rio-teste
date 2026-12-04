@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.4';
+const APP_VERSION = '4.5';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -818,6 +818,48 @@ function markWarm(i, name) {
   renderPlan();
   startTimer(60, `Descanso · aquecimento`);
 }
+// ---------- Sugestão de carga ----------
+// Olha a última vez que o exercício foi feito (antes de hoje) e aplica a dupla progressão:
+// fechou o topo da faixa em todas as séries de trabalho -> sobe; ficou bem abaixo -> baixa; senão mantém.
+function exHistory(name) {
+  const today = todayKey();
+  let best = null;
+  for (const [k, day] of Object.entries(state.sets || {})) {
+    if (k >= today) continue;
+    const w = WORKOUTS[new Date(k + 'T12:00:00').getDay()];
+    for (const [i, rows] of Object.entries(day)) {
+      if (String(i).endsWith('w') || !rows.length) continue;
+      const ex = w.ex[+i];
+      if (ex && ex[0] === name && (!best || k > best.date)) best = { date: k, rows };
+    }
+  }
+  return best;
+}
+const kgStep = (kg) => (kg >= 30 ? 5 : 2);
+const fmtKg = (kg) => String(Math.round(kg * 10) / 10).replace('.', ',');
+function loadSuggestion(name, spec, ex) {
+  const m = spec.match(/×\s*(\d+)(?:\s*[–-]\s*(\d+))?/);
+  const low = m ? +m[1] : ex.reps, high = m && m[2] ? +m[2] : low;
+  const h = exHistory(name);
+  if (!h) return { text: `Primeira vez: escolha um peso que dê ${low === high ? low : `${low} a ${high}`} repetições com 1 ou 2 sobrando.` };
+  const [y, mo, d] = h.date.split('-');
+  const last = `Última vez (${d}/${mo}): ` + h.rows.map((r) => `${r.r}${r.kg != null ? ' × ' + fmtKg(r.kg) + ' kg' : ''}`).join(', ');
+  const withKg = h.rows.filter((r) => r.kg != null);
+  if (!withKg.length) return { last, text: `Registre a carga desta vez para eu sugerir a próxima.` };
+  const top = Math.max(...withKg.map((r) => r.kg));
+  const reps = withKg.filter((r) => r.kg === top).map((r) => r.r);
+  const avg = reps.reduce((s, r) => s + r, 0) / reps.length;
+  if (reps.length >= ex.n && reps.every((r) => r >= high)) {
+    const kg = top + kgStep(top);
+    return { last, kg, text: `Fechou ${high} em todas: suba para ${fmtKg(kg)} kg e busque ${low}.` };
+  }
+  if (avg < low - 1) {
+    const kg = Math.max(0, top - kgStep(top));
+    return { last, kg, text: `Ficou abaixo da faixa: baixe para ${fmtKg(kg)} kg e busque ${low} a ${high}.` };
+  }
+  return { last, kg: top, text: `Mantenha ${fmtKg(top)} kg e busque ${high} em todas as séries.` };
+}
+
 function undoWarm(i) {
   const k = todayKey();
   const rows = ((state.sets[k] || {})[i + 'w'] || []).slice(0, -1);
@@ -959,6 +1001,14 @@ function renderPlan() {
       reps.value = repDraft[i] ?? (rows.length ? rows[rows.length - 1].r : ex.reps) ?? '';
       const label = hold ? `▶ Segurar ${ex.hold} s`
         : rows.length < ex.n ? `✔ Série ${rows.length + 1} de ${ex.n}` : '＋ Série extra';
+      const sug = hold ? null : loadSuggestion(name, spec, ex);
+      const sugRow = sug ? el('div', { class: 'sug' },
+        sug.last ? el('small', {}, sug.last) : null,
+        el('b', {}, '📈 ' + sug.text),
+        sug.kg != null && String(sug.kg) !== String(kgDraft[name] ?? state.loads[name] ?? '')
+          ? el('button', { class: 'btn ghost sug-btn', type: 'button', onclick: () => {
+              state.loads[name] = String(sug.kg); delete kgDraft[name]; save(); renderPlan(); toast(`Carga: ${fmtKg(sug.kg)} kg`);
+            } }, `Usar ${fmtKg(sug.kg)} kg`) : null) : null;
       let warmRow = null;
       if (!hold && i === firstStrength) {
         const wrows = (state.sets[k] || {})[i + 'w'] || [];
@@ -970,7 +1020,7 @@ function renderPlan() {
         });
         wInp.value = kgDraft[wk] ?? state.loads[wk] ?? '';
         warmRow = el('div', { class: 'warm' },
-          el('div', { class: 'warm-head' }, el('b', {}, `🔥 Aquecimento ${WARM_SETS} × ${WARM_REPS}`), el('small', {}, 'carga leve, não conta nas séries')),
+          el('div', { class: 'warm-head' }, el('b', {}, `🔥 Aquecimento ${WARM_SETS} × ${WARM_REPS}`), el('small', {}, sug && sug.kg && !(kgDraft[warmKey(name)] ?? state.loads[warmKey(name)]) ? `sugestão: uns ${fmtKg(Math.round(sug.kg * 0.5))} kg (metade da carga), não conta nas séries` : 'carga leve, não conta nas séries')),
           wrows.length ? el('div', { class: 'chips' }, wrows.map((r, j) => el('span', { class: 'chip warm-chip' },
             `${j + 1}º: ${r.r} reps${r.kg != null ? ' · ' + String(r.kg).replace('.', ',') + ' kg' : ''}`))) : null,
           el('div', { class: 'exc-controls' },
@@ -983,6 +1033,7 @@ function renderPlan() {
         el('div', { class: 'exc-head' },
           el('span', { class: 'check' }, done ? '✓' : ''),
           el('span', { class: 't-title' }, name, el('small', {}, specText))),
+        sugRow,
         warmRow,
         chips.length ? el('div', { class: 'chips' }, chips) : null,
         el('div', { class: 'exc-controls' },
