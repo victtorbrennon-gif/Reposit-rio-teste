@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.3';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -292,6 +292,33 @@ function renderFinance() {
         fin.planDone = [...fin.planDone, nextStep];
         saveFin(); renderFinance(); toast('Passo feito ✓');
       } }, '✔ Fiz este passo') : null));
+  }
+
+  // Natal: de onde vem o dinheiro, para onde vai e quanto fica livre (fin.christmas, área privada)
+  const xm = fin.christmas;
+  if (xm && (xm.sources || []).length) {
+    const sum = (arr) => arr.reduce((s, x) => s + (+x.amount || 0), 0);
+    const src = xm.sources, uses = xm.uses || [];
+    const total = sum(src), spent = sum(uses), free = total - spent;
+    const inBox = sum(src.filter((s) => s.done)) - sum(uses.filter((u) => u.done));
+    const line = (x, i, kind) => {
+      const id = `xm-${kind}-${i}`;
+      const cb = el('input', { type: 'checkbox', id, onchange: (e) => { x.done = e.target.checked; saveFin(); renderFinance(); } });
+      cb.checked = !!x.done;
+      return el('label', { class: 'shop-item starter fin-item' + (x.done ? ' got' : ''), for: id }, cb,
+        el('span', {}, el('span', { class: 'nm' }, `${x.name}: ${brl(x.amount)}${x.estimate ? ' (estimativa)' : ''}`),
+          x.note ? el('small', { class: 'why' }, x.note) : null));
+    };
+    box.append(el('div', { class: 'card xmas' },
+      el('h2', {}, `🎄 ${xm.title || 'Natal'}`),
+      el('div', { class: 'fin-sum' },
+        el('div', {}, el('small', {}, 'Total'), el('b', { class: 'pos' }, brl(total))),
+        el('div', {}, el('small', {}, 'Já combinado'), el('b', {}, brl(spent))),
+        el('div', {}, el('small', {}, 'Livre'), el('b', { class: 'pos' }, brl(free)))),
+      el('p', { class: 'small' }, `Na Caixinha agora: ${brl(inBox)}`),
+      el('h3', {}, 'De onde vem (marque quando guardar)'), src.map((s, i) => line(s, i, 's')),
+      uses.length ? el('h3', {}, 'Para onde vai (marque quando pagar)') : null, uses.map((u, i) => line(u, i, 'u')),
+      xm.note ? el('p', { class: 'muted small' }, xm.note) : null));
   }
 
   // Meta fixa de reserva
