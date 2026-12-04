@@ -102,7 +102,7 @@ const WORKOUTS = {
     ['Cardio HIIT na bike: 30 s forte / 60 s leve', '10 min', ''],
   ] },
   5: { title: 'Inferior (posterior e glúteo)', ex: [
-    ['Levantamento terra romeno', '4 × 8', '2 min'],
+    ['Leg press com pés altos e afastados (posterior e glúteo)', '4 × 10–12', '2 min'],
     ['Agachamento búlgaro', '3 × 10 cada perna', '90 s'],
     ['Mesa flexora', '3 × 10–12', '60 s'],
     ['Elevação pélvica', '3 × 10', '90 s'],
