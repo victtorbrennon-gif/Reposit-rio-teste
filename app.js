@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.8';
+const APP_VERSION = '4.9';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -1001,8 +1001,6 @@ function bodySvg(view, lv) {
 
 // ---------- Corpo 3D (Three.js, carregado só quando a aba Plano abre) ----------
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
-const LEVEL_COLOR = { p: 0xff5a00, s: 0xd98a4a, o: 0x173a5e };
-const LEVEL_GLOW = { p: 0x9a2a00, s: 0x4a2408, o: 0x0b2440 };
 let threeP = null;
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
@@ -1022,72 +1020,70 @@ let body3dFailed = false;
 function prefer3d() { try { return localStorage.getItem('minha-rotina-3d') !== 'off'; } catch (e) { return true; } }
 function setPrefer3d(on) { try { localStorage.setItem('minha-rotina-3d', on ? 'on' : 'off'); } catch (e) { /* ignora */ } }
 
-function createBody3d(THREE) {
+// Modelo anatômico real: BodyParts3D (DBCLS, CC BY 4.0) + Z-Anatomy (CC BY-SA 4.0), reduzido por tools/gerar-musculos.mjs
+const MODEL_URL = 'models/musculos.json';
+let modelP = null;
+function loadModel() {
+  if (!modelP) {
+    modelP = fetch(MODEL_URL).then((r) => { if (!r.ok) throw new Error('modelo ' + r.status); return r.json(); })
+      .then((j) => { const s = atob(j.base64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer; })
+      .catch((e) => { modelP = null; throw e; });
+  }
+  return modelP;
+}
+const LEVEL_COLOR = { p: 0xff4d12, s: 0xffa040, o: 0x8a93a3 };
+const LEVEL_GLOW = { p: 0x8a1f00, s: 0x4a2a06, o: 0x000000 };
+
+function createBody3d(THREE, buf) {
   const wrap = el('div', { class: 'body3d' });
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   wrap.append(renderer.domElement);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-  camera.position.set(0, 1.7, 7.3);
-  camera.lookAt(0, 1.62, 0);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.5));
-  const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(2, 4, 5); scene.add(key);
-  const back = new THREE.DirectionalLight(0xffffff, 0.6); back.position.set(-2, 3, -5); scene.add(back);
-  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.7); rim.position.set(-4, 1, 0); scene.add(rim);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
+  camera.position.set(0, 0.92, 3.9);
+  camera.lookAt(0, 0.86, 0);
+  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1410, 0.75));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(1.5, 2.5, 3); scene.add(key);
+  const back = new THREE.DirectionalLight(0xffffff, 0.55); back.position.set(-1.5, 2, -3); scene.add(back);
+  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.45); rim.position.set(-3, 1, 0.5); scene.add(rim);
 
+  // lê o arquivo: [tamanho do cabeçalho][cabeçalho JSON][posições Int16 + índices por grupo]
+  const hl = new DataView(buf).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  const data = 4 + hl;
   const body = new THREE.Group();
   scene.add(body);
-  // corpo sólido e escuro, com malha de holograma por cima: esconde os músculos do outro lado
-  const baseMat = new THREE.MeshPhongMaterial({ color: 0x0d2240, emissive: 0x0b2c5a, emissiveIntensity: 0.45, shininess: 40 });
-  const wireMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.16 });
-  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 16);
-  const sph = (r) => new THREE.SphereGeometry(r, 24, 16);
-  const add = (geo, pos, scale, mat, parent = body) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(...pos);
-    if (scale) m.scale.set(...scale);
-    parent.add(m);
-    return m;
-  };
-  const torso = new THREE.Group(); body.add(torso);
-  const shell = (g, p, s, parent) => { add(g, p, s, baseMat, parent); add(g, p, s ? s.map((v) => v * 1.01) : [1.01, 1.01, 1.01], wireMat, parent); };
-  shell(sph(0.24), [0, 3.12, 0]);
-  shell(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 16), [0, 2.86, 0]);
-  shell(cap(0.42, 0.62), [0, 2.25, 0], [1.08, 1, 0.58], torso);
-  shell(sph(0.42), [0, 1.62, 0], [1.02, 0.6, 0.62], torso);
-  [-1, 1].forEach((x) => {
-    shell(cap(0.12, 0.5), [0.62 * x, 2.32, 0]);
-    shell(cap(0.09, 0.48), [0.7 * x, 1.74, 0]);
-    shell(sph(0.1), [0.72 * x, 1.38, 0]);
-    shell(cap(0.17, 0.62), [0.2 * x, 1.05, 0]);
-    shell(cap(0.12, 0.58), [0.2 * x, 0.36, 0]);
-    shell(sph(0.1), [0.2 * x, -0.02, 0.06], [1, 0.6, 1.6]);
-  });
-  // músculos (ficam um pouco para fora do corpo, do lado certo)
   const parts = [];
-  const mus = (m, geo, pos, scale, inTorso) => {
-    const mat = new THREE.MeshPhongMaterial({ color: LEVEL_COLOR.o, emissive: LEVEL_GLOW.o, emissiveIntensity: 0.4, shininess: 20 });
-    const mesh = add(geo, pos, scale, mat, inTorso ? torso : body);
-    mesh.userData.m = m;
-    parts.push(mesh);
-  };
-  [-1, 1].forEach((x) => {
-    mus('ombro', sph(0.16), [0.52 * x, 2.62, 0], null, true);
-    mus('peito', sph(0.22), [0.18 * x, 2.44, 0.2], [1, 0.72, 0.45], true);
-    mus('biceps', cap(0.095, 0.26), [0.62 * x, 2.36, 0.07]);
-    mus('triceps', cap(0.095, 0.26), [0.62 * x, 2.34, -0.07]);
-    mus('antebraco', cap(0.1, 0.34), [0.7 * x, 1.76, 0]);
-    mus('gluteo', sph(0.19), [0.17 * x, 1.58, -0.14], [1, 1, 0.75], true);
-    mus('quadriceps', cap(0.15, 0.48), [0.2 * x, 1.08, 0.06]);
-    mus('posterior', cap(0.14, 0.46), [0.2 * x, 1.06, -0.07]);
-    mus('panturrilha', cap(0.105, 0.32), [0.2 * x, 0.42, -0.05]);
+  head.groups.forEach((g) => {
+    const q = new Int16Array(buf, data + g.p, g.vc * 3);
+    const pos = new Float32Array(g.vc * 3);
+    for (let i = 0; i < g.vc; i++) {
+      const x = head.min[0] + ((q[i * 3] + 32768) / 65535) * (head.max[0] - head.min[0]);
+      const y = head.min[1] + ((q[i * 3 + 1] + 32768) / 65535) * (head.max[1] - head.min[1]);
+      const z = head.min[2] + ((q[i * 3 + 2] + 32768) / 65535) * (head.max[2] - head.min[2]);
+      // milímetros com Z para cima -> metros com Y para cima, de frente para a câmera
+      pos[i * 3] = x / 1000; pos[i * 3 + 1] = (z - head.min[2]) / 1000; pos[i * 3 + 2] = -(y + 100) / 1000;
+    }
+    const idx = g.i32 ? new Uint32Array(buf, data + g.i, g.ic) : new Uint16Array(buf, data + g.i, g.ic);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(new THREE.BufferAttribute(g.i32 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
+    geo.computeVertexNormals();
+    const bone = g.key === 'osso';
+    const mat = new THREE.MeshPhongMaterial(bone
+      ? { color: 0xc9bfae, emissive: 0x000000, shininess: 15 }
+      : { color: LEVEL_COLOR.o, emissive: LEVEL_GLOW.o, shininess: 30 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.m = bone || g.key === 'outros' ? null : g.key;
+    body.add(mesh);
+    if (mesh.userData.m) parts.push(mesh);
   });
-  mus('abdomen', cap(0.14, 0.36), [0, 1.96, 0.2], [1.1, 1, 0.45], true);
-  mus('costas', sph(0.38), [0, 2.22, -0.18], [1.05, 1.15, 0.38], true);
-  mus('trapezio', sph(0.22), [0, 2.74, -0.08], [1.25, 0.5, 0.55], true);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.62, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.1; scene.add(ring);
+  // linha alba: a faixa de tendão no meio do abdômen (fecha a fresta entre os dois lados)
+  const alba = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.34, 0.03), new THREE.MeshPhongMaterial({ color: 0x9aa2b0, shininess: 20 }));
+  alba.position.set(0, 1.07, 0.084); body.add(alba);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; scene.add(ring);
 
   // arrastar gira; toque mostra o nome do músculo
   let drag = null, idleUntil = 0, target = 0, levels = {};
@@ -1108,16 +1104,17 @@ function createBody3d(THREE) {
     const r = cv.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camera);
-    const hit = ray.intersectObjects(parts, false)[0];
-    if (hit) {
-      const m = hit.object.userData.m, l = levels[m];
+    const hit = ray.intersectObjects(body.children, false)[0];
+    const m = hit && hit.object.userData.m;
+    if (m) {
+      const l = levels[m];
       toast(`${MUSCLES[m]}${l === 'p' ? ': principal neste exercício' : l === 's' ? ': ajuda neste exercício' : ''}`);
     }
   });
   cv.addEventListener('pointercancel', () => { drag = null; });
 
   const resize = () => {
-    const w = wrap.clientWidth || 300, h = Math.round(w * 0.95);
+    const w = wrap.clientWidth || 300, h = Math.round(w * 1.1);
     renderer.setSize(w, h, false);
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -1134,9 +1131,7 @@ function createBody3d(THREE) {
         d = Math.atan2(Math.sin(d), Math.cos(d));
         body.rotation.y += d * 0.05;
       }
-      const b = 1 + Math.sin(t / 900) * 0.018; // respiração
-      torso.scale.set(b, 1 + (b - 1) * 0.4, b);
-      parts.forEach((p) => { if (levels[p.userData.m] === 'p') p.material.emissiveIntensity = 0.7 + Math.sin(t / 300) * 0.3; });
+      parts.forEach((p) => { if (levels[p.userData.m] === 'p') p.material.emissiveIntensity = 0.8 + Math.sin(t / 300) * 0.35; });
       ring.material.opacity = 0.35 + Math.sin(t / 700) * 0.15;
     } else body.rotation.y = target;
     renderer.render(scene, camera);
@@ -1151,8 +1146,7 @@ function createBody3d(THREE) {
       parts.forEach((p) => {
         const l = lv[p.userData.m] || 'o';
         p.material.color.setHex(LEVEL_COLOR[l]); p.material.emissive.setHex(LEVEL_GLOW[l]);
-        p.material.emissiveIntensity = l === 'p' ? 0.8 : 0.4;
-        p.material.shininess = l === 'o' ? 20 : 60;
+        p.material.emissiveIntensity = l === 'p' ? 0.8 : 0.5;
       });
       requestAnimationFrame(resize);
     },
@@ -1167,12 +1161,12 @@ function bodyView(lv) {
     const slot = el('div', { class: 'body3d-slot' });
     if (body3d) { slot.append(body3d.el); body3d.update(lv, facingFor(lv)); } else {
       slot.append(el('p', { class: 'muted small body3d-msg' }, 'Carregando o corpo 3D…'));
-      loadThree().then((THREE) => {
-        try { body3d = createBody3d(THREE); } catch (e) { body3dFailed = true; }
+      Promise.all([loadThree(), loadModel()]).then(([THREE, buf]) => {
+        try { body3d = createBody3d(THREE, buf); } catch (e) { body3dFailed = true; }
         if (currentView === 'plano') renderPlan();
       }).catch(() => { body3dFailed = true; if (currentView === 'plano') renderPlan(); });
     }
-    box.append(slot);
+    box.append(slot, el('p', { class: 'credit' }, 'Modelo anatômico: BodyParts3D (DBCLS, CC BY 4.0) e Z-Anatomy (CC BY-SA 4.0)'));
   } else {
     box.append(el('div', { class: 'body-views' },
       el('figure', {}, bodySvg('front', lv), el('figcaption', {}, 'Frente')),

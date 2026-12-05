@@ -511,3 +511,4 @@ html[data-skin="rubronegro"] .sug { background: #1f0a0a; }
 .exc-head .t-title { flex: 1; }
 .task.ex .eye { margin-left: 8px; }
 .muscle-card { margin-top: -2px; }
+.credit { margin: 0; font-size: .68rem; color: var(--muted); text-align: right; }

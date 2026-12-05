@@ -9,7 +9,7 @@ A versão do GitHub Pages (PWA, dados só no aparelho) continua no ar só para m
 ## O que tem
 
 - **Hoje**: checklist das atividades do dia, separadas em manhã, tarde e noite, com anel de progresso; contador de copos de água; nota do dia.
-- **Plano**: treino de cada dia da semana (musculação + cardio), com séries, repetições, carga, sugestão de peso e cronômetro de descanso. Um boneco 3D (Three.js, com desenho 2D de reserva) mostra os músculos do exercício atual: o principal em laranja forte e os que ajudam em laranja claro. O 👁 de cada exercício mostra os músculos dele.
+- **Plano**: treino de cada dia da semana (musculação + cardio), com séries, repetições, carga, sugestão de peso e cronômetro de descanso. Um modelo anatômico 3D real (Three.js; BodyParts3D + Z-Anatomy, créditos em `models/ATTRIBUTION.md`; desenho 2D de reserva) mostra os músculos do exercício atual: o principal em laranja forte e os que ajudam em laranja claro. O 👁 de cada exercício mostra os músculos dele.
 - **Dicas**: lista "Antes de começar", lista de compras e guias de suplementos, alimentação, marmitas, sono, pele, trajeto, moto e renda extra (conteúdo em `plan.js`).
 - **Finanças**: resumo do mês, dívidas, contas, passo a passo e meta de reserva. Os valores ficam só no banco do artifact, na área privada do usuário (`data/users/<id>/finance`); nada disso vai para o código.
 - **Mais**: progresso, edição da rotina (atividades, horários e dias), tema (Amanhecer ou Rubro-negro), lembretes e ajustes.
@@ -23,6 +23,10 @@ python3 -m http.server 8000
 ```
 
 Para usar no celular, publique a pasta em qualquer hospedagem estática (por exemplo, GitHub Pages) e, no navegador do celular, use "Adicionar à tela inicial".
+
+## Modelo dos músculos
+
+`models/musculos.json` é gerado por `tools/gerar-musculos.mjs` (instruções no topo do arquivo). Ao publicar o artifact, envie esse arquivo junto, no mesmo caminho.
 
 ## Lembretes (calendário)
 
