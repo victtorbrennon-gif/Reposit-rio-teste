@@ -489,3 +489,25 @@ html[data-skin="rubronegro"] .sug { background: #1f0a0a; }
 .lg.mid { background: #fdba74; }
 .lg.tired { background: #f97316; }
 .lg.sore { background: #dc2626; }
+
+/* corpo 3D */
+.body3d-slot { margin: 10px 0 4px; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 45%, color-mix(in srgb, #38bdf8 22%, transparent), transparent 70%), #050b18; min-height: 120px; }
+.body3d canvas { display: block; margin: 0 auto; touch-action: pan-y; cursor: grab; }
+.body3d-msg { color: #9ec9ee; padding: 40px 12px; text-align: center; }
+.view-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.view-toggle { flex: none; }
+
+/* músculos trabalhados */
+.muscle-view { display: grid; gap: 4px; }
+.muscle-cap { margin: 4px 0 0; font-size: .88rem; font-weight: 600; }
+.mu.lv-p, .lg.p { fill: #ff6a00; background: #ff6a00; }
+.mu.lv-s, .lg.s { fill: #ffc078; background: #ffc078; }
+.mu.lv-o { fill: color-mix(in srgb, #38bdf8 35%, transparent); }
+.mu { cursor: default; }
+.eye { margin-left: auto; flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; width: 34px; height: 34px; font-size: 1rem; cursor: pointer; }
+.eye.on { border-color: var(--accent); background: var(--accent-soft); }
+.exc.is-active { border-color: var(--accent); }
+.exc-head .t-title { flex: 1; }
+.task.ex .eye { margin-left: 8px; }
+.muscle-card { margin-top: -2px; }

@@ -492,6 +492,28 @@ html[data-skin="rubronegro"] .sug { background: #1f0a0a; }
 .lg.tired { background: #f97316; }
 .lg.sore { background: #dc2626; }
 
+/* corpo 3D */
+.body3d-slot { margin: 10px 0 4px; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 45%, color-mix(in srgb, #38bdf8 22%, transparent), transparent 70%), #050b18; min-height: 120px; }
+.body3d canvas { display: block; margin: 0 auto; touch-action: pan-y; cursor: grab; }
+.body3d-msg { color: #9ec9ee; padding: 40px 12px; text-align: center; }
+.view-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.view-toggle { flex: none; }
+
+/* músculos trabalhados */
+.muscle-view { display: grid; gap: 4px; }
+.muscle-cap { margin: 4px 0 0; font-size: .88rem; font-weight: 600; }
+.mu.lv-p, .lg.p { fill: #ff6a00; background: #ff6a00; }
+.mu.lv-s, .lg.s { fill: #ffc078; background: #ffc078; }
+.mu.lv-o { fill: color-mix(in srgb, #38bdf8 35%, transparent); }
+.mu { cursor: default; }
+.eye { margin-left: auto; flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; width: 34px; height: 34px; font-size: 1rem; cursor: pointer; }
+.eye.on { border-color: var(--accent); background: var(--accent-soft); }
+.exc.is-active { border-color: var(--accent); }
+.exc-head .t-title { flex: 1; }
+.task.ex .eye { margin-left: 8px; }
+.muscle-card { margin-top: -2px; }
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -1402,7 +1424,7 @@ const BODY_MAP = {
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.6';
+const APP_VERSION = '4.8';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -2354,47 +2376,35 @@ function updateTimer() {
 
 let planDay = new Date().getDay();
 
-// ---------- Mapa de recuperação ----------
-// Fadiga por músculo: cada série de trabalho dos últimos 3 dias soma 1 no músculo principal e 0,5 no
-// secundário, e some aos poucos em 72 horas. Músculo marcado como dolorido no check-in fica "dolorido".
-function muscleLoad() {
-  const now = Date.now();
-  const load = {};
-  for (const [k, day] of Object.entries(state.sets || {})) {
-    const hours = Math.max(0, (now - new Date(k + 'T09:00:00').getTime()) / 3.6e6);
-    const f = 1 - hours / 72;
-    if (f <= 0) continue;
-    const w = WORKOUTS[new Date(k + 'T12:00:00').getDay()];
-    for (const [i, rows] of Object.entries(day)) {
-      if (String(i).endsWith('w') || !rows.length || !w.ex[+i]) continue;
-      const { p, s } = musclesFor(w.ex[+i][0]);
-      p.forEach((m) => { load[m] = (load[m] || 0) + rows.length * f; });
-      s.forEach((m) => { load[m] = (load[m] || 0) + rows.length * f * 0.5; });
-    }
-  }
-  return load;
+// ---------- Músculos trabalhados (boneco 3D, com desenho 2D de reserva) ----------
+// Mostra os músculos de um exercício (principal forte, os que ajudam mais claro) ou do treino do dia inteiro.
+const BACK_MUSCLES = ['costas', 'trapezio', 'triceps', 'gluteo', 'posterior', 'panturrilha'];
+// níveis: { músculo: 'p' (principal) | 's' (ajuda) }
+function levelsForExercise(name) {
+  const { p, s } = musclesFor(name);
+  const lv = {};
+  s.forEach((m) => { lv[m] = 's'; });
+  p.forEach((m) => { lv[m] = 'p'; });
+  return lv;
 }
-function muscleStatus() {
-  const load = muscleLoad();
-  const sore = ((state.check || {})[todayKey()] || {}).sore || [];
-  const st = {};
-  for (const m of Object.keys(MUSCLES)) {
-    const v = load[m] || 0;
-    st[m] = sore.includes(m) ? 'sore' : v >= 3 ? 'tired' : v >= 1.2 ? 'mid' : 'ready';
-  }
-  return st;
+const byOrder = (lv, l) => Object.keys(MUSCLES).filter((m) => lv[m] === l);
+function levelsForDay(w) {
+  const lv = {};
+  w.ex.forEach(([name]) => Object.entries(levelsForExercise(name)).forEach(([m, l]) => { if (lv[m] !== 'p') lv[m] = l; }));
+  return lv;
 }
-function setCheck(patch) {
-  const k = todayKey();
-  state.check = { ...(state.check || {}) };
-  state.check[k] = { ...(state.check[k] || {}), ...patch };
-  save();
-  renderPlan();
+const facingFor = (lv) => {
+  const p = Object.keys(lv).filter((m) => lv[m] === 'p');
+  const back = p.filter((m) => BACK_MUSCLES.includes(m)).length;
+  return p.length && back > p.length - back ? 'back' : 'front';
+};
+function musclesCaption(lv) {
+  const names = (l) => byOrder(lv, l).map((m) => MUSCLES[m]);
+  const p = names('p'), s = names('s');
+  if (!p.length) return 'Cardio: coração e pulmão 🫀';
+  return `Trabalha: ${p.join(', ')}` + (s.length ? ` · ajudam: ${s.join(', ')}` : '');
 }
-function toggleSore(m) {
-  const cur = ((state.check || {})[todayKey()] || {}).sore || [];
-  setCheck({ sore: cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m] });
-}
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 function svgEl(tag, attrs = {}, ...kids) {
   const n = document.createElementNS(SVGNS, tag);
@@ -2404,72 +2414,238 @@ function svgEl(tag, attrs = {}, ...kids) {
   kids.flat().forEach((c) => c != null && n.append(c));
   return n;
 }
-function bodySvg(view, st) {
-  const label = { ready: 'pronto', mid: 'quase pronto', tired: 'recuperando', sore: 'dolorido' };
+function bodySvg(view, lv) {
   const svg = svgEl('svg', { viewBox: '0 0 200 400', class: 'body-svg', role: 'img', 'aria-label': view === 'front' ? 'Corpo de frente' : 'Corpo de costas' });
   BODY_BASE.forEach(([tag, attrs]) => svg.append(svgEl(tag, { ...attrs, class: 'body-base' })));
-  BODY_MAP[view].forEach(([m, tag, attrs]) => {
-    const s = st[m];
-    svg.append(svgEl(tag, {
-      ...attrs, class: `mu ${s}`, tabindex: '0', role: 'button', 'aria-label': `${MUSCLES[m]}: ${label[s]}. Toque para marcar dor.`,
-      onclick: () => toggleSore(m),
-      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSore(m); } },
-    }, svgEl('title', {}, `${MUSCLES[m]}: ${label[s]}`)));
-  });
+  BODY_MAP[view].forEach(([m, tag, attrs]) => svg.append(svgEl(tag, { ...attrs, class: `mu lv-${lv[m] || 'o'}` }, svgEl('title', {}, MUSCLES[m]))));
   return svg;
 }
-function recoveryAdvice(st, ck) {
-  const w = WORKOUTS[new Date().getDay()];
-  const prim = new Set();
-  w.ex.forEach(([name, spec, rest]) => { if (parseEx(spec, rest).kind === 'sets') musclesFor(name).p.forEach((m) => prim.add(m)); });
-  if (!prim.size) return `Hoje é ${w.title.toLowerCase()}. Aproveite para recuperar: sono, água e comida em dia.`;
-  const sore = [...prim].filter((m) => st[m] === 'sore').map((m) => MUSCLES[m]);
-  const tired = [...prim].filter((m) => st[m] === 'tired').map((m) => MUSCLES[m]);
-  const lowDay = ck.sleep === 'ruim' || ck.energy === 'baixa';
-  if (sore.length) return `Hoje é ${w.title.toLowerCase()} e você está com dor em ${sore.join(', ')}. Se for só aquela dor de treino, faça com 10% menos carga e pare 2 repetições antes do limite. Se for dor forte, aguda ou na articulação, não treine esse músculo hoje.`;
-  if (tired.length) return `${tired.join(', ')} ainda ${tired.length > 1 ? 'estão' : 'está'} se recuperando. Treine, mas use a sugestão de carga sem subir peso hoje.`;
-  if (lowDay) return `Tudo recuperado, mas ${ck.sleep === 'ruim' ? 'você dormiu mal' : 'a energia está baixa'}: faça o treino com uma série a menos em cada exercício.`;
-  return `Tudo recuperado para ${w.title.toLowerCase()}. Pode treinar pesado 💪`;
+
+// ---------- Corpo 3D (Three.js, carregado só quando a aba Plano abre) ----------
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+const LEVEL_COLOR = { p: 0xff5a00, s: 0xd98a4a, o: 0x173a5e };
+const LEVEL_GLOW = { p: 0x9a2a00, s: 0x4a2408, o: 0x0b2440 };
+let threeP = null;
+function loadThree() {
+  if (window.THREE) return Promise.resolve(window.THREE);
+  if (!threeP) {
+    threeP = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = THREE_URL;
+      s.onload = () => (window.THREE ? res(window.THREE) : rej(new Error('sem THREE')));
+      s.onerror = () => { threeP = null; rej(new Error('não carregou')); };
+      document.head.append(s);
+    });
+  }
+  return threeP;
 }
-function renderRecovery() {
+let body3d = null; // instância única: o mesmo canvas vai para o cartão que estiver mostrando o boneco
+let body3dFailed = false;
+function prefer3d() { try { return localStorage.getItem('minha-rotina-3d') !== 'off'; } catch (e) { return true; } }
+function setPrefer3d(on) { try { localStorage.setItem('minha-rotina-3d', on ? 'on' : 'off'); } catch (e) { /* ignora */ } }
+
+function createBody3d(THREE) {
+  const wrap = el('div', { class: 'body3d' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  wrap.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  camera.position.set(0, 1.7, 7.3);
+  camera.lookAt(0, 1.62, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+  const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(2, 4, 5); scene.add(key);
+  const back = new THREE.DirectionalLight(0xffffff, 0.6); back.position.set(-2, 3, -5); scene.add(back);
+  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.7); rim.position.set(-4, 1, 0); scene.add(rim);
+
+  const body = new THREE.Group();
+  scene.add(body);
+  // corpo sólido e escuro, com malha de holograma por cima: esconde os músculos do outro lado
+  const baseMat = new THREE.MeshPhongMaterial({ color: 0x0d2240, emissive: 0x0b2c5a, emissiveIntensity: 0.45, shininess: 40 });
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.16 });
+  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 16);
+  const sph = (r) => new THREE.SphereGeometry(r, 24, 16);
+  const add = (geo, pos, scale, mat, parent = body) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    if (scale) m.scale.set(...scale);
+    parent.add(m);
+    return m;
+  };
+  const torso = new THREE.Group(); body.add(torso);
+  const shell = (g, p, s, parent) => { add(g, p, s, baseMat, parent); add(g, p, s ? s.map((v) => v * 1.01) : [1.01, 1.01, 1.01], wireMat, parent); };
+  shell(sph(0.24), [0, 3.12, 0]);
+  shell(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 16), [0, 2.86, 0]);
+  shell(cap(0.42, 0.62), [0, 2.25, 0], [1.08, 1, 0.58], torso);
+  shell(sph(0.42), [0, 1.62, 0], [1.02, 0.6, 0.62], torso);
+  [-1, 1].forEach((x) => {
+    shell(cap(0.12, 0.5), [0.62 * x, 2.32, 0]);
+    shell(cap(0.09, 0.48), [0.7 * x, 1.74, 0]);
+    shell(sph(0.1), [0.72 * x, 1.38, 0]);
+    shell(cap(0.17, 0.62), [0.2 * x, 1.05, 0]);
+    shell(cap(0.12, 0.58), [0.2 * x, 0.36, 0]);
+    shell(sph(0.1), [0.2 * x, -0.02, 0.06], [1, 0.6, 1.6]);
+  });
+  // músculos (ficam um pouco para fora do corpo, do lado certo)
+  const parts = [];
+  const mus = (m, geo, pos, scale, inTorso) => {
+    const mat = new THREE.MeshPhongMaterial({ color: LEVEL_COLOR.o, emissive: LEVEL_GLOW.o, emissiveIntensity: 0.4, shininess: 20 });
+    const mesh = add(geo, pos, scale, mat, inTorso ? torso : body);
+    mesh.userData.m = m;
+    parts.push(mesh);
+  };
+  [-1, 1].forEach((x) => {
+    mus('ombro', sph(0.16), [0.52 * x, 2.62, 0], null, true);
+    mus('peito', sph(0.22), [0.18 * x, 2.44, 0.2], [1, 0.72, 0.45], true);
+    mus('biceps', cap(0.095, 0.26), [0.62 * x, 2.36, 0.07]);
+    mus('triceps', cap(0.095, 0.26), [0.62 * x, 2.34, -0.07]);
+    mus('antebraco', cap(0.1, 0.34), [0.7 * x, 1.76, 0]);
+    mus('gluteo', sph(0.19), [0.17 * x, 1.58, -0.14], [1, 1, 0.75], true);
+    mus('quadriceps', cap(0.15, 0.48), [0.2 * x, 1.08, 0.06]);
+    mus('posterior', cap(0.14, 0.46), [0.2 * x, 1.06, -0.07]);
+    mus('panturrilha', cap(0.105, 0.32), [0.2 * x, 0.42, -0.05]);
+  });
+  mus('abdomen', cap(0.14, 0.36), [0, 1.96, 0.2], [1.1, 1, 0.45], true);
+  mus('costas', sph(0.38), [0, 2.22, -0.18], [1.05, 1.15, 0.38], true);
+  mus('trapezio', sph(0.22), [0, 2.74, -0.08], [1.25, 0.5, 0.55], true);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.62, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.1; scene.add(ring);
+
+  // arrastar gira; toque mostra o nome do músculo
+  let drag = null, idleUntil = 0, target = 0, levels = {};
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, rot: body.rotation.y, moved: false }; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 6) drag.moved = true;
+    if (drag.moved) { body.rotation.y = drag.rot + dx * 0.012; idleUntil = performance.now() + 5000; }
+  });
+  cv.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const tap = !drag.moved;
+    drag = null;
+    if (!tap) return;
+    const r = cv.getBoundingClientRect();
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(parts, false)[0];
+    if (hit) {
+      const m = hit.object.userData.m, l = levels[m];
+      toast(`${MUSCLES[m]}${l === 'p' ? ': principal neste exercício' : l === 's' ? ': ajuda neste exercício' : ''}`);
+    }
+  });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+
+  const resize = () => {
+    const w = wrap.clientWidth || 300, h = Math.round(w * 0.95);
+    renderer.setSize(w, h, false);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const loop = (t) => {
+    requestAnimationFrame(loop);
+    if (!wrap.isConnected || document.hidden || currentView !== 'plano') return;
+    if (!reduce) {
+      if (!drag && t > idleUntil) {
+        // vira para o lado dos músculos e balança devagar para mostrar o volume
+        let d = (target + Math.sin(t / 1600) * 0.45) - body.rotation.y;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        body.rotation.y += d * 0.05;
+      }
+      const b = 1 + Math.sin(t / 900) * 0.018; // respiração
+      torso.scale.set(b, 1 + (b - 1) * 0.4, b);
+      parts.forEach((p) => { if (levels[p.userData.m] === 'p') p.material.emissiveIntensity = 0.7 + Math.sin(t / 300) * 0.3; });
+      ring.material.opacity = 0.35 + Math.sin(t / 700) * 0.15;
+    } else body.rotation.y = target;
+    renderer.render(scene, camera);
+  };
+  resize();
+  requestAnimationFrame(loop);
+  return {
+    el: wrap,
+    update(lv, facing) {
+      levels = lv;
+      target = facing === 'back' ? Math.PI : 0;
+      parts.forEach((p) => {
+        const l = lv[p.userData.m] || 'o';
+        p.material.color.setHex(LEVEL_COLOR[l]); p.material.emissive.setHex(LEVEL_GLOW[l]);
+        p.material.emissiveIntensity = l === 'p' ? 0.8 : 0.4;
+        p.material.shininess = l === 'o' ? 20 : 60;
+      });
+      requestAnimationFrame(resize);
+    },
+  };
+}
+// Coloca o boneco (3D, ou 2D se o 3D não carregar) num espaço da página, mostrando estes músculos
+function bodyView(lv) {
+  const use3d = prefer3d() && !body3dFailed;
+  const box = el('div', { class: 'muscle-view' });
+  const toggle = el('button', { type: 'button', class: 'ck view-toggle', onclick: () => { setPrefer3d(!use3d); renderPlan(); } }, use3d ? 'Ver em 2D' : 'Ver em 3D');
+  if (use3d) {
+    const slot = el('div', { class: 'body3d-slot' });
+    if (body3d) { slot.append(body3d.el); body3d.update(lv, facingFor(lv)); } else {
+      slot.append(el('p', { class: 'muted small body3d-msg' }, 'Carregando o corpo 3D…'));
+      loadThree().then((THREE) => {
+        try { body3d = createBody3d(THREE); } catch (e) { body3dFailed = true; }
+        if (currentView === 'plano') renderPlan();
+      }).catch(() => { body3dFailed = true; if (currentView === 'plano') renderPlan(); });
+    }
+    box.append(slot);
+  } else {
+    box.append(el('div', { class: 'body-views' },
+      el('figure', {}, bodySvg('front', lv), el('figcaption', {}, 'Frente')),
+      el('figure', {}, bodySvg('back', lv), el('figcaption', {}, 'Costas'))));
+  }
+  box.append(
+    el('p', { class: 'muscle-cap' }, musclesCaption(lv)),
+    el('div', { class: 'view-row' },
+      el('span', { class: 'legend' }, el('span', {}, el('i', { class: 'lg p' }), 'principal'), el('span', {}, el('i', { class: 'lg s' }), 'ajuda')),
+      body3dFailed ? el('span', { class: 'muted small' }, 'Sem 3D neste aparelho') : toggle));
+  return box;
+}
+
+// Qual exercício mostra o boneco: o escolhido no 👁, ou o primeiro que falta fazer hoje. -1 = o dia inteiro.
+let planFocus = null; // { day, i }
+function activeExercise(w, isToday, doneList) {
+  if (planFocus && planFocus.day === planDay) return planFocus.i;
+  if (!isToday) return -1;
+  const i = w.ex.findIndex(([name], idx) => !doneList.includes(idx) && musclesFor(name).p.length);
+  return i;
+}
+function focusButton(i, active) {
+  return el('button', {
+    type: 'button', class: 'eye' + (active ? ' on' : ''), 'aria-pressed': String(active), 'aria-label': active ? 'Esconder os músculos' : 'Ver os músculos deste exercício',
+    onclick: (e) => { e.stopPropagation(); planFocus = { day: planDay, i: active ? -1 : i }; renderPlan(); },
+  }, '👁');
+}
+function renderDayMuscles(w, active) {
   const box = $('#recovery');
   if (!box) return;
-  const wasOpen = box.querySelector('details')?.open;
   box.innerHTML = '';
-  const st = muscleStatus();
-  const ck = (state.check || {})[todayKey()] || {};
-  const chip = (field, val, text) => el('button', {
-    type: 'button', class: 'ck' + (ck[field] === val ? ' on' : ''), 'aria-pressed': String(ck[field] === val),
-    onclick: () => setCheck({ [field]: ck[field] === val ? undefined : val }),
-  }, text);
-  const d = el('details', { class: 'card recovery' },
-    el('summary', {}, el('span', {}, '🧍 Recuperação e como você está'), el('small', { class: 'muted' }, recoveryAdvice(st, ck))));
-  d.open = wasOpen ?? !(ck.sleep || ck.energy || (ck.sore || []).length); // depois do check-in do dia, começa fechado
-  d.append(
-    el('div', { class: 'body-views' },
-      el('figure', {}, bodySvg('front', st), el('figcaption', {}, 'Frente')),
-      el('figure', {}, bodySvg('back', st), el('figcaption', {}, 'Costas'))),
-    el('div', { class: 'legend' },
-      el('span', {}, el('i', { class: 'lg ready' }), 'pronto'), el('span', {}, el('i', { class: 'lg mid' }), 'quase'),
-      el('span', {}, el('i', { class: 'lg tired' }), 'recuperando'), el('span', {}, el('i', { class: 'lg sore' }), 'dolorido')),
-    el('p', { class: 'muted small' }, 'Calculado pelas séries dos últimos 3 dias. Toque num músculo para marcar dor.'),
-    el('div', { class: 'ck-row' }, el('b', {}, 'Sono'), chip('sleep', 'ruim', '😴 Ruim'), chip('sleep', 'ok', '😐 Ok'), chip('sleep', 'bom', '😃 Bom')),
-    el('div', { class: 'ck-row' }, el('b', {}, 'Energia'), chip('energy', 'baixa', '🪫 Baixa'), chip('energy', 'ok', '🔋 Ok'), chip('energy', 'alta', '⚡ Alta')),
-    el('div', { class: 'ck-row wrap' }, el('b', {}, 'Dor'), Object.entries(MUSCLES).map(([m, name]) => el('button', {
-      type: 'button', class: 'ck' + ((ck.sore || []).includes(m) ? ' on sore' : ''), 'aria-pressed': String((ck.sore || []).includes(m)), onclick: () => toggleSore(m),
-    }, name))));
-  box.append(d);
+  const lv = levelsForDay(w);
+  const prim = byOrder(lv, 'p');
+  if (!prim.length) return;
+  const card = el('div', { class: 'card day-muscles' },
+    el('div', { class: 'card-head' }, el('h2', {}, '🧍 Músculos do treino'), active >= 0
+      ? el('button', { type: 'button', class: 'ck', onclick: () => { planFocus = { day: planDay, i: -1 }; renderPlan(); } }, 'Ver o dia todo') : null),
+    el('div', { class: 'chips' }, prim.map((m) => el('span', { class: 'chip' }, MUSCLES[m]))));
+  if (active < 0) card.append(bodyView(lv));
+  else card.append(el('p', { class: 'muted small' }, `O boneco está no exercício ${active + 1}, ${w.ex[active][0]}, aqui embaixo. Toque no 👁 de qualquer exercício para ver os músculos dele.`));
+  box.append(card);
 }
 
 function renderPlan() {
-  renderRecovery();
   const chips = $('#plan-days');
   chips.innerHTML = '';
   const names = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
     chips.append(el('button', {
       type: 'button', class: d === planDay ? 'on' : '', 'aria-pressed': String(d === planDay),
-      onclick: () => { planDay = d; renderPlan(); },
+      onclick: () => { planDay = d; planFocus = null; renderPlan(); },
     }, names[d]));
   });
 
@@ -2480,6 +2656,8 @@ function renderPlan() {
   $('#plan-title').textContent = w.title;
   $('#plan-sub').textContent = isToday ? `Hoje · ${doneList.length}/${w.ex.length} feitos` : 'Toque em hoje para marcar';
 
+  const active = activeExercise(w, isToday, doneList);
+  renderDayMuscles(w, active);
   const list = $('#plan-list');
   list.innerHTML = '';
   const firstStrength = w.ex.findIndex(([, spec, rest]) => parseEx(spec, rest).kind === 'sets');
@@ -2539,10 +2717,12 @@ function renderPlan() {
               wrows.length < WARM_SETS ? `🔥 Aquecer ${wrows.length + 1} de ${WARM_SETS}` : '🔥 Mais um aquecimento'),
             wrows.length ? el('button', { class: 'undo', type: 'button', onclick: () => undoWarm(i) }, '↩︎ desfazer') : null));
       }
-      list.append(el('div', { class: 'exc' + (done ? ' done' : '') },
+      list.append(el('div', { class: 'exc' + (done ? ' done' : '') + (i === active ? ' is-active' : '') },
         el('div', { class: 'exc-head' },
           el('span', { class: 'check' }, done ? '✓' : ''),
-          el('span', { class: 't-title' }, name, el('small', {}, specText))),
+          el('span', { class: 't-title' }, name, el('small', {}, specText)),
+          focusButton(i, i === active)),
+        i === active ? bodyView(levelsForExercise(name)) : null,
         sugRow,
         warmRow,
         chips.length ? el('div', { class: 'chips' }, chips) : null,
@@ -2580,7 +2760,9 @@ function renderPlan() {
               save(); renderPlan(); toast(`${name} concluído ✓`);
             }); } }, `▶ ${Math.round(ex.secs / 60)} min`)
         : (!isCardio ? loadInput('load') : null),
+      musclesFor(name).p.length ? focusButton(i, i === active) : null,
     ));
+    if (i === active && musclesFor(name).p.length) list.append(el('div', { class: 'card muscle-card' }, bodyView(levelsForExercise(name))));
   });
 
 }
@@ -2937,8 +3119,6 @@ function weeklySummary() {
       return `${ex[0]}${String(i).endsWith('w') ? ' (aquecimento)' : ''}: ` + rows.map((s) => hold ? `${s.r}s` : `${s.r}${s.kg != null ? '×' + s.kg + 'kg' : ''}`).join(', ');
     }).filter(Boolean);
     if (sets.length) L.push(`  séries: ${sets.join(' | ')}`);
-    const ck = (state.check || {})[k];
-    if (ck && (ck.sleep || ck.energy || (ck.sore || []).length)) L.push(`  como estava: sono ${ck.sleep || '–'}, energia ${ck.energy || '–'}${(ck.sore || []).length ? ', dor em ' + ck.sore.map((m) => MUSCLES[m] || m).join(', ') : ''}`);
   }
   if (ratios.length) L.push(`Média: ${Math.round(ratios.reduce((s, x) => s + x, 0) / ratios.length * 100)}%`);
 
