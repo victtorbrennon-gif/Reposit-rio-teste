@@ -459,6 +459,39 @@ html[data-skin="rubronegro"] .hero { background:
 .sug-btn { justify-self: start; padding: 6px 10px; font-size: .8rem; }
 html[data-skin="rubronegro"] .sug { background: #1f0a0a; }
 
+/* mapa de recuperação */
+.recovery summary { list-style: none; cursor: pointer; display: grid; gap: 4px; }
+.recovery summary::-webkit-details-marker { display: none; }
+.recovery summary > span { font-weight: 700; }
+.recovery summary > span::after { content: ' ▾'; color: var(--muted); font-size: .8rem; }
+.recovery[open] summary > span::after { content: ' ▴'; }
+.recovery summary small { font-size: .82rem; line-height: 1.4; }
+.body-views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+.body-views figure { margin: 0; text-align: center; background: radial-gradient(60% 50% at 50% 45%, color-mix(in srgb, var(--accent) 14%, transparent), transparent); border-radius: 12px; padding: 6px 0; }
+.body-views figcaption { font-size: .72rem; color: var(--muted); }
+.body-svg { width: 100%; max-width: 135px; height: auto; display: block; margin: 0 auto; }
+.body-base { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 1.2; }
+.mu { stroke: color-mix(in srgb, var(--accent) 70%, transparent); stroke-width: 1; cursor: pointer; transition: fill .3s; }
+.mu:focus-visible { outline: none; stroke: var(--text); stroke-width: 2.5; }
+.mu.ready, .lg.ready { fill: color-mix(in srgb, #38bdf8 55%, transparent); }
+.mu.mid, .lg.mid { fill: #fdba74; }
+.mu.tired, .lg.tired { fill: #f97316; }
+.mu.sore, .lg.sore { fill: #dc2626; stroke: #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: .75rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ck-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.ck-row.wrap { flex-wrap: wrap; }
+.ck-row b { font-size: .8rem; min-width: 56px; }
+.ck { font: inherit; font-size: .78rem; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 6px 10px; cursor: pointer; }
+.ck.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ck.on.sore { background: #dc2626; border-color: #dc2626; }
+
+.lg.ready { background: color-mix(in srgb, #38bdf8 55%, transparent); }
+.lg.mid { background: #fdba74; }
+.lg.tired { background: #f97316; }
+.lg.sore { background: #dc2626; }
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -540,6 +573,7 @@ html[data-skin="rubronegro"] .sug { background: #1f0a0a; }
 
     <!-- PLANO -->
     <section class="view" id="view-plano" hidden>
+      <div id="recovery"></div>
       <div class="days chips" id="plan-days"></div>
       <div class="card-head plan-head">
         <h2 id="plan-title">Treino</h2>
@@ -1297,13 +1331,78 @@ const STUDY_LINKS = [
   ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
 ];
 
+// ---------- Mapa de recuperação: músculos, exercícios e o desenho do corpo ----------
+const MUSCLES = {
+  peito: 'Peito', ombro: 'Ombro', biceps: 'Bíceps', triceps: 'Tríceps', antebraco: 'Antebraço', abdomen: 'Abdômen',
+  costas: 'Costas', trapezio: 'Trapézio', quadriceps: 'Quadríceps', posterior: 'Posterior', gluteo: 'Glúteo', panturrilha: 'Panturrilha',
+};
+// [padrão no nome do exercício, músculos principais, secundários]. A ordem importa: o primeiro que bater vale.
+const MUSCLE_RULES = [
+  [/pés altos/i, ['posterior', 'gluteo'], ['quadriceps']],
+  [/supino/i, ['peito'], ['triceps', 'ombro']],
+  [/desenvolvimento/i, ['ombro'], ['triceps']],
+  [/elevação lateral/i, ['ombro'], []],
+  [/crucifixo|peck/i, ['peito'], []],
+  [/rosca \+ tríceps/i, ['biceps', 'triceps'], []],
+  [/tríceps/i, ['triceps'], []],
+  [/puxada|barra fixa/i, ['costas'], ['biceps']],
+  [/remada/i, ['costas'], ['biceps', 'trapezio']],
+  [/face pull/i, ['ombro'], ['trapezio']],
+  [/rosca/i, ['biceps'], ['antebraco']],
+  [/agachamento búlgaro/i, ['quadriceps', 'gluteo'], []],
+  [/agachamento|leg press/i, ['quadriceps'], ['gluteo']],
+  [/extensora/i, ['quadriceps'], []],
+  [/stiff|terra/i, ['posterior'], ['gluteo', 'costas']],
+  [/flexora/i, ['posterior'], []],
+  [/elevação pélvica/i, ['gluteo'], ['posterior']],
+  [/abdutora/i, ['gluteo'], []],
+  [/panturrilha/i, ['panturrilha'], []],
+  [/prancha|abdominal/i, ['abdomen'], []],
+];
+function musclesFor(name) {
+  const r = MUSCLE_RULES.find(([re]) => re.test(name));
+  return r ? { p: r[1], s: r[2] } : { p: [], s: [] };
+}
+// Desenho simples do corpo (viewBox 200 x 400): contorno e músculos de frente e de costas.
+const BODY_BASE = [
+  ['circle', { cx: 100, cy: 36, r: 20 }],
+  ['rect', { x: 91, y: 54, width: 18, height: 16, rx: 6 }],
+  ['path', { d: 'M60 72 Q100 62 140 72 L148 150 Q142 200 130 222 L70 222 Q58 200 52 150 Z' }],
+  ['ellipse', { cx: 44, cy: 120, rx: 12, ry: 42 }], ['ellipse', { cx: 156, cy: 120, rx: 12, ry: 42 }],
+  ['ellipse', { cx: 37, cy: 192, rx: 10, ry: 34 }], ['ellipse', { cx: 163, cy: 192, rx: 10, ry: 34 }],
+  ['circle', { cx: 35, cy: 233, r: 8 }], ['circle', { cx: 165, cy: 233, r: 8 }],
+  ['ellipse', { cx: 81, cy: 272, rx: 19, ry: 52 }], ['ellipse', { cx: 119, cy: 272, rx: 19, ry: 52 }],
+  ['ellipse', { cx: 79, cy: 352, rx: 13, ry: 38 }], ['ellipse', { cx: 121, cy: 352, rx: 13, ry: 38 }],
+];
+const BODY_MAP = {
+  front: [
+    ['ombro', 'circle', { cx: 60, cy: 82, r: 13 }], ['ombro', 'circle', { cx: 140, cy: 82, r: 13 }],
+    ['peito', 'ellipse', { cx: 83, cy: 102, rx: 18, ry: 14 }], ['peito', 'ellipse', { cx: 117, cy: 102, rx: 18, ry: 14 }],
+    ['biceps', 'ellipse', { cx: 44, cy: 122, rx: 9, ry: 24 }], ['biceps', 'ellipse', { cx: 156, cy: 122, rx: 9, ry: 24 }],
+    ['antebraco', 'ellipse', { cx: 37, cy: 192, rx: 8, ry: 26 }], ['antebraco', 'ellipse', { cx: 163, cy: 192, rx: 8, ry: 26 }],
+    ['abdomen', 'rect', { x: 86, y: 122, width: 28, height: 70, rx: 9 }],
+    ['quadriceps', 'ellipse', { cx: 81, cy: 268, rx: 15, ry: 44 }], ['quadriceps', 'ellipse', { cx: 119, cy: 268, rx: 15, ry: 44 }],
+    ['panturrilha', 'ellipse', { cx: 79, cy: 350, rx: 8, ry: 27 }], ['panturrilha', 'ellipse', { cx: 121, cy: 350, rx: 8, ry: 27 }],
+  ],
+  back: [
+    ['trapezio', 'path', { d: 'M82 62 L118 62 L132 84 L100 104 L68 84 Z' }],
+    ['ombro', 'circle', { cx: 60, cy: 84, r: 13 }], ['ombro', 'circle', { cx: 140, cy: 84, r: 13 }],
+    ['costas', 'path', { d: 'M70 96 L130 96 L137 140 L112 192 L88 192 L63 140 Z' }],
+    ['triceps', 'ellipse', { cx: 44, cy: 124, rx: 9, ry: 24 }], ['triceps', 'ellipse', { cx: 156, cy: 124, rx: 9, ry: 24 }],
+    ['antebraco', 'ellipse', { cx: 37, cy: 192, rx: 8, ry: 26 }], ['antebraco', 'ellipse', { cx: 163, cy: 192, rx: 8, ry: 26 }],
+    ['gluteo', 'ellipse', { cx: 86, cy: 214, rx: 16, ry: 15 }], ['gluteo', 'ellipse', { cx: 114, cy: 214, rx: 16, ry: 15 }],
+    ['posterior', 'ellipse', { cx: 81, cy: 272, rx: 15, ry: 40 }], ['posterior', 'ellipse', { cx: 119, cy: 272, rx: 15, ry: 40 }],
+    ['panturrilha', 'ellipse', { cx: 79, cy: 346, rx: 12, ry: 30 }], ['panturrilha', 'ellipse', { cx: 121, cy: 346, rx: 12, ry: 30 }],
+  ],
+};
+
 </script>
   <script>
 'use strict';
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -1320,6 +1419,7 @@ const DEFAULT_STATE = {
   presetVersion: 0, // versão da rotina sugerida (plan.js) já aplicada ou recusada
   wk: {},     // { 'AAAA-MM-DD': [índices dos exercícios feitos] }
   sets: {},   // { 'AAAA-MM-DD': { índiceDoExercício: [{ r: repetições, kg }] } }
+  check: {},  // { 'AAAA-MM-DD': { sleep: 'ruim'|'ok'|'bom', energy: 'baixa'|'ok'|'alta', sore: [músculos doloridos] } }
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
@@ -1378,9 +1478,9 @@ function save() {
 
 function docsFromState() {
   const out = { 'app/config': Object.fromEntries(CONFIG_FIELDS.map((f) => [f, state[f] ?? null])) };
-  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets)]);
+  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets), ...Object.keys(state.check || {})]);
   for (const k of keys) {
-    out['days/' + k] = { done: state.done[k] || [], water: state.water[k] || 0, note: state.notes[k] || '', wk: state.wk[k] || [], sets: state.sets[k] || {} };
+    out['days/' + k] = { done: state.done[k] || [], water: state.water[k] || 0, note: state.notes[k] || '', wk: state.wk[k] || [], sets: state.sets[k] || {}, check: (state.check || {})[k] || {} };
   }
   return out;
 }
@@ -1408,19 +1508,19 @@ async function flush() {
 
 function applyRemote() {
   if (saveTimer || writing || !remoteConfig) return; // edição local em andamento tem prioridade
-  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {} };
+  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {}, check: {} };
   const cfgBody = Object.fromEntries(CONFIG_FIELDS.map((f) => [f, remoteConfig[f] ?? null]));
   const cfgSrc = isStale('app/config', cfgBody) ? state : remoteConfig; // confirmação velha: fica o que está no aparelho
   for (const f of CONFIG_FIELDS) if (cfgSrc[f] != null) next[f] = structuredClone(cfgSrc[f]);
   const days = { ...remoteDays };
   for (const [k, d] of Object.entries(days)) {
-    const body = { done: d.done || [], water: d.water || 0, note: d.note || '', wk: d.wk || [], sets: d.sets || {} };
-    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k] };
+    const body = { done: d.done || [], water: d.water || 0, note: d.note || '', wk: d.wk || [], sets: d.sets || {}, check: d.check || {} };
+    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k] };
   }
   // dia que este aparelho já gravou mas a lista do banco ainda não trouxe
   for (const p of Object.keys(lastWrite)) {
     const k = p.startsWith('days/') ? p.slice(5) : null;
-    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k] };
+    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k] };
   }
   for (const [k, d] of Object.entries(days)) {
     if (d.done && d.done.length) next.done[k] = [...d.done];
@@ -1428,6 +1528,7 @@ function applyRemote() {
     if (d.note) next.notes[k] = d.note;
     if (d.wk && d.wk.length) next.wk[k] = [...d.wk];
     if (d.sets && Object.keys(d.sets).length) next.sets[k] = structuredClone(d.sets);
+    if (d.check && Object.keys(d.check).length) next.check[k] = structuredClone(d.check);
   }
   if (!next.startDate) next.startDate = todayKey();
   state = next;
@@ -2253,7 +2354,115 @@ function updateTimer() {
 
 let planDay = new Date().getDay();
 
+// ---------- Mapa de recuperação ----------
+// Fadiga por músculo: cada série de trabalho dos últimos 3 dias soma 1 no músculo principal e 0,5 no
+// secundário, e some aos poucos em 72 horas. Músculo marcado como dolorido no check-in fica "dolorido".
+function muscleLoad() {
+  const now = Date.now();
+  const load = {};
+  for (const [k, day] of Object.entries(state.sets || {})) {
+    const hours = Math.max(0, (now - new Date(k + 'T09:00:00').getTime()) / 3.6e6);
+    const f = 1 - hours / 72;
+    if (f <= 0) continue;
+    const w = WORKOUTS[new Date(k + 'T12:00:00').getDay()];
+    for (const [i, rows] of Object.entries(day)) {
+      if (String(i).endsWith('w') || !rows.length || !w.ex[+i]) continue;
+      const { p, s } = musclesFor(w.ex[+i][0]);
+      p.forEach((m) => { load[m] = (load[m] || 0) + rows.length * f; });
+      s.forEach((m) => { load[m] = (load[m] || 0) + rows.length * f * 0.5; });
+    }
+  }
+  return load;
+}
+function muscleStatus() {
+  const load = muscleLoad();
+  const sore = ((state.check || {})[todayKey()] || {}).sore || [];
+  const st = {};
+  for (const m of Object.keys(MUSCLES)) {
+    const v = load[m] || 0;
+    st[m] = sore.includes(m) ? 'sore' : v >= 3 ? 'tired' : v >= 1.2 ? 'mid' : 'ready';
+  }
+  return st;
+}
+function setCheck(patch) {
+  const k = todayKey();
+  state.check = { ...(state.check || {}) };
+  state.check[k] = { ...(state.check[k] || {}), ...patch };
+  save();
+  renderPlan();
+}
+function toggleSore(m) {
+  const cur = ((state.check || {})[todayKey()] || {}).sore || [];
+  setCheck({ sore: cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m] });
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}, ...kids) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  kids.flat().forEach((c) => c != null && n.append(c));
+  return n;
+}
+function bodySvg(view, st) {
+  const label = { ready: 'pronto', mid: 'quase pronto', tired: 'recuperando', sore: 'dolorido' };
+  const svg = svgEl('svg', { viewBox: '0 0 200 400', class: 'body-svg', role: 'img', 'aria-label': view === 'front' ? 'Corpo de frente' : 'Corpo de costas' });
+  BODY_BASE.forEach(([tag, attrs]) => svg.append(svgEl(tag, { ...attrs, class: 'body-base' })));
+  BODY_MAP[view].forEach(([m, tag, attrs]) => {
+    const s = st[m];
+    svg.append(svgEl(tag, {
+      ...attrs, class: `mu ${s}`, tabindex: '0', role: 'button', 'aria-label': `${MUSCLES[m]}: ${label[s]}. Toque para marcar dor.`,
+      onclick: () => toggleSore(m),
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSore(m); } },
+    }, svgEl('title', {}, `${MUSCLES[m]}: ${label[s]}`)));
+  });
+  return svg;
+}
+function recoveryAdvice(st, ck) {
+  const w = WORKOUTS[new Date().getDay()];
+  const prim = new Set();
+  w.ex.forEach(([name, spec, rest]) => { if (parseEx(spec, rest).kind === 'sets') musclesFor(name).p.forEach((m) => prim.add(m)); });
+  if (!prim.size) return `Hoje é ${w.title.toLowerCase()}. Aproveite para recuperar: sono, água e comida em dia.`;
+  const sore = [...prim].filter((m) => st[m] === 'sore').map((m) => MUSCLES[m]);
+  const tired = [...prim].filter((m) => st[m] === 'tired').map((m) => MUSCLES[m]);
+  const lowDay = ck.sleep === 'ruim' || ck.energy === 'baixa';
+  if (sore.length) return `Hoje é ${w.title.toLowerCase()} e você está com dor em ${sore.join(', ')}. Se for só aquela dor de treino, faça com 10% menos carga e pare 2 repetições antes do limite. Se for dor forte, aguda ou na articulação, não treine esse músculo hoje.`;
+  if (tired.length) return `${tired.join(', ')} ainda ${tired.length > 1 ? 'estão' : 'está'} se recuperando. Treine, mas use a sugestão de carga sem subir peso hoje.`;
+  if (lowDay) return `Tudo recuperado, mas ${ck.sleep === 'ruim' ? 'você dormiu mal' : 'a energia está baixa'}: faça o treino com uma série a menos em cada exercício.`;
+  return `Tudo recuperado para ${w.title.toLowerCase()}. Pode treinar pesado 💪`;
+}
+function renderRecovery() {
+  const box = $('#recovery');
+  if (!box) return;
+  const wasOpen = box.querySelector('details')?.open;
+  box.innerHTML = '';
+  const st = muscleStatus();
+  const ck = (state.check || {})[todayKey()] || {};
+  const chip = (field, val, text) => el('button', {
+    type: 'button', class: 'ck' + (ck[field] === val ? ' on' : ''), 'aria-pressed': String(ck[field] === val),
+    onclick: () => setCheck({ [field]: ck[field] === val ? undefined : val }),
+  }, text);
+  const d = el('details', { class: 'card recovery' },
+    el('summary', {}, el('span', {}, '🧍 Recuperação e como você está'), el('small', { class: 'muted' }, recoveryAdvice(st, ck))));
+  d.open = wasOpen ?? !(ck.sleep || ck.energy || (ck.sore || []).length); // depois do check-in do dia, começa fechado
+  d.append(
+    el('div', { class: 'body-views' },
+      el('figure', {}, bodySvg('front', st), el('figcaption', {}, 'Frente')),
+      el('figure', {}, bodySvg('back', st), el('figcaption', {}, 'Costas'))),
+    el('div', { class: 'legend' },
+      el('span', {}, el('i', { class: 'lg ready' }), 'pronto'), el('span', {}, el('i', { class: 'lg mid' }), 'quase'),
+      el('span', {}, el('i', { class: 'lg tired' }), 'recuperando'), el('span', {}, el('i', { class: 'lg sore' }), 'dolorido')),
+    el('p', { class: 'muted small' }, 'Calculado pelas séries dos últimos 3 dias. Toque num músculo para marcar dor.'),
+    el('div', { class: 'ck-row' }, el('b', {}, 'Sono'), chip('sleep', 'ruim', '😴 Ruim'), chip('sleep', 'ok', '😐 Ok'), chip('sleep', 'bom', '😃 Bom')),
+    el('div', { class: 'ck-row' }, el('b', {}, 'Energia'), chip('energy', 'baixa', '🪫 Baixa'), chip('energy', 'ok', '🔋 Ok'), chip('energy', 'alta', '⚡ Alta')),
+    el('div', { class: 'ck-row wrap' }, el('b', {}, 'Dor'), Object.entries(MUSCLES).map(([m, name]) => el('button', {
+      type: 'button', class: 'ck' + ((ck.sore || []).includes(m) ? ' on sore' : ''), 'aria-pressed': String((ck.sore || []).includes(m)), onclick: () => toggleSore(m),
+    }, name))));
+  box.append(d);
+}
+
 function renderPlan() {
+  renderRecovery();
   const chips = $('#plan-days');
   chips.innerHTML = '';
   const names = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -2728,6 +2937,8 @@ function weeklySummary() {
       return `${ex[0]}${String(i).endsWith('w') ? ' (aquecimento)' : ''}: ` + rows.map((s) => hold ? `${s.r}s` : `${s.r}${s.kg != null ? '×' + s.kg + 'kg' : ''}`).join(', ');
     }).filter(Boolean);
     if (sets.length) L.push(`  séries: ${sets.join(' | ')}`);
+    const ck = (state.check || {})[k];
+    if (ck && (ck.sleep || ck.energy || (ck.sore || []).length)) L.push(`  como estava: sono ${ck.sleep || '–'}, energia ${ck.energy || '–'}${(ck.sore || []).length ? ', dor em ' + ck.sore.map((m) => MUSCLES[m] || m).join(', ') : ''}`);
   }
   if (ratios.length) L.push(`Média: ${Math.round(ratios.reduce((s, x) => s + x, 0) / ratios.length * 100)}%`);
 

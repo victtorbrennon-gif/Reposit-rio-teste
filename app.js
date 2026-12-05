@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -19,6 +19,7 @@ const DEFAULT_STATE = {
   presetVersion: 0, // versão da rotina sugerida (plan.js) já aplicada ou recusada
   wk: {},     // { 'AAAA-MM-DD': [índices dos exercícios feitos] }
   sets: {},   // { 'AAAA-MM-DD': { índiceDoExercício: [{ r: repetições, kg }] } }
+  check: {},  // { 'AAAA-MM-DD': { sleep: 'ruim'|'ok'|'bom', energy: 'baixa'|'ok'|'alta', sore: [músculos doloridos] } }
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
@@ -77,9 +78,9 @@ function save() {
 
 function docsFromState() {
   const out = { 'app/config': Object.fromEntries(CONFIG_FIELDS.map((f) => [f, state[f] ?? null])) };
-  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets)]);
+  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets), ...Object.keys(state.check || {})]);
   for (const k of keys) {
-    out['days/' + k] = { done: state.done[k] || [], water: state.water[k] || 0, note: state.notes[k] || '', wk: state.wk[k] || [], sets: state.sets[k] || {} };
+    out['days/' + k] = { done: state.done[k] || [], water: state.water[k] || 0, note: state.notes[k] || '', wk: state.wk[k] || [], sets: state.sets[k] || {}, check: (state.check || {})[k] || {} };
   }
   return out;
 }
@@ -107,19 +108,19 @@ async function flush() {
 
 function applyRemote() {
   if (saveTimer || writing || !remoteConfig) return; // edição local em andamento tem prioridade
-  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {} };
+  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {}, check: {} };
   const cfgBody = Object.fromEntries(CONFIG_FIELDS.map((f) => [f, remoteConfig[f] ?? null]));
   const cfgSrc = isStale('app/config', cfgBody) ? state : remoteConfig; // confirmação velha: fica o que está no aparelho
   for (const f of CONFIG_FIELDS) if (cfgSrc[f] != null) next[f] = structuredClone(cfgSrc[f]);
   const days = { ...remoteDays };
   for (const [k, d] of Object.entries(days)) {
-    const body = { done: d.done || [], water: d.water || 0, note: d.note || '', wk: d.wk || [], sets: d.sets || {} };
-    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k] };
+    const body = { done: d.done || [], water: d.water || 0, note: d.note || '', wk: d.wk || [], sets: d.sets || {}, check: d.check || {} };
+    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k] };
   }
   // dia que este aparelho já gravou mas a lista do banco ainda não trouxe
   for (const p of Object.keys(lastWrite)) {
     const k = p.startsWith('days/') ? p.slice(5) : null;
-    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k] };
+    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k] };
   }
   for (const [k, d] of Object.entries(days)) {
     if (d.done && d.done.length) next.done[k] = [...d.done];
@@ -127,6 +128,7 @@ function applyRemote() {
     if (d.note) next.notes[k] = d.note;
     if (d.wk && d.wk.length) next.wk[k] = [...d.wk];
     if (d.sets && Object.keys(d.sets).length) next.sets[k] = structuredClone(d.sets);
+    if (d.check && Object.keys(d.check).length) next.check[k] = structuredClone(d.check);
   }
   if (!next.startDate) next.startDate = todayKey();
   state = next;
@@ -952,7 +954,115 @@ function updateTimer() {
 
 let planDay = new Date().getDay();
 
+// ---------- Mapa de recuperação ----------
+// Fadiga por músculo: cada série de trabalho dos últimos 3 dias soma 1 no músculo principal e 0,5 no
+// secundário, e some aos poucos em 72 horas. Músculo marcado como dolorido no check-in fica "dolorido".
+function muscleLoad() {
+  const now = Date.now();
+  const load = {};
+  for (const [k, day] of Object.entries(state.sets || {})) {
+    const hours = Math.max(0, (now - new Date(k + 'T09:00:00').getTime()) / 3.6e6);
+    const f = 1 - hours / 72;
+    if (f <= 0) continue;
+    const w = WORKOUTS[new Date(k + 'T12:00:00').getDay()];
+    for (const [i, rows] of Object.entries(day)) {
+      if (String(i).endsWith('w') || !rows.length || !w.ex[+i]) continue;
+      const { p, s } = musclesFor(w.ex[+i][0]);
+      p.forEach((m) => { load[m] = (load[m] || 0) + rows.length * f; });
+      s.forEach((m) => { load[m] = (load[m] || 0) + rows.length * f * 0.5; });
+    }
+  }
+  return load;
+}
+function muscleStatus() {
+  const load = muscleLoad();
+  const sore = ((state.check || {})[todayKey()] || {}).sore || [];
+  const st = {};
+  for (const m of Object.keys(MUSCLES)) {
+    const v = load[m] || 0;
+    st[m] = sore.includes(m) ? 'sore' : v >= 3 ? 'tired' : v >= 1.2 ? 'mid' : 'ready';
+  }
+  return st;
+}
+function setCheck(patch) {
+  const k = todayKey();
+  state.check = { ...(state.check || {}) };
+  state.check[k] = { ...(state.check[k] || {}), ...patch };
+  save();
+  renderPlan();
+}
+function toggleSore(m) {
+  const cur = ((state.check || {})[todayKey()] || {}).sore || [];
+  setCheck({ sore: cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m] });
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}, ...kids) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  kids.flat().forEach((c) => c != null && n.append(c));
+  return n;
+}
+function bodySvg(view, st) {
+  const label = { ready: 'pronto', mid: 'quase pronto', tired: 'recuperando', sore: 'dolorido' };
+  const svg = svgEl('svg', { viewBox: '0 0 200 400', class: 'body-svg', role: 'img', 'aria-label': view === 'front' ? 'Corpo de frente' : 'Corpo de costas' });
+  BODY_BASE.forEach(([tag, attrs]) => svg.append(svgEl(tag, { ...attrs, class: 'body-base' })));
+  BODY_MAP[view].forEach(([m, tag, attrs]) => {
+    const s = st[m];
+    svg.append(svgEl(tag, {
+      ...attrs, class: `mu ${s}`, tabindex: '0', role: 'button', 'aria-label': `${MUSCLES[m]}: ${label[s]}. Toque para marcar dor.`,
+      onclick: () => toggleSore(m),
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSore(m); } },
+    }, svgEl('title', {}, `${MUSCLES[m]}: ${label[s]}`)));
+  });
+  return svg;
+}
+function recoveryAdvice(st, ck) {
+  const w = WORKOUTS[new Date().getDay()];
+  const prim = new Set();
+  w.ex.forEach(([name, spec, rest]) => { if (parseEx(spec, rest).kind === 'sets') musclesFor(name).p.forEach((m) => prim.add(m)); });
+  if (!prim.size) return `Hoje é ${w.title.toLowerCase()}. Aproveite para recuperar: sono, água e comida em dia.`;
+  const sore = [...prim].filter((m) => st[m] === 'sore').map((m) => MUSCLES[m]);
+  const tired = [...prim].filter((m) => st[m] === 'tired').map((m) => MUSCLES[m]);
+  const lowDay = ck.sleep === 'ruim' || ck.energy === 'baixa';
+  if (sore.length) return `Hoje é ${w.title.toLowerCase()} e você está com dor em ${sore.join(', ')}. Se for só aquela dor de treino, faça com 10% menos carga e pare 2 repetições antes do limite. Se for dor forte, aguda ou na articulação, não treine esse músculo hoje.`;
+  if (tired.length) return `${tired.join(', ')} ainda ${tired.length > 1 ? 'estão' : 'está'} se recuperando. Treine, mas use a sugestão de carga sem subir peso hoje.`;
+  if (lowDay) return `Tudo recuperado, mas ${ck.sleep === 'ruim' ? 'você dormiu mal' : 'a energia está baixa'}: faça o treino com uma série a menos em cada exercício.`;
+  return `Tudo recuperado para ${w.title.toLowerCase()}. Pode treinar pesado 💪`;
+}
+function renderRecovery() {
+  const box = $('#recovery');
+  if (!box) return;
+  const wasOpen = box.querySelector('details')?.open;
+  box.innerHTML = '';
+  const st = muscleStatus();
+  const ck = (state.check || {})[todayKey()] || {};
+  const chip = (field, val, text) => el('button', {
+    type: 'button', class: 'ck' + (ck[field] === val ? ' on' : ''), 'aria-pressed': String(ck[field] === val),
+    onclick: () => setCheck({ [field]: ck[field] === val ? undefined : val }),
+  }, text);
+  const d = el('details', { class: 'card recovery' },
+    el('summary', {}, el('span', {}, '🧍 Recuperação e como você está'), el('small', { class: 'muted' }, recoveryAdvice(st, ck))));
+  d.open = wasOpen ?? !(ck.sleep || ck.energy || (ck.sore || []).length); // depois do check-in do dia, começa fechado
+  d.append(
+    el('div', { class: 'body-views' },
+      el('figure', {}, bodySvg('front', st), el('figcaption', {}, 'Frente')),
+      el('figure', {}, bodySvg('back', st), el('figcaption', {}, 'Costas'))),
+    el('div', { class: 'legend' },
+      el('span', {}, el('i', { class: 'lg ready' }), 'pronto'), el('span', {}, el('i', { class: 'lg mid' }), 'quase'),
+      el('span', {}, el('i', { class: 'lg tired' }), 'recuperando'), el('span', {}, el('i', { class: 'lg sore' }), 'dolorido')),
+    el('p', { class: 'muted small' }, 'Calculado pelas séries dos últimos 3 dias. Toque num músculo para marcar dor.'),
+    el('div', { class: 'ck-row' }, el('b', {}, 'Sono'), chip('sleep', 'ruim', '😴 Ruim'), chip('sleep', 'ok', '😐 Ok'), chip('sleep', 'bom', '😃 Bom')),
+    el('div', { class: 'ck-row' }, el('b', {}, 'Energia'), chip('energy', 'baixa', '🪫 Baixa'), chip('energy', 'ok', '🔋 Ok'), chip('energy', 'alta', '⚡ Alta')),
+    el('div', { class: 'ck-row wrap' }, el('b', {}, 'Dor'), Object.entries(MUSCLES).map(([m, name]) => el('button', {
+      type: 'button', class: 'ck' + ((ck.sore || []).includes(m) ? ' on sore' : ''), 'aria-pressed': String((ck.sore || []).includes(m)), onclick: () => toggleSore(m),
+    }, name))));
+  box.append(d);
+}
+
 function renderPlan() {
+  renderRecovery();
   const chips = $('#plan-days');
   chips.innerHTML = '';
   const names = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -1427,6 +1537,8 @@ function weeklySummary() {
       return `${ex[0]}${String(i).endsWith('w') ? ' (aquecimento)' : ''}: ` + rows.map((s) => hold ? `${s.r}s` : `${s.r}${s.kg != null ? '×' + s.kg + 'kg' : ''}`).join(', ');
     }).filter(Boolean);
     if (sets.length) L.push(`  séries: ${sets.join(' | ')}`);
+    const ck = (state.check || {})[k];
+    if (ck && (ck.sleep || ck.energy || (ck.sore || []).length)) L.push(`  como estava: sono ${ck.sleep || '–'}, energia ${ck.energy || '–'}${(ck.sore || []).length ? ', dor em ' + ck.sore.map((m) => MUSCLES[m] || m).join(', ') : ''}`);
   }
   if (ratios.length) L.push(`Média: ${Math.round(ratios.reduce((s, x) => s + x, 0) / ratios.length * 100)}%`);
 

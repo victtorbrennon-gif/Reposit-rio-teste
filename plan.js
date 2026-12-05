@@ -575,3 +575,68 @@ const STUDY_LINKS = [
   ['freeCodeCamp em português', 'Lógica e JavaScript do zero, grátis', FCC],
   ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
 ];
+
+// ---------- Mapa de recuperação: músculos, exercícios e o desenho do corpo ----------
+const MUSCLES = {
+  peito: 'Peito', ombro: 'Ombro', biceps: 'Bíceps', triceps: 'Tríceps', antebraco: 'Antebraço', abdomen: 'Abdômen',
+  costas: 'Costas', trapezio: 'Trapézio', quadriceps: 'Quadríceps', posterior: 'Posterior', gluteo: 'Glúteo', panturrilha: 'Panturrilha',
+};
+// [padrão no nome do exercício, músculos principais, secundários]. A ordem importa: o primeiro que bater vale.
+const MUSCLE_RULES = [
+  [/pés altos/i, ['posterior', 'gluteo'], ['quadriceps']],
+  [/supino/i, ['peito'], ['triceps', 'ombro']],
+  [/desenvolvimento/i, ['ombro'], ['triceps']],
+  [/elevação lateral/i, ['ombro'], []],
+  [/crucifixo|peck/i, ['peito'], []],
+  [/rosca \+ tríceps/i, ['biceps', 'triceps'], []],
+  [/tríceps/i, ['triceps'], []],
+  [/puxada|barra fixa/i, ['costas'], ['biceps']],
+  [/remada/i, ['costas'], ['biceps', 'trapezio']],
+  [/face pull/i, ['ombro'], ['trapezio']],
+  [/rosca/i, ['biceps'], ['antebraco']],
+  [/agachamento búlgaro/i, ['quadriceps', 'gluteo'], []],
+  [/agachamento|leg press/i, ['quadriceps'], ['gluteo']],
+  [/extensora/i, ['quadriceps'], []],
+  [/stiff|terra/i, ['posterior'], ['gluteo', 'costas']],
+  [/flexora/i, ['posterior'], []],
+  [/elevação pélvica/i, ['gluteo'], ['posterior']],
+  [/abdutora/i, ['gluteo'], []],
+  [/panturrilha/i, ['panturrilha'], []],
+  [/prancha|abdominal/i, ['abdomen'], []],
+];
+function musclesFor(name) {
+  const r = MUSCLE_RULES.find(([re]) => re.test(name));
+  return r ? { p: r[1], s: r[2] } : { p: [], s: [] };
+}
+// Desenho simples do corpo (viewBox 200 x 400): contorno e músculos de frente e de costas.
+const BODY_BASE = [
+  ['circle', { cx: 100, cy: 36, r: 20 }],
+  ['rect', { x: 91, y: 54, width: 18, height: 16, rx: 6 }],
+  ['path', { d: 'M60 72 Q100 62 140 72 L148 150 Q142 200 130 222 L70 222 Q58 200 52 150 Z' }],
+  ['ellipse', { cx: 44, cy: 120, rx: 12, ry: 42 }], ['ellipse', { cx: 156, cy: 120, rx: 12, ry: 42 }],
+  ['ellipse', { cx: 37, cy: 192, rx: 10, ry: 34 }], ['ellipse', { cx: 163, cy: 192, rx: 10, ry: 34 }],
+  ['circle', { cx: 35, cy: 233, r: 8 }], ['circle', { cx: 165, cy: 233, r: 8 }],
+  ['ellipse', { cx: 81, cy: 272, rx: 19, ry: 52 }], ['ellipse', { cx: 119, cy: 272, rx: 19, ry: 52 }],
+  ['ellipse', { cx: 79, cy: 352, rx: 13, ry: 38 }], ['ellipse', { cx: 121, cy: 352, rx: 13, ry: 38 }],
+];
+const BODY_MAP = {
+  front: [
+    ['ombro', 'circle', { cx: 60, cy: 82, r: 13 }], ['ombro', 'circle', { cx: 140, cy: 82, r: 13 }],
+    ['peito', 'ellipse', { cx: 83, cy: 102, rx: 18, ry: 14 }], ['peito', 'ellipse', { cx: 117, cy: 102, rx: 18, ry: 14 }],
+    ['biceps', 'ellipse', { cx: 44, cy: 122, rx: 9, ry: 24 }], ['biceps', 'ellipse', { cx: 156, cy: 122, rx: 9, ry: 24 }],
+    ['antebraco', 'ellipse', { cx: 37, cy: 192, rx: 8, ry: 26 }], ['antebraco', 'ellipse', { cx: 163, cy: 192, rx: 8, ry: 26 }],
+    ['abdomen', 'rect', { x: 86, y: 122, width: 28, height: 70, rx: 9 }],
+    ['quadriceps', 'ellipse', { cx: 81, cy: 268, rx: 15, ry: 44 }], ['quadriceps', 'ellipse', { cx: 119, cy: 268, rx: 15, ry: 44 }],
+    ['panturrilha', 'ellipse', { cx: 79, cy: 350, rx: 8, ry: 27 }], ['panturrilha', 'ellipse', { cx: 121, cy: 350, rx: 8, ry: 27 }],
+  ],
+  back: [
+    ['trapezio', 'path', { d: 'M82 62 L118 62 L132 84 L100 104 L68 84 Z' }],
+    ['ombro', 'circle', { cx: 60, cy: 84, r: 13 }], ['ombro', 'circle', { cx: 140, cy: 84, r: 13 }],
+    ['costas', 'path', { d: 'M70 96 L130 96 L137 140 L112 192 L88 192 L63 140 Z' }],
+    ['triceps', 'ellipse', { cx: 44, cy: 124, rx: 9, ry: 24 }], ['triceps', 'ellipse', { cx: 156, cy: 124, rx: 9, ry: 24 }],
+    ['antebraco', 'ellipse', { cx: 37, cy: 192, rx: 8, ry: 26 }], ['antebraco', 'ellipse', { cx: 163, cy: 192, rx: 8, ry: 26 }],
+    ['gluteo', 'ellipse', { cx: 86, cy: 214, rx: 16, ry: 15 }], ['gluteo', 'ellipse', { cx: 114, cy: 214, rx: 16, ry: 15 }],
+    ['posterior', 'ellipse', { cx: 81, cy: 272, rx: 15, ry: 40 }], ['posterior', 'ellipse', { cx: 119, cy: 272, rx: 15, ry: 40 }],
+    ['panturrilha', 'ellipse', { cx: 79, cy: 346, rx: 12, ry: 30 }], ['panturrilha', 'ellipse', { cx: 121, cy: 346, rx: 12, ry: 30 }],
+  ],
+};
