@@ -512,3 +512,4 @@ html[data-skin="rubronegro"] .sug { background: #1f0a0a; }
 .task.ex .eye { margin-left: 8px; }
 .muscle-card { margin-top: -2px; }
 .credit { margin: 0; font-size: .68rem; color: var(--muted); text-align: right; }
+.swap-note { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: .88rem; }

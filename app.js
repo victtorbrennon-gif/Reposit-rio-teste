@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '4.9';
+const APP_VERSION = '5.0';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -19,6 +19,7 @@ const DEFAULT_STATE = {
   presetVersion: 0, // versão da rotina sugerida (plan.js) já aplicada ou recusada
   wk: {},     // { 'AAAA-MM-DD': [índices dos exercícios feitos] }
   sets: {},   // { 'AAAA-MM-DD': { índiceDoExercício: [{ r: repetições, kg }] } }
+  custom: {}, // { 'AAAA-MM-DD': { title, ex } } treino trocado só naquele dia (vale no lugar do treino da semana)
   check: {},  // { 'AAAA-MM-DD': { sleep: 'ruim'|'ok'|'bom', energy: 'baixa'|'ok'|'alta', sore: [músculos doloridos] } }
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
@@ -78,9 +79,10 @@ function save() {
 
 function docsFromState() {
   const out = { 'app/config': Object.fromEntries(CONFIG_FIELDS.map((f) => [f, state[f] ?? null])) };
-  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets), ...Object.keys(state.check || {})]);
+  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets), ...Object.keys(state.check || {}), ...Object.keys(state.custom || {})]);
   for (const k of keys) {
     out['days/' + k] = { done: state.done[k] || [], water: state.water[k] || 0, note: state.notes[k] || '', wk: state.wk[k] || [], sets: state.sets[k] || {}, check: (state.check || {})[k] || {} };
+    if ((state.custom || {})[k]) out['days/' + k].custom = state.custom[k];
   }
   return out;
 }
@@ -108,19 +110,20 @@ async function flush() {
 
 function applyRemote() {
   if (saveTimer || writing || !remoteConfig) return; // edição local em andamento tem prioridade
-  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {}, check: {} };
+  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {}, check: {}, custom: {} };
   const cfgBody = Object.fromEntries(CONFIG_FIELDS.map((f) => [f, remoteConfig[f] ?? null]));
   const cfgSrc = isStale('app/config', cfgBody) ? state : remoteConfig; // confirmação velha: fica o que está no aparelho
   for (const f of CONFIG_FIELDS) if (cfgSrc[f] != null) next[f] = structuredClone(cfgSrc[f]);
   const days = { ...remoteDays };
   for (const [k, d] of Object.entries(days)) {
     const body = { done: d.done || [], water: d.water || 0, note: d.note || '', wk: d.wk || [], sets: d.sets || {}, check: d.check || {} };
-    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k] };
+    if (d.custom) body.custom = d.custom;
+    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k], custom: (state.custom || {})[k] };
   }
   // dia que este aparelho já gravou mas a lista do banco ainda não trouxe
   for (const p of Object.keys(lastWrite)) {
     const k = p.startsWith('days/') ? p.slice(5) : null;
-    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k] };
+    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k], custom: (state.custom || {})[k] };
   }
   for (const [k, d] of Object.entries(days)) {
     if (d.done && d.done.length) next.done[k] = [...d.done];
@@ -129,6 +132,7 @@ function applyRemote() {
     if (d.wk && d.wk.length) next.wk[k] = [...d.wk];
     if (d.sets && Object.keys(d.sets).length) next.sets[k] = structuredClone(d.sets);
     if (d.check && Object.keys(d.check).length) next.check[k] = structuredClone(d.check);
+    if (d.custom && Array.isArray(d.custom.ex) && d.custom.ex.length) next.custom[k] = structuredClone(d.custom);
   }
   if (!next.startDate) next.startDate = todayKey();
   state = next;
@@ -823,12 +827,17 @@ function markWarm(i, name) {
 // ---------- Sugestão de carga ----------
 // Olha a última vez que o exercício foi feito (antes de hoje) e aplica a dupla progressão:
 // fechou o topo da faixa em todas as séries de trabalho -> sobe; ficou bem abaixo -> baixa; senão mantém.
+// Treino de um dia: o trocado só para aquela data, se houver; senão, o da semana.
+function workoutFor(k) {
+  const c = (state.custom || {})[k];
+  return c && Array.isArray(c.ex) && c.ex.length ? c : WORKOUTS[new Date(k + 'T12:00:00').getDay()];
+}
 function exHistory(name) {
   const today = todayKey();
   let best = null;
   for (const [k, day] of Object.entries(state.sets || {})) {
     if (k >= today) continue;
-    const w = WORKOUTS[new Date(k + 'T12:00:00').getDay()];
+    const w = workoutFor(k);
     for (const [i, rows] of Object.entries(day)) {
       if (String(i).endsWith('w') || !rows.length) continue;
       const ex = w.ex[+i];
@@ -1221,17 +1230,19 @@ function renderPlan() {
     }, names[d]));
   });
 
-  const w = WORKOUTS[planDay];
   const isToday = planDay === new Date().getDay();
   const k = todayKey();
+  const w = isToday ? workoutFor(k) : WORKOUTS[planDay];
   const doneList = (isToday && state.wk[k]) || [];
   $('#plan-title').textContent = w.title;
-  $('#plan-sub').textContent = isToday ? `Hoje · ${doneList.length}/${w.ex.length} feitos` : 'Toque em hoje para marcar';
+  const swapped = isToday && w !== WORKOUTS[planDay];
+  $('#plan-sub').textContent = isToday ? `${swapped ? 'Trocado só hoje' : 'Hoje'} · ${doneList.length}/${w.ex.length} feitos` : 'Toque em hoje para marcar';
 
   const active = activeExercise(w, isToday, doneList);
   renderDayMuscles(w, active);
   const list = $('#plan-list');
   list.innerHTML = '';
+  if (swapped && w.note) list.append(el('p', { class: 'swap-note' }, '🔁 ', w.note));
   const firstStrength = w.ex.findIndex(([, spec, rest]) => parseEx(spec, rest).kind === 'sets');
   w.ex.forEach(([name, spec, rest], i) => {
     const ex = parseEx(spec, rest);
@@ -1681,7 +1692,7 @@ function weeklySummary() {
     const r = dayRatio(d);
     if (r !== null) ratios.push(r);
     const k = dateKey(d);
-    const w = WORKOUTS[d.getDay()];
+    const w = workoutFor(k);
     const wk = (state.wk[k] || []).length;
     L.push(`- ${fmt(d)}: ${r === null ? 'sem registro' : Math.round(r * 100) + '%'} · treino ${wk}/${w.ex.length} (${w.title}) · água ${state.water[k] || 0}/${state.waterGoal}`);
     const sets = Object.entries(state.sets[k] || {}).map(([i, rows]) => {
