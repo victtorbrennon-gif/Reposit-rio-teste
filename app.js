@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.0';
+const APP_VERSION = '5.1';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -29,7 +29,7 @@ const DEFAULT_STATE = {
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
-  skin: 'amanhecer', // tema: amanhecer | rubronegro
+  skin: 'vinho', // tema: vinho | amanhecer | rubronegro
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -515,21 +515,22 @@ function el(tag, attrs = {}, ...children) {
 
 // ---------- Temas ----------
 const SKINS = {
+  vinho: { name: 'Vinho', sub: 'preto, vinho e dourado (60-30-10)', dots: ['#0b0809', '#6e1a32', '#e6b54a'] },
   amanhecer: { name: 'Amanhecer', sub: 'azul e laranja', dots: ['#1b2a4a', '#c2410c', '#fbbf24'] },
   rubronegro: { name: 'Rubro-negro', sub: 'preto e vermelho', dots: ['#000000', '#b00000', '#ff2e2e'] },
 };
 function applySkin(skin) {
-  const s = SKINS[skin] ? skin : 'amanhecer';
+  const s = SKINS[skin] ? skin : 'vinho';
   document.documentElement.dataset.skin = s;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : '#4f46e5');
+  if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : '#4f46e5');
 }
 function renderSkins() {
   const box = $('#skins');
   if (!box) return;
   box.innerHTML = '';
   for (const [key, s] of Object.entries(SKINS)) {
-    const on = (state.skin || 'amanhecer') === key;
+    const on = (state.skin || 'vinho') === key;
     box.append(el('button', { type: 'button', class: 'skin' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => {
       state.skin = key; applySkin(key); save(); renderSkins(); toast(`Tema ${s.name} ✓`);
     } },
@@ -579,8 +580,8 @@ function renderNow(items, done) {
     el('div', { class: 'now-row' },
       el('b', {}, cur.title),
       el('button', { class: 'btn', type: 'button', onclick: () => toggleDone(cur.id) }, '✔ Feito')),
-    after ? el('p', { class: 'muted small' }, `Depois: ${after.time} · ${after.title}`) : null,
-    late.length > 1 ? el('p', { class: 'muted small' }, `${late.length - 1} atividade(s) atrasada(s) mais cedo na lista.`) : null);
+    after ? el('p', { class: 'muted small' }, `Depois: ${after.time} · ${after.title}`) : '',
+    late.length > 1 ? el('p', { class: 'muted small' }, `${late.length - 1} atividade(s) atrasada(s) mais cedo na lista.`) : '');
 }
 
 function toggleDone(id) {
@@ -1040,8 +1041,12 @@ function loadModel() {
   }
   return modelP;
 }
-const LEVEL_COLOR = { p: 0xff4d12, s: 0xffa040, o: 0x8a93a3 };
-const LEVEL_GLOW = { p: 0x8a1f00, s: 0x4a2a06, o: 0x000000 };
+// cores do boneco: principal e ajuda vêm do tema (--mu-p, --mu-s); o resto do corpo fica cinza
+function levelColors() {
+  const css = getComputedStyle(document.documentElement);
+  const hex = (v, d) => parseInt((css.getPropertyValue(v).trim() || d).replace('#', ''), 16);
+  return { p: hex('--mu-p', '#ff4d12'), s: hex('--mu-s', '#ffa040'), o: 0x8a93a3, ring: hex('--accent', '#38bdf8') };
+}
 
 function createBody3d(THREE, buf) {
   const wrap = el('div', { class: 'body3d' });
@@ -1082,7 +1087,7 @@ function createBody3d(THREE, buf) {
     const bone = g.key === 'osso';
     const mat = new THREE.MeshPhongMaterial(bone
       ? { color: 0xc9bfae, emissive: 0x000000, shininess: 15 }
-      : { color: LEVEL_COLOR.o, emissive: LEVEL_GLOW.o, shininess: 30 });
+      : { color: 0x8a93a3, emissive: 0x000000, shininess: 30 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.m = bone || g.key === 'outros' ? null : g.key;
     body.add(mesh);
@@ -1152,9 +1157,12 @@ function createBody3d(THREE, buf) {
     update(lv, facing) {
       levels = lv;
       target = facing === 'back' ? Math.PI : 0;
+      const col = levelColors();
+      ring.material.color.setHex(col.ring);
       parts.forEach((p) => {
         const l = lv[p.userData.m] || 'o';
-        p.material.color.setHex(LEVEL_COLOR[l]); p.material.emissive.setHex(LEVEL_GLOW[l]);
+        p.material.color.setHex(col[l]);
+        p.material.emissive.setHex(col[l]).multiplyScalar(l === 'p' ? 0.22 : l === 's' ? 0.15 : 0);
         p.material.emissiveIntensity = l === 'p' ? 0.8 : 0.5;
       });
       requestAnimationFrame(resize);

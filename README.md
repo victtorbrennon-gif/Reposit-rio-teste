@@ -12,7 +12,7 @@ A versão do GitHub Pages (PWA, dados só no aparelho) continua no ar só para m
 - **Plano**: treino de cada dia da semana (musculação + cardio), com séries, repetições, carga, sugestão de peso e cronômetro de descanso. Um modelo anatômico 3D real (Three.js; BodyParts3D + Z-Anatomy, créditos em `models/ATTRIBUTION.md`; desenho 2D de reserva) mostra os músculos do exercício atual: o principal em laranja forte e os que ajudam em laranja claro. O 👁 de cada exercício mostra os músculos dele.
 - **Dicas**: lista "Antes de começar", lista de compras e guias de suplementos, alimentação, marmitas, sono, pele, trajeto, moto e renda extra (conteúdo em `plan.js`).
 - **Finanças**: resumo do mês, dívidas, contas, passo a passo e meta de reserva. Os valores ficam só no banco do artifact, na área privada do usuário (`data/users/<id>/finance`); nada disso vai para o código.
-- **Mais**: progresso, edição da rotina (atividades, horários e dias), tema (Amanhecer ou Rubro-negro), lembretes e ajustes.
+- **Mais**: progresso, edição da rotina (atividades, horários e dias), tema (Vinho, o padrão: 60% preto, 30% vinho e 10% dourado; Amanhecer; Rubro-negro), lembretes e ajustes.
 - **Progresso** (dentro de Mais): sequência de dias com 80% ou mais, média dos últimos 7 dias, gráfico da semana, mapa dos últimos 30 dias, desempenho por atividade e registro semanal de peso e cintura. Também tem backup (exportar e importar JSON) e a meta de água.
 
 ## Como rodar
