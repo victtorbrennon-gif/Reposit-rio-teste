@@ -542,3 +542,29 @@ html[data-skin="vinho"] .hero { background:
   linear-gradient(165deg, #0b0809 0%, #1d0810 40%, #6e1a32 100%); }
 html[data-skin="vinho"] .body3d-slot { background: radial-gradient(70% 60% at 50% 40%, #3a1220 0%, #0b0809 75%); }
 html[data-skin="vinho"] .timer-actions .stop { color: var(--on-accent); }
+
+/* ---------- tema Floresta (60% preto grafite, 30% verde-floresta, 10% âmbar; sempre escuro) ---------- */
+html:root[data-skin="floresta"] {
+  --bg: #0d0f0e;          /* 60% preto grafite: fundo */
+  --card: #132c22;        /* 30% verde-floresta: cartões, topo e abas */
+  --line: #234a3a;
+  --text: #eef5f1;
+  --muted: #a8c3b6;
+  --accent: #f5a524;      /* 10% âmbar: botões, aba ativa, progresso, destaque */
+  --accent-soft: #3b3012;
+  --on-accent: #1a1205;
+  --ok: #4ade80;
+  --danger: #ff6b6b;
+  --mu-p: #e8930c;
+  --mu-s: #2f9e6e;
+  --hero-night: #0d0f0e;
+  --hero-dawn: #14382b;
+  --hero-sun: #f5a524;
+  --hero-text: #fff8ec;
+  color-scheme: dark;
+}
+html[data-skin="floresta"] .hero { background:
+  radial-gradient(120% 90% at 85% 115%, rgb(245 165 36 / .5) 0%, transparent 45%),
+  linear-gradient(165deg, #0d0f0e 0%, #0f1f19 40%, #1b4a37 100%); }
+html[data-skin="floresta"] .body3d-slot { background: radial-gradient(70% 60% at 50% 40%, #173a2c 0%, #0d0f0e 75%); }
+html[data-skin="floresta"] .timer-actions .stop { color: var(--on-accent); }

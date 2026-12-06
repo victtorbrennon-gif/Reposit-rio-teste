@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.1';
+const APP_VERSION = '5.2';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -29,7 +29,7 @@ const DEFAULT_STATE = {
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
-  skin: 'vinho', // tema: vinho | amanhecer | rubronegro
+  skin: 'floresta', // tema: floresta | vinho | amanhecer | rubronegro
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -515,22 +515,23 @@ function el(tag, attrs = {}, ...children) {
 
 // ---------- Temas ----------
 const SKINS = {
+  floresta: { name: 'Floresta', sub: 'grafite, verde e âmbar (60-30-10)', dots: ['#0d0f0e', '#14382b', '#f5a524'] },
   vinho: { name: 'Vinho', sub: 'preto, vinho e dourado (60-30-10)', dots: ['#0b0809', '#6e1a32', '#e6b54a'] },
   amanhecer: { name: 'Amanhecer', sub: 'azul e laranja', dots: ['#1b2a4a', '#c2410c', '#fbbf24'] },
   rubronegro: { name: 'Rubro-negro', sub: 'preto e vermelho', dots: ['#000000', '#b00000', '#ff2e2e'] },
 };
 function applySkin(skin) {
-  const s = SKINS[skin] ? skin : 'vinho';
+  const s = SKINS[skin] ? skin : 'floresta';
   document.documentElement.dataset.skin = s;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : '#4f46e5');
+  if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : s === 'floresta' ? '#0d0f0e' : '#4f46e5');
 }
 function renderSkins() {
   const box = $('#skins');
   if (!box) return;
   box.innerHTML = '';
   for (const [key, s] of Object.entries(SKINS)) {
-    const on = (state.skin || 'vinho') === key;
+    const on = (state.skin || 'floresta') === key;
     box.append(el('button', { type: 'button', class: 'skin' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => {
       state.skin = key; applySkin(key); save(); renderSkins(); toast(`Tema ${s.name} ✓`);
     } },
