@@ -86,6 +86,11 @@ function serve() {
       if (!/300/.test(after)) fail('salvar a meta na aba Espanha não atualizou o valor');
     }
 
+    // Resumo da semana (o mesmo texto que o botão de Mais copia) traz a Espanha e o tráfego pago
+    const summary = await page.evaluate(() => weeklySummary());
+    if (!summary.includes('ESPANHA')) fail('resumo da semana sem a Espanha');
+    if (!summary.includes('TRÁFEGO PAGO')) fail('resumo da semana sem a trilha de tráfego pago');
+
     // 7 abas numa tela de 360 px
     await page.setViewportSize({ width: 360, height: 780 });
     const over = await page.$$eval('.tabs button', (bs) => bs.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.dataset.view));

@@ -1580,6 +1580,18 @@ function studySummary(days) {
     ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
     nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
 }
+function trafSummary(days) {
+  const st = state.study || {};
+  const from = dateKey(days[0]), to = dateKey(days[days.length - 1]);
+  const total = TRAFEGO.reduce((n, w) => n + w.k.length, 0);
+  const dn = TRAFEGO.reduce((n, _, w) => n + trackWeekDone(TRAFEGO, st, trafKey, w), 0);
+  const week = [];
+  TRAFEGO.forEach((w, wi) => w.k.forEach((t, i) => { const d = st[trafKey(wi, i)]; if (d && d >= from && d <= to) week.push(`- Semana ${wi + 1}: ${t[1]}`); }));
+  const nx = trackNext(TRAFEGO, st, trafKey);
+  return ['', `TRÁFEGO PAGO (trilha do Estudo): ${dn}/${total} tarefas`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
+    nx ? `Próxima: semana ${nx.w + 1} (${TRAFEGO[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
 
 // ---------- Espanha (calendário mês a mês, conteúdo em plan.js) ----------
 function toggleEsp(key, on) {
@@ -1876,6 +1888,8 @@ function weeklySummary() {
   if (notes.length) L.push('', 'NOTAS:', ...notes);
 
   L.push(...studySummary(days));
+  L.push(...trafSummary(days));
+  L.push('', ...espSummaryLines(state.esp, dateKey(days[0]), dateKey(days[days.length - 1]), todayKey()));
 
   L.push('', 'Como me senti na semana (sono, energia, dores, fome): ');
   return L.join('\n');
