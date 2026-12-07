@@ -1419,16 +1419,12 @@ function renderStarter() {
 // ---------- Estudo (trilha "Mestre no Claude", conteúdo em plan.js) ----------
 const studyKey = (w, i) => `${w}-${i}`;
 const studyCore = () => STUDY.map((w, i) => i).filter((i) => !STUDY[i].opt); // semanas que contam na porcentagem
-const studyWeekDone = (w) => STUDY[w].k.filter((_, i) => (state.study || {})[studyKey(w, i)]).length;
+const studyWeekDone = (w) => trackWeekDone(STUDY, state.study, studyKey, w);
 const studyTotal = () => studyCore().reduce((a, w) => a + STUDY[w].k.length, 0);
 const studyDoneCount = () => studyCore().reduce((a, w) => a + studyWeekDone(w), 0);
 // Próxima tarefa: a primeira não feita, em ordem (o nível opcional vem por último). null quando acabou tudo.
 function studyNext() {
-  const st = state.study || {};
-  for (let w = 0; w < STUDY.length; w++) {
-    for (let i = 0; i < STUDY[w].k.length; i++) if (!st[studyKey(w, i)]) return { w, i, t: STUDY[w].k[i] };
-  }
-  return null;
+  return trackNext(STUDY, state.study, studyKey);
 }
 // Prática do dia: uma por dia, em rodízio; marcada em state.study['dia-AAAA-MM-DD']
 const practiceKey = (k) => 'dia-' + k;
@@ -1461,7 +1457,7 @@ function studyNextCard(compact) {
       el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n}${w.opt ? ' (opcional)' : ` · ${dn} de ${total}`}`),
       el('b', {}, nx.t[1]),
       el('div', { class: 'row' },
-        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
+        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => { studyTrack = 'claude'; show('estudo'); } }, 'Ver trilha') : null,
         !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
         el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
   } else {
@@ -1477,55 +1473,92 @@ function studyNextCard(compact) {
 // Dias com prática nos últimos 7 dias (contando hoje)
 const practiceWeek = () => [0, 1, 2, 3, 4, 5, 6].filter((n) => (state.study || {})[practiceKey(dateKey(daysAgo(n)))]).length;
 
-function renderStudy() {
-  const box = $('#study');
-  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
-  const first = !box.childElementCount;
-  box.innerHTML = '';
-  state.study = state.study || {};
-  const nx = studyNext();
-  const cur = nx ? nx.w : STUDY.length - 1;
-  const total = studyTotal(), dn = studyDoneCount();
+// Trilha mostrada no Estudo: 'trafego' (padrão, é a renda extra do plano Espanha) ou 'claude'
+let studyTrack = 'trafego';
+// Mapa por nível + semanas com checkbox. cfg = { id, title, levels, weeks, keyFn, note }. Semanas com opt não contam na porcentagem.
+function renderTrack(box, cfg, open, first) {
+  const st = state.study || {};
+  const nx = trackNext(cfg.weeks, st, cfg.keyFn);
+  const cur = nx ? nx.w : cfg.weeks.length - 1;
+  const core = cfg.weeks.map((_, i) => i).filter((i) => !cfg.weeks[i].opt);
+  const total = core.reduce((a, w) => a + cfg.weeks[w].k.length, 0);
+  const dn = core.reduce((a, w) => a + trackWeekDone(cfg.weeks, st, cfg.keyFn, w), 0);
+  const wid = (i) => `${cfg.id}-${i}`;
+  const goTo = (i) => { const d = box.querySelector(`details[data-w="${wid(i)}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
 
-  box.append(studyNextCard(false));
-
-  // Mapa: uma linha por nível, uma parada por semana, que enche conforme as tarefas
-  const goTo = (i) => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   box.append(el('div', { class: 'card' },
-    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha Mestre no Claude'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
-    STUDY_LEVELS.map(([name], lv) => el('div', { class: 'study-lv' },
+    el('div', { class: 'card-head' }, el('h2', {}, `🗺️ Trilha ${cfg.title}`), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
+    cfg.levels.map(([name], lv) => el('div', { class: 'study-lv' },
       el('small', {}, `Nível ${lv + 1} · ${name}`),
-      el('div', { class: 'study-map' }, STUDY.map((w, i) => {
+      el('div', { class: 'study-map' }, cfg.weeks.map((w, i) => {
         if (w.lv !== lv) return null;
-        const n = studyWeekDone(i), full = n === w.k.length;
+        const n = trackWeekDone(cfg.weeks, st, cfg.keyFn, i), full = n === w.k.length;
         return el('button', {
           type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : '') + (w.opt ? ' opt' : ''),
           'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`, onclick: () => goTo(i),
         }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, w.opt ? '★' : String(i + 1)), el('small', {}, w.n));
       })))),
-    el('p', { class: 'muted small' }, `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.`)));
+    el('p', { class: 'muted small' }, cfg.note)));
 
-  // Semanas, agrupadas por nível, com a atual aberta
-  STUDY_LEVELS.forEach(([name, desc], lv) => {
+  cfg.levels.forEach(([name, desc], lv) => {
     box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `Nível ${lv + 1}: ${name}`), el('span', { class: 'muted small' }, desc)));
-    STUDY.forEach((w, wi) => {
+    cfg.weeks.forEach((w, wi) => {
       if (w.lv !== lv) return;
-      const n = studyWeekDone(wi);
-      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
+      const n = trackWeekDone(cfg.weeks, st, cfg.keyFn, wi);
+      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': wid(wi) },
         el('summary', {}, w.opt ? `${w.n} ` : `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
-      d.open = open.has(String(wi)) || (first && wi === cur);
+      d.open = open.has(wid(wi)) || (first && wi === cur);
       d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
       w.k.forEach((t, i) => {
-        const key = studyKey(wi, i), id = 'sd-' + key;
-        const on = !!state.study[key];
+        const key = cfg.keyFn(wi, i), id = 'sd-' + key;
         const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
-        cb.checked = on;
+        cb.checked = !!st[key];
         const isNext = nx && nx.w === wi && nx.i === i;
-        d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+        d.append(el('label', { class: 'shop-item starter fin-item' + (cb.checked ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
       });
       box.append(d);
     });
   });
+}
+// Próxima tarefa da trilha de tráfego pago
+function trafNextCard() {
+  const nx = trackNext(TRAFEGO, state.study, trafKey);
+  const total = TRAFEGO.reduce((a, w) => a + w.k.length, 0);
+  const dn = TRAFEGO.reduce((a, _, w) => a + trackWeekDone(TRAFEGO, state.study, trafKey, w), 0);
+  const card = el('div', { class: 'card banner fin-next study-next' });
+  if (nx) {
+    card.append(
+      el('small', {}, `Próxima tarefa · Semana ${nx.w + 1}: ${TRAFEGO[nx.w].n} · ${dn} de ${total}`),
+      el('b', {}, nx.t[1]),
+      el('div', { class: 'row' },
+        nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(trafKey(nx.w, nx.i), true); toast('Tarefa feita ✓'); } }, '✔ Feito')));
+  } else {
+    card.append(el('small', {}, '📣 Trilha completa'), el('b', {}, 'Você terminou a trilha de tráfego pago! 🎉'));
+  }
+  return card;
+}
+function renderStudy() {
+  const box = $('#study');
+  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
+  const first = !box.querySelector(`details[data-w^="${studyTrack}-"]`);
+  box.innerHTML = '';
+  state.study = state.study || {};
+
+  box.append(el('div', { class: 'row study-switch' }, [['trafego', '📣 Tráfego pago'], ['claude', '🤖 Claude']].map(([id, label]) =>
+    el('button', { type: 'button', class: 'btn grow' + (studyTrack === id ? '' : ' ghost'), 'aria-pressed': String(studyTrack === id),
+      onclick: () => { studyTrack = id; renderStudy(); window.scrollTo(0, 0); } }, label))));
+
+  if (studyTrack === 'trafego') {
+    box.append(trafNextCard());
+    renderTrack(box, { id: 'trafego', title: 'Tráfego pago', levels: TRAF_LEVELS, weeks: TRAFEGO, keyFn: trafKey,
+      note: '1 hora por dia, de segunda a sexta (bloco das 9h45). Os cursos são gratuitos. Todo o dinheiro dos clientes vai para a Caixinha "Espanha".' }, open, first);
+    return;
+  }
+
+  box.append(studyNextCard(false));
+  renderTrack(box, { id: 'claude', title: 'Mestre no Claude', levels: STUDY_LEVELS, weeks: STUDY, keyFn: studyKey,
+    note: `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.` }, open, first);
 
   box.append(el('div', { class: 'card' }, el('h2', {}, '🧠 Hábitos de quem domina'),
     el('ul', { class: 'fin-lines study-habits' }, STUDY_HABITS.map(([t, sub]) => el('li', {}, el('span', {}, el('b', {}, t), el('small', {}, sub)))))));

@@ -578,6 +578,99 @@ const STUDY_LINKS = [
   ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
 ];
 
+// ---------- Trilha "Tráfego pago" (aba Estudo) ----------
+// O progresso fica em state.study, com a chave 't' + 'semana-tarefa' (ex.: 't0-2'), para não misturar com a trilha do Claude.
+// Não mude a ordem das tarefas já existentes: a chave é a posição. Para acrescentar, ponha no fim da semana.
+const CANVA = 'https://www.canva.com';
+const TRAF_LEVELS = [
+  ['Aprender', 'Os cursos gratuitos da Meta e do Google, 1 hora por dia.'],
+  ['Primeiro cliente', 'A loja onde você trabalha, sempre conversando com o dono antes.'],
+  ['3 clientes', 'Negócios de Manaus, com contrato e nota.'],
+  ['Levar para a Espanha', 'Atender tudo online e continuar lá como autônomo.'],
+];
+const TRAFEGO = [
+  // Nível 1: aprender
+  { lv: 0, n: 'Primeiros passos', h: '5 h', why: 'Entender como funciona um anúncio no Instagram e no Facebook.', k: [
+    ['c', 'Fazer o curso de introdução a anúncios do Meta Blueprint', 'https://www.facebook.com/business/learn'],
+    ['p', 'Criar a sua conta no Meta Business e abrir o Gerenciador de Anúncios'],
+    ['c', 'Aprender a diferença entre campanha, conjunto de anúncios e anúncio'],
+    ['p', 'Anotar 3 anúncios que te fizeram parar no Instagram e o que cada um fez certo'],
+  ] },
+  { lv: 0, n: 'Públicos e criativos', h: '5 h', why: 'Quem vê o anúncio e o que faz a pessoa parar de rolar a tela.', k: [
+    ['c', 'Fazer o curso de públicos (segmentação) do Meta Blueprint', 'https://www.facebook.com/business/learn'],
+    ['p', 'Fazer com o Claude 5 textos de anúncio para a loja, com um começo forte'],
+    ['p', 'Montar 3 artes no Canva para esses textos', CANVA],
+    ['c', 'Aprender o que é público personalizado e público semelhante'],
+  ] },
+  { lv: 0, n: 'Google', h: '5 h', why: 'Aparecer para quem já está procurando no Google.', k: [
+    ['c', 'Fazer a certificação de Google Ads (Rede de Pesquisa) no Skillshop', 'https://skillshop.withgoogle.com'],
+    ['p', 'Listar 20 palavras que alguém digitaria para achar a loja'],
+    ['c', 'Guardar o certificado e pôr no LinkedIn e no currículo'],
+  ] },
+  { lv: 0, n: 'Medir', h: '5 h', why: 'Saber se o anúncio está dando resultado ou queimando dinheiro.', k: [
+    ['c', 'Aprender o que são CPM, CPC, CTR e custo por conversa'],
+    ['p', 'Montar com o Claude uma planilha de resultados: gasto, conversas, vendas e custo por conversa'],
+    ['p', 'Escrever um modelo de relatório semanal de 5 linhas'],
+  ] },
+  // Nível 2: primeiro cliente
+  { lv: 1, n: 'Proposta para a loja', h: '5 h', why: 'O primeiro cliente, com quem já confia em você.', k: [
+    ['p', 'Conversar com o dono antes e propor um teste de 30 dias com anúncios (a verba é da loja)'],
+    ['p', 'Combinar o objetivo: conversas no WhatsApp da loja'],
+    ['p', 'Combinar a verba por dia e quem paga a fatura dos anúncios'],
+  ] },
+  { lv: 1, n: 'Rodar e relatar', h: '5 h', why: 'Subir a campanha, acompanhar e ajustar toda semana.', k: [
+    ['p', 'Subir a primeira campanha'],
+    ['p', 'Mandar o relatório toda semana, sempre no mesmo dia'],
+    ['p', 'Trocar a arte que estiver pior e anotar o que mudou'],
+  ] },
+  { lv: 1, n: 'Caso de sucesso', h: '4 h', why: 'O resultado da loja vira a sua vitrine.', k: [
+    ['p', 'Fechar os 30 dias com os números e propor continuar como serviço pago'],
+    ['p', 'Pedir um depoimento ao dono e guardar prints dos resultados (com autorização)'],
+    ['p', 'Montar um portfólio simples (PDF ou destaque no Instagram)'],
+  ] },
+  // Nível 3: 3 clientes
+  { lv: 2, n: 'Prospectar', h: '5 h', why: 'Achar os negócios que precisam de você.', k: [
+    ['p', 'Fazer uma lista de 30 negócios de Manaus que anunciam mal (academias, clínicas, lojas, restaurantes)'],
+    ['p', 'Escrever com o Claude uma mensagem de abordagem curta, mostrando o caso da loja'],
+    ['p', 'Mandar para 10 negócios por semana e anotar quem respondeu'],
+  ] },
+  { lv: 2, n: 'Contrato e nota', h: '4 h', why: 'Fazer do jeito certo desde o começo.', k: [
+    ['p', 'Fazer com o Claude um contrato simples: serviço, preço por mês, prazo e quem paga os anúncios'],
+    ['c', 'Conversar com um contador sobre a melhor forma de emitir nota'],
+    ['p', 'Formalizar a emissão de nota'],
+  ] },
+  { lv: 2, n: 'Rotina de entrega', h: '5 h', why: 'Cliente bem atendido continua e indica.', k: [
+    ['p', 'Um relatório por semana para cada cliente, sempre no mesmo dia'],
+    ['p', 'Uma conversa rápida por mês com cada cliente'],
+    ['p', 'Pedir indicação a quem está satisfeito'],
+    ['p', 'Chegar a 3 clientes'],
+  ] },
+  // Nível 4: levar para a Espanha
+  { lv: 3, n: 'Atender de longe', h: '4 h', why: 'Os clientes de Manaus continuam com você na Espanha.', k: [
+    ['p', 'Passar todos os clientes para atendimento online (reunião por vídeo, relatório pelo WhatsApp)'],
+    ['p', 'Avisar os clientes da mudança com antecedência'],
+    ['p', 'Fazer o seu perfil e o portfólio em espanhol'],
+  ] },
+  { lv: 3, n: 'Trabalhar lá', h: '4 h', why: 'Continuar o serviço dentro das regras do visto.', k: [
+    ['c', 'Pesquisar vagas e agências de "gestor de tráfico" e "trafficker" na cidade escolhida'],
+    ['c', 'Ver como se registrar como autônomo na Espanha com visto de estudante (até 30h por semana)'],
+    ['p', 'Conseguir o primeiro cliente espanhol'],
+  ] },
+];
+const trafKey = (w, i) => `t${w}-${i}`;
+// Funções das trilhas (Claude e tráfego): weeks no formato de STUDY, done = state.study, keyFn = (semana, tarefa) => chave
+function trackWeekDone(weeks, done, keyFn, w) {
+  const d = done || {};
+  return weeks[w].k.filter((_, i) => d[keyFn(w, i)]).length;
+}
+function trackNext(weeks, done, keyFn) {
+  const d = done || {};
+  for (let w = 0; w < weeks.length; w++) {
+    for (let i = 0; i < weeks[w].k.length; i++) if (!d[keyFn(w, i)]) return { w, i, t: weeks[w].k[i] };
+  }
+  return null;
+}
+
 // ---------- Metas de dinheiro (Finanças) ----------
 // schedule: [{ from: 'AAAA-MM', monthly }] — o valor do mês vale a partir de 'from'.
 function goalMonthlyAt(g, mk) {

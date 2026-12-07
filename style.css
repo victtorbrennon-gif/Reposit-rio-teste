@@ -576,3 +576,4 @@ html[data-skin="floresta"] .timer-actions .stop { color: var(--on-accent); }
 .esp-who-e, .shop-item.starter .esp-who-e { color: #c084fc; border-color: #c084fc; }
 .esp-habits li span { line-height: 1.5; }
 @media (max-width: 380px) { .tabs button { font-size: .6rem; letter-spacing: -.01em; } }
+.study-switch { margin: 0 0 12px; }

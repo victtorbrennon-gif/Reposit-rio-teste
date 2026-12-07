@@ -57,6 +57,16 @@ function serve() {
       await page.screenshot({ path: path.join(OUT, 'smoke-espanha.png'), fullPage: true });
     }
 
+    // Estudo: trilha de tráfego pago primeiro, e dá para trocar para a do Claude
+    await page.click('.tabs button[data-view="estudo"]');
+    if (!(await page.textContent('#study')).includes('Trilha Tráfego pago')) fail('Estudo não abre na trilha de tráfego pago');
+    const toClaude = await page.$('#study .study-switch button:nth-child(2)');
+    if (!toClaude) fail('Estudo sem a escolha de trilha');
+    else {
+      await toClaude.click();
+      if (!(await page.textContent('#study')).includes('Trilha Mestre no Claude')) fail('a troca para a trilha do Claude não funcionou');
+    }
+
     // Metas de dinheiro com Finanças de mentira (a versão web não tem banco)
     await page.evaluate(() => {
       fin = { income: [], bills: [], debts: [],
