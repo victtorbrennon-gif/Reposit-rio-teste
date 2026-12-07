@@ -568,3 +568,11 @@ html[data-skin="floresta"] .hero { background:
   linear-gradient(165deg, #0d0f0e 0%, #0f1f19 40%, #1b4a37 100%); }
 html[data-skin="floresta"] .body3d-slot { background: radial-gradient(70% 60% at 50% 40%, #173a2c 0%, #0d0f0e 75%); }
 html[data-skin="floresta"] .timer-actions .stop { color: var(--on-accent); }
+
+/* espanha */
+.esp-hero .esp-count { display: block; font-size: 1.6rem; margin: 4px 0 6px; }
+.esp-who, .shop-item.starter .esp-who { display: inline-block; font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.esp-who-v, .shop-item.starter .esp-who-v { color: var(--accent); border-color: var(--accent); }
+.esp-who-e, .shop-item.starter .esp-who-e { color: #c084fc; border-color: #c084fc; }
+.esp-habits li span { line-height: 1.5; }
+@media (max-width: 380px) { .tabs button { font-size: .6rem; letter-spacing: -.01em; } }

@@ -7,7 +7,7 @@ const APP_VERSION = '5.2';
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study', 'esp'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -24,6 +24,7 @@ const DEFAULT_STATE = {
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
+  esp: {},    // { 'AAAA-MM:posição': 'AAAA-MM-DD' em que foi feita } (plano Espanha, plan.js)
   study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita, 'dia-AAAA-MM-DD': prática do dia } (trilha de estudo, plan.js)
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
@@ -230,6 +231,7 @@ async function connectFinance() {
     fin = snap.exists ? structuredClone(snap.data()) : null;
     finStatus = fin ? 'ok' : (snap.metadata.fromCache ? 'loading' : 'empty');
     if (currentView === 'financas') renderFinance();
+    if (currentView === 'espanha') renderEspanha();
     if (currentView === 'dicas') renderMarket();
   }, () => { finStatus = 'error'; if (currentView === 'financas') renderFinance(); });
 }
@@ -1556,6 +1558,118 @@ function studySummary(days) {
     nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
 }
 
+// ---------- Espanha (calendário mês a mês, conteúdo em plan.js) ----------
+function toggleEsp(key, on) {
+  state.esp = { ...(state.esp || {}) };
+  if (on) state.esp[key] = todayKey(); else delete state.esp[key];
+  save();
+  renderAll();
+}
+const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const espWhoChip = (w) => el('span', { class: 'esp-who esp-who-' + w }, ESP_WHO[w]);
+// Uma tarefa com checkbox. where separa os ids quando a mesma tarefa aparece em dois cartões.
+function espTaskRow(m, i, t, isNext, where) {
+  const key = espKey(m, i), id = `esp-${where}-${m}-${i}`;
+  const on = !!(state.esp || {})[key];
+  const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleEsp(key, e.target.checked) });
+  cb.checked = on;
+  return el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb,
+    el('span', {},
+      el('span', { class: 'nm' }, espWhoChip(t[0]), t[1]),
+      t[2] ? el('a', { class: 'why study-link', href: t[2], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Abrir link ↗') : null));
+}
+function espMoneyCard() {
+  if (finStatus === 'ok' && fin && fin.trip && typeof goalCard === 'function') return goalCard(fin.trip);
+  const msg = {
+    web: 'A meta de dinheiro aparece no app novo, dentro da sua conta do Claude.',
+    loading: 'Carregando a meta de dinheiro…',
+    nodb: 'Entre na sua conta do Claude para ver a meta de dinheiro.',
+    noid: 'Entre na sua conta do Claude para ver a meta de dinheiro.',
+    error: 'Não consegui carregar a meta de dinheiro agora. Tente de novo em instantes.',
+  }[finStatus] || 'A meta da Espanha ainda não está nas Finanças. Peça ao Claude para colocar.';
+  return el('div', { class: 'card' }, el('h2', {}, '🎯 Dinheiro da Espanha'), el('p', { class: 'muted small' }, msg));
+}
+function renderEspanha() {
+  const box = $('#esp');
+  const open = new Set([...box.querySelectorAll('details[data-m]')].filter((x) => x.open).map((x) => x.dataset.m));
+  const first = !box.childElementCount;
+  box.innerHTML = '';
+  const today = todayKey();
+  const d = state.esp || {};
+  const c = espCount(d), days = espDaysUntil(today, ESP_DATES.move), late = espLate(d, today);
+  const cur = espMonthAt(today);
+  const stage = ESP_STAGES[espStageOf(today.slice(0, 7))];
+  const pct = Math.round((c.done / c.total) * 100);
+  const nx = espNext(d);
+  const monthDone = (x) => x.k.filter((_, i) => d[espKey(x.m, i)]).length;
+
+  // Contagem
+  box.append(el('div', { class: 'card esp-hero' },
+    el('small', {}, `🇪🇸 Meta: ${espMonthName(ESP_DATES.move.slice(0, 7))}`),
+    el('b', { class: 'esp-count' }, days > 0 ? `Faltam ${days} dias` : 'Chegou o mês da mudança! 🇪🇸'),
+    el('p', { class: 'small' }, `Etapa: ${stage.n}. ${stage.why}`),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
+    el('p', { class: 'small' }, `${c.done} de ${c.total} tarefas (${pct}%)` + (late ? ` · ${late} atrasada${late > 1 ? 's' : ''}` : ''))));
+
+  // Próxima tarefa
+  const nc = el('div', { class: 'card banner fin-next' });
+  if (nx) {
+    const m = ESP_MONTHS[nx.mi].m;
+    nc.append(
+      el('small', {}, `Próxima tarefa · ${espMonthName(m)}${nx.mi < cur ? ' (atrasada)' : ''}`),
+      el('b', {}, espWhoChip(nx.t[0]), nx.t[1]),
+      el('div', { class: 'row' },
+        nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleEsp(espKey(m, nx.i), true); toast('Tarefa feita ✓'); } }, '✔ Feito')));
+  } else {
+    nc.append(el('small', {}, 'Plano completo'), el('b', {}, 'Vocês fizeram tudo! Bem-vindos à Espanha 🇪🇸'));
+  }
+  box.append(nc);
+
+  // Este mês
+  const cm = ESP_MONTHS[cur];
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, `📅 ${capFirst(espMonthName(cm.m))}`), el('span', { class: 'chip' }, `${monthDone(cm)}/${cm.k.length}`)),
+    cm.k.map((t, i) => espTaskRow(cm.m, i, t, nx && nx.mi === cur && nx.i === i, 'mes'))));
+
+  // Dinheiro
+  box.append(espMoneyCard());
+
+  // Ponto de decisão
+  if (today < ESP_DATES.check) {
+    box.append(el('div', { class: 'card' },
+      el('h2', {}, '🧭 Ponto de decisão: março de 2029'),
+      el('p', { class: 'small' }, 'Em março de 2029 vocês decidem: setembro de 2029 ou setembro de 2030. Para ser 2029, precisa ter:'),
+      el('ul', { class: 'fin-lines' }, ['Dinheiro no piso da meta (Finanças)', 'Espanhol: ela com B2 e você com B1', 'Pedidos de reconhecimento de créditos dela enviados', 'Pedido de validação do seu ensino médio feito']
+        .map((s) => el('li', {}, el('span', {}, s)))),
+      el('p', { class: 'muted small' }, 'Se faltar alguma, a mudança vai para setembro de 2030, pelo mesmo caminho. Reserva: ela se forma aqui e faz mestrado lá em 2031.')));
+  } else if (today < '2029-07-01') {
+    box.append(el('div', { class: 'card' },
+      el('h2', {}, '🧭 Confirmação final: junho de 2029'),
+      el('p', { class: 'small' }, 'Com a vaga dela e o curso dele garantidos, peçam os vistos. Se não, a nova data é setembro de 2030 (reserva: 2031).')));
+  }
+
+  // Todo mês
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🔁 Todo mês'),
+    el('ul', { class: 'fin-lines esp-habits' }, ESP_HABITS.map(([w, s]) => el('li', {}, el('span', {}, espWhoChip(w), s))))));
+
+  // Calendário: etapas e meses
+  ESP_STAGES.forEach((s, si) => {
+    box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `${s.n}`), el('span', { class: 'muted small' }, s.why)));
+    ESP_MONTHS.forEach((x, mi) => {
+      if (espStageOf(x.m) !== si) return;
+      const n = monthDone(x), miss = x.k.length - n;
+      const det = el('details', { class: 'card guide study-week' + (mi === cur ? ' cur' : ''), 'data-m': x.m },
+        el('summary', {}, `${capFirst(espMonthName(x.m))} `,
+          el('span', { class: 'muted small' }, `· ${n}/${x.k.length}` + (mi < cur && miss ? ` · faltou ${miss}` : '') + (mi === cur ? ' · este mês' : ''))));
+      det.open = open.has(x.m) || (first && mi === cur);
+      det.append(el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / x.k.length) * 100}%` })));
+      x.k.forEach((t, i) => det.append(espTaskRow(x.m, i, t, nx && nx.mi === mi && nx.i === i, 'cal')));
+      box.append(det);
+    });
+  });
+}
+
 // ---------- Lista de compras ----------
 function renderShopping() {
   const box = $('#shopping');
@@ -1808,6 +1922,7 @@ function renderAll() {
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
   if (currentView === 'estudo') renderStudy();
+  if (currentView === 'espanha') renderEspanha();
   if (currentView === 'rotina') renderManage();
   if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }
