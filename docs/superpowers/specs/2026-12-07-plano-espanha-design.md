@@ -1,6 +1,6 @@
 # Plano Espanha: design
 
-Rascunho de 07/12/2026. Ainda não foi aprovado.
+Versão de 07/12/2026, com as respostas do casal. Falta a aprovação.
 
 > Este repositório é **público**. Este documento não traz nomes, salários, dívidas nem dados da família. Os valores pessoais ficam só no banco do artifact, na área privada das Finanças, e no documento privado do plano (item 1 de "O que vai ser construído"), como o README já manda.
 
@@ -19,7 +19,7 @@ O destino é a **Espanha**. O app Minha Rotina já é usado todo dia, então o p
 **Objetivos**
 - Uma rota de visto que deixe os **dois** trabalharem desde o primeiro mês.
 - Uma meta de dinheiro realista e um ritmo para chegar nela.
-- Uma lista, por ano, de tudo o que precisa ser feito: documentos, idioma, cursos, renda, animais.
+- Uma lista, por ano, de tudo o que precisa ser feito: documentos, idioma, cursos e renda.
 - Renda extra que comece no Brasil e continue na Espanha.
 - Ver o avanço todo dia no app.
 
@@ -49,7 +49,7 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 - **Portugal (comparação):** a lei de estrangeiros de outubro de 2025 acabou com o visto de procura de trabalho e com a regularização de quem entra como turista, e restringiu o reagrupamento familiar. A Lei Orgânica 1/2026 subiu a cidadania para **7 anos** para brasileiros.
 - **Diploma de engenharia:** para entrar num mestrado, a universidade espanhola confere o nível do diploma, sem precisar validar. Para exercer como engenheira com assinatura, precisa da validação oficial (homologação), que é demorada.
 - **Ensino médio dele:** para o técnico superior, é preciso validar o ensino médio como Bachillerato espanhol. É um processo de meses, com apostila e tradução.
-- **Gatos (se forem):** microchip, vacina de raiva, sorologia em laboratório aprovado pela UE, com coleta pelo menos 30 dias depois da vacina e pelo menos 3 meses antes da viagem, e CVI emitido pelo Ministério da Agricultura nos 10 dias antes de viajar.
+- **Gatos:** não vão junto (decisão do casal). O plano só precisa combinar com quem eles ficam.
 - **Formatura dela:** as aulas acabam no meio de 2030 e a formatura é no fim de 2030.
 - **App:** JavaScript puro, publicado como artifact com `tools/build-artifact.js`. Hoje tem 6 abas na barra de baixo e é feito para celular.
 
@@ -80,7 +80,7 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 - Quando cada um termina o curso: residência e trabalho. Dois anos depois: pedido de cidadania.
 - Candidatar-se a 2 ou 3 escolas cada um, para não depender de uma só.
 
-### Data da mudança (proposta, falta confirmar)
+### Data da mudança (decidida pelo casal)
 - **Data base: setembro de 2031.** Ela se forma no fim de 2030, ganha alguns meses de experiência como engenheira, e sobra mais tempo para o dinheiro e para o espanhol.
 - **Setembro de 2030 só se** a faculdade fizer a colação de grau antecipada logo que as aulas acabarem, e o resto estiver pronto.
 - **Ponto de decisão em março de 2030.** A mudança fica para 2030 só se:
@@ -119,7 +119,7 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
   - seguro saúde sem coparticipação;
   - prova de dinheiro;
   - vistos, pedidos uns 3 meses antes;
-  - gatos (sorologia pelo menos 3 meses antes);
+  - combinar com quem os gatos vão ficar;
   - passagens e moradia temporária.
 - **Chegada:**
   - registro na prefeitura (empadronamiento);
@@ -137,6 +137,9 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 - **Onde guardar:** Caixinha com 100% do CDI ou Tesouro Selic. Comprar euro aos poucos a partir de 2029.
 - **Ritmo mensal:** a reserva de emergência vem primeiro e depois tudo vai para a Caixinha "Espanha". O valor de cada mês fica nas Finanças, que são privadas.
 - **Regras:** nada de investimento de risco com esse dinheiro, nada de dívida nova, e a reserva de emergência fica separada (e vai junto na mudança).
+
+### Moradia até a mudança
+- O casal fica na casa da mãe dele até a mudança (decisão do casal). É isso que faz a meta de dinheiro caber.
 
 ### Rotina
 - **Proposta:** o bloco de renda extra dos dias de semana (9h45 a 11h15) vira **tráfego pago (1h)** mais **espanhol (30 min)**.
@@ -163,9 +166,9 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 - A cidade fica em aberto até 2029. Escolhê-la é uma tarefa do plano.
 - O modelo de dados das tarefas e o layout da aba ficam com quem construir. Se 7 abas não couberem na barra, encurtar os rótulos ou juntar "Dicas" em "Mais".
 
-## 8. Em aberto, para o casal decidir
+## 8. Respostas do casal
 
-- Os gatos vão junto?
-- Confirmar a data base (setembro de 2031, com 2030 decidido no ponto de março de 2030).
-- Confirmar que eles ficam na casa da mãe até a mudança.
-- Confirmar o tráfego pago no lugar da Shopee.
+- **Data:** setembro de 2031 como base, com o ponto de decisão em março de 2030 para adiantar para setembro de 2030.
+- **Gatos:** não vão junto.
+- **Moradia:** ficam na casa da mãe dele até a mudança.
+- **Renda extra:** deixaram a escolha comigo. Fica o tráfego pago, pelos motivos da seção 4.
