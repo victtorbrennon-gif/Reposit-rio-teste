@@ -15,6 +15,7 @@ const inline = (f) => {
 };
 const page = [
   '<title>Minha Rotina</title>',
+  '<meta name="claude:search" content="App de rotina diária em português: checklist do dia separado em manhã, tarde e noite, treino com séries e cargas, trilhas de estudo, plano mês a mês para morar na Espanha, finanças e dicas. Tema escuro com cartões, anéis de progresso e abas na parte de baixo. Parecido com um planner, um app de hábitos ou um diário de treino.">',
   '<style>\n' + read('style.css') + '\n</style>',
   body
     .replace('<script src="plan.js"></script>', inline('plan.js'))
