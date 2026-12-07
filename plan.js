@@ -2,7 +2,7 @@
 // Plano personalizado: rotina da semana, treinos e guias.
 // Ao mudar a rotina sugerida, aumente PRESET_VERSION para o app oferecer a atualização.
 
-const PRESET_VERSION = 3;
+const PRESET_VERSION = 4;
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
 // [horário, período, título, dias]
@@ -14,7 +14,8 @@ const PRESET_ITEMS = [
   ['07:45', 'manha', 'Treino na Live Academia (aba Plano)', WEEKDAYS],
   ['09:00', 'manha', 'Pós-treino: whey ou refeição com proteína', WEEKDAYS],
   ['09:20', 'manha', 'Banho + rosto + protetor solar', WEEKDAYS],
-  ['09:45', 'manha', 'Renda extra: bloco de foco (1h30)', WEEKDAYS],
+  ['09:45', 'manha', 'Tráfego pago: 1h (aba Estudo)', WEEKDAYS],
+  ['10:45', 'manha', 'Espanhol: 30 min', WEEKDAYS],
   ['11:30', 'manha', 'Almoço', WEEKDAYS],
   ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa, protetor', WEEKDAYS],
   ['12:35', 'tarde', 'Sair pro trabalho (Coroado)', WEEKDAYS],
@@ -444,8 +445,9 @@ const GUIDES = [
 </ul>`],
 
   ['💰 Renda extra', `
-<p>Reservei <b>1h30 de segunda a sexta (09:45–11:15)</b>, ou seja, 7h30 por semana de foco, e o domingo à noite para planejar.</p>
-<p>O ponto de partida são as suas lives de games no TikTok (sábado, e às vezes domingo, às 20h). Use o bloco para preparar as lives, editar cortes dos melhores momentos e postar durante a semana. Quando o projeto das lives estiver no GitHub, o Claude monta um plano para elas virarem renda.</p>`],
+<p>De segunda a sexta, o bloco da manhã tem duas partes: <b>09:45–10:45, tráfego pago</b> (a trilha está na aba Estudo) e <b>10:45–11:15, espanhol</b>.</p>
+<p>O tráfego pago é a renda extra do plano Espanha. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha".</p>
+<p>As lives de games no TikTok continuam no fim de semana, como hoje.</p>`],
 ];
 
 // ---------- Estudo: trilha "Mestre no Claude" ----------
