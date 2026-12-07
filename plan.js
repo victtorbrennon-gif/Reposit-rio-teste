@@ -576,6 +576,32 @@ const STUDY_LINKS = [
   ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
 ];
 
+// ---------- Metas de dinheiro (Finanças) ----------
+// schedule: [{ from: 'AAAA-MM', monthly }] — o valor do mês vale a partir de 'from'.
+function goalMonthlyAt(g, mk) {
+  const sched = goalSchedule(g, mk);
+  let v = 0;
+  for (const s of sched) if (s.from <= mk) v = +s.monthly || 0;
+  return v;
+}
+function goalSchedule(g, mk) {
+  return (g.schedule && g.schedule.length ? g.schedule : [{ from: mk, monthly: g.monthly }])
+    .slice().sort((x, y) => x.from.localeCompare(y.from));
+}
+// Meses até bater a meta, a partir do mês mk (ou do começo do schedule, se for depois). null se já bateu ou passa de 240.
+function goalMonthsLeft(g, mk) {
+  const saved = +g.saved || 0;
+  if (saved >= g.target) return null;
+  const sched = goalSchedule(g, mk);
+  let total = saved, n = 0;
+  let [y, m] = (mk > sched[0].from ? mk : sched[0].from).split('-').map(Number);
+  while (total < g.target && n < 240) {
+    total += goalMonthlyAt(g, `${y}-${String(m).padStart(2, '0')}`); n++;
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return n < 240 ? n : null;
+}
+
 // ---------- Plano Espanha: calendário mês a mês (aba Espanha) ----------
 // O progresso fica em state.esp, com a chave 'AAAA-MM:posição' e a data em que foi feita.
 // Não mude a ordem das tarefas de um mês: a chave é a posição. Para acrescentar, ponha no fim do mês.

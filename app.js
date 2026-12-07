@@ -258,6 +258,30 @@ const monthKey = () => todayKey().slice(0, 7);
 const finMonth = () => (fin && fin.month && fin.month > monthKey() ? fin.month : monthKey());
 const monthName = () => new Date(finMonth() + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long' });
 
+// Cartão de uma meta de dinheiro (Finanças e aba Espanha). Salvar atualiza fin e redesenha a aba atual.
+function goalCard(g) {
+  const saved = +g.saved || 0;
+  const pct = Math.min(100, Math.round((saved / g.target) * 100));
+  const mk = monthKey();
+  const nowMonthly = goalMonthlyAt(g, mk) || +goalSchedule(g, mk)[0].monthly || 0;
+  const monthsLeft = goalMonthsLeft(g, mk);
+  const inp = el('input', { inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': `Quanto já tem guardado: ${g.name || 'meta'}` });
+  inp.value = saved ? String(saved).replace('.', ',') : '';
+  return el('div', { class: 'card fin-goal' },
+    el('h2', {}, `🎯 ${g.name || 'Meta'}`),
+    el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
+    el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
+    el('form', { class: 'row', onsubmit: (e) => {
+      e.preventDefault();
+      const v = parseMoney(inp.value);
+      if (!Number.isFinite(v) || v < 0) { toast('Digite só o valor, por exemplo 500'); return; }
+      g.saved = v; g.savedAt = todayKey();
+      saveFin(); renderAll(); toast(`${g.name || 'Meta'} atualizada ✓`);
+    } }, inp, el('button', { class: 'btn', type: 'submit' }, 'Atualizar')),
+    g.note ? el('p', { class: 'muted small' }, g.note) : null);
+}
+
 function renderFinance() {
   const box = $('#fin');
   box.innerHTML = '';
@@ -329,43 +353,9 @@ function renderFinance() {
       xm.note ? el('p', { class: 'muted small' }, xm.note) : null));
   }
 
-  // Meta fixa de reserva
-  const g = fin.goal;
-  if (g && g.target) {
-    const saved = +g.saved || 0;
-    const pct = Math.min(100, Math.round((saved / g.target) * 100));
-    // schedule: [{ from: 'AAAA-MM', monthly }] — o valor do mês vale a partir de 'from'
-    const sched = (g.schedule && g.schedule.length ? g.schedule : [{ from: monthKey(), monthly: g.monthly }])
-      .slice().sort((x, y) => x.from.localeCompare(y.from));
-    const monthlyAt = (mk) => { let v = 0; for (const s of sched) if (s.from <= mk) v = +s.monthly || 0; return v; };
-    const nowMonthly = monthlyAt(monthKey()) || +sched[0].monthly || 0;
-    let monthsLeft = null;
-    if (saved < g.target) {
-      let total = saved, n = 0;
-      let [y, m] = (monthKey() > sched[0].from ? monthKey() : sched[0].from).split('-').map(Number);
-      while (total < g.target && n < 240) {
-        const mk = `${y}-${String(m).padStart(2, '0')}`;
-        total += monthlyAt(mk); n++;
-        m++; if (m > 12) { m = 1; y++; }
-      }
-      monthsLeft = n < 240 ? n : null;
-    }
-    const inp = el('input', { id: 'goal-saved', inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': 'Quanto já tem guardado' });
-    inp.value = saved ? String(saved).replace('.', ',') : '';
-    box.append(el('div', { class: 'card fin-goal' },
-      el('h2', {}, `🎯 ${g.name || 'Meta'}`),
-      el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
-      el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
-      el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
-      el('form', { class: 'row', onsubmit: (e) => {
-        e.preventDefault();
-        const v = parseMoney(inp.value);
-        if (!Number.isFinite(v) || v < 0) { toast('Digite só o valor, por exemplo 500'); return; }
-        g.saved = v; g.savedAt = todayKey();
-        saveFin(); renderFinance(); toast('Reserva atualizada ✓');
-      } }, inp, el('button', { class: 'btn', type: 'submit' }, 'Atualizar')),
-      g.note ? el('p', { class: 'muted small' }, g.note) : null));
-  }
+  // Metas: reserva de emergência e Espanha
+  if (fin.goal && fin.goal.target) box.append(goalCard(fin.goal));
+  if (fin.trip && fin.trip.target) box.append(goalCard(fin.trip));
 
   // Resumo
   box.append(el('div', { class: 'card' },

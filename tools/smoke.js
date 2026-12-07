@@ -57,6 +57,25 @@ function serve() {
       await page.screenshot({ path: path.join(OUT, 'smoke-espanha.png'), fullPage: true });
     }
 
+    // Metas de dinheiro com Finanças de mentira (a versão web não tem banco)
+    await page.evaluate(() => {
+      fin = { income: [], bills: [], debts: [],
+        goal: { name: 'Reserva', target: 1000, saved: 100, schedule: [{ from: '2027-01', monthly: 100 }] },
+        trip: { name: 'Espanha', target: 5000, saved: 0, schedule: [{ from: '2027-03', monthly: 200 }] } };
+      finStatus = 'ok';
+      show('financas');
+    });
+    const finGoals = await page.$$eval('#fin .fin-goal h2', (h) => h.map((x) => x.textContent));
+    if (finGoals.length !== 2 || !finGoals[1].includes('Espanha')) fail('Finanças sem as duas metas: ' + JSON.stringify(finGoals));
+    await page.evaluate(() => show('espanha'));
+    if (!(await page.$('#esp .fin-goal'))) fail('aba Espanha sem a meta de dinheiro');
+    else {
+      await page.fill('#esp .fin-goal input', '300');
+      await page.click('#esp .fin-goal button[type="submit"]');
+      const after = await page.textContent('#esp .fin-goal');
+      if (!/300/.test(after)) fail('salvar a meta na aba Espanha não atualizou o valor');
+    }
+
     // 7 abas numa tela de 360 px
     await page.setViewportSize({ width: 360, height: 780 });
     const over = await page.$$eval('.tabs button', (bs) => bs.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.dataset.view));
