@@ -1,6 +1,6 @@
 # Plano Espanha: design
 
-Versão de 07/12/2026, com as respostas do casal. Falta a aprovação.
+Aprovado em 07/12/2026. A rota mudou no mesmo dia: ela termina a engenharia na Espanha (seção 4).
 
 > Este repositório é **público**. Este documento não traz nomes, salários, dívidas nem dados da família. Os valores pessoais ficam só no banco do artifact, na área privada das Finanças, e no documento privado do plano (item 1 de "O que vai ser construído"), como o README já manda.
 
@@ -47,18 +47,20 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 - **Prova de dinheiro para o visto:** 100% do IPREM, que em 2026 é **€ 600 por mês** (€ 7.200 por ano), para cada estudante.
 - **Cidadania:** para brasileiros, bastam **2 anos de residência legal** (Código Civil, art. 22). Mas o tempo como estudante **em geral não conta**: a contagem começa quando a pessoa passa para a residência de trabalho.
 - **Portugal (comparação):** a lei de estrangeiros de outubro de 2025 acabou com o visto de procura de trabalho e com a regularização de quem entra como turista, e restringiu o reagrupamento familiar. A Lei Orgânica 1/2026 subiu a cidadania para **7 anos** para brasileiros.
-- **Diploma de engenharia:** para entrar num mestrado, a universidade espanhola confere o nível do diploma, sem precisar validar. Para exercer como engenheira com assinatura, precisa da validação oficial (homologação), que é demorada.
+- **Faculdade pela metade:** quem tem curso superior estrangeiro incompleto pode continuar o curso numa universidade espanhola se ela reconhecer **pelo menos 30 créditos** (Real Decreto 534/2024, art. 7). Depois do reconhecimento, ainda é preciso pedir a vaga (traslado), que depende de haver lugar. Quem se forma lá recebe **diploma espanhol** e não precisa validar diploma nenhum para trabalhar.
+- **Diploma de engenharia (plano reserva):** para entrar num mestrado, a universidade espanhola confere o nível do diploma, sem precisar validar. Para exercer como engenheira com assinatura, precisa da validação oficial (homologação), que é demorada.
 - **Ensino médio dele:** para o técnico superior, é preciso validar o ensino médio como Bachillerato espanhol. É um processo de meses, com apostila e tradução.
 - **Gatos:** não vão junto (decisão do casal). O plano só precisa combinar com quem eles ficam.
-- **Formatura dela:** as aulas acabam no meio de 2030 e a formatura é no fim de 2030.
+- **Faculdade dela:** está no 1º período (dezembro de 2026). Pela grade brasileira, as aulas acabariam no meio de 2030 e a formatura seria no fim de 2030.
 - **App:** JavaScript puro, publicado como artifact com `tools/build-artifact.js`. Hoje tem 6 abas na barra de baixo e é feito para celular.
 
 ## 4. Abordagens consideradas
 
 **A rota**
 - **A: ele vai na frente (2029) e ela vai depois.** Cumpria 2029 e espalhava os custos. Mas o mais provável eram uns 2 anos separados. **O casal recusou.**
-- **B: os dois vão juntos depois que ela se forma, cada um com visto de estudante.** Uma mudança só, os dois trabalham e ela leva o diploma. Custa juntar o dinheiro dos dois antes de ir. **Escolhida pelo casal.**
+- **B: os dois vão juntos depois que ela se forma no Brasil; ela faz mestrado lá.** Uma mudança só e ela leva o diploma. Mas a mudança só sai em setembro de 2031, e o diploma brasileiro precisa ser validado para ela assinar como engenheira. **Era a escolhida; virou o plano reserva.**
 - **C: ela larga a engenharia e vão juntos em 2029.** Descartada: o diploma dela é o maior trunfo do casal.
+- **D: os dois vão juntos antes da formatura; ela continua a engenharia numa universidade espanhola, aproveitando os créditos.** Encurta 1 a 2 anos (meta setembro de 2029, no máximo 2030) e ela se forma com diploma espanhol. Riscos: não dá para saber antes quantas matérias serão aproveitadas, a vaga depende de lugar, ela precisa de espanhol B2, e o dinheiro de 2029 fica apertado. **Escolhida pelo casal**, depois que ele perguntou como encurtar o tempo.
 
 **O país**
 - **Espanha:** cidadania em 2 anos, idioma parecido com o português, 30h de trabalho para estudante, falta de gente na construção. **Escolhida.**
@@ -74,45 +76,47 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 ## 5. O plano decidido
 
 ### Rota
-- **Ela:** mestrado de 1 ano, como Prevenção de Riscos Laborais ou Construção e Gestão de Obras. Junta o técnico de segurança com a engenharia.
+- **Ela:** continua a Engenharia Civil numa universidade pública espanhola (Grado en Ingeniería Civil ou parecido), com os créditos do Brasil reconhecidos. Primeiro passo: ela confirmar que topa.
 - **Ele:** técnico superior de 2 anos (FP de grado superior) na área de academia e treino, como Acondicionamiento Físico.
 - Os dois com visto de estudante próprio, trabalhando até 30h por semana.
 - Quando cada um termina o curso: residência e trabalho. Dois anos depois: pedido de cidadania.
-- Candidatar-se a 2 ou 3 escolas cada um, para não depender de uma só.
+- Pedir o reconhecimento de créditos em 2 ou 3 universidades, e ele se inscrever em 2 ou 3 escolas, para não depender de uma só.
+- Escolher universidades e cidades com menos procura e aluguel mais barato, longe de Madri e Barcelona.
+- **Plano reserva:** se a transferência não der certo, volta a rota B (ela se forma aqui e faz mestrado lá em 2031).
 
 ### Data da mudança (decidida pelo casal)
-- **Data base: setembro de 2031.** Ela se forma no fim de 2030, ganha alguns meses de experiência como engenheira, e sobra mais tempo para o dinheiro e para o espanhol.
-- **Setembro de 2030 só se** a faculdade fizer a colação de grau antecipada logo que as aulas acabarem, e o resto estiver pronto.
-- **Ponto de decisão em março de 2030.** A mudança fica para 2030 só se:
-  - a colação antecipada estiver garantida até julho;
-  - ela tiver aceite condicional num mestrado;
+- **Meta: setembro de 2029.**
+- **Ponto de decisão em março de 2029.** A mudança sai em 2029 só se:
   - o dinheiro tiver chegado ao piso da meta;
-  - os dois tiverem espanhol intermediário (B1).
-- Se faltar qualquer um desses, vale a data base.
+  - pelo menos uma universidade tiver reconhecido 30 créditos ou mais dela e houver vaga;
+  - ela tiver espanhol B2 e ele, B1;
+  - o pedido de validação do ensino médio dele estiver feito.
+- Se faltar qualquer um desses, a mudança vai para **setembro de 2030**, pelo mesmo caminho. Com mais um ano de faculdade aqui, ela leva ainda mais créditos.
+- Se a transferência não der certo de jeito nenhum: plano reserva, setembro de 2031.
 
 ### Fases
 - **2027, base:**
+  - ela confirma que topa terminar a engenharia na Espanha;
   - nome limpo e reserva de emergência pronta;
   - abrir a Caixinha "Espanha";
-  - tráfego pago: certificados gratuitos (Meta Blueprint e Google Skillshop) e o primeiro cliente;
+  - tráfego pago já em janeiro: certificados gratuitos (Meta Blueprint e Google Skillshop) e o primeiro cliente;
   - ela termina a matéria que falta do técnico e procura vaga de técnica de segurança do trabalho;
-  - espanhol começa (30 min por dia).
+  - espanhol começa (30 min por dia, os dois);
+  - ela guarda, semestre a semestre, o plano de ensino (ementa) de cada matéria, assinado pela faculdade. É o que a universidade espanhola usa para reconhecer os créditos.
 - **2028, crescer:**
   - 3 clientes de tráfego pago e abrir um MEI para emitir nota;
-  - espanhol básico avançado (A2), caminhando para o intermediário (B1);
+  - espanhol: ela chega ao B1, ele ao A2;
   - tirar os passaportes;
-  - pesquisar cidades e escolas.
-- **2029, preparar:**
-  - pedir a validação do ensino médio dele;
-  - prova oficial de espanhol (DELE ou SIELE), nível B1;
-  - escolher a cidade e 2 ou 3 escolas para cada um;
+  - escolher as cidades e 2 ou 3 universidades (para ela) e escolas (para ele);
+  - ele pede a validação do ensino médio (demora meses);
+  - no fim do ano: ela pede o reconhecimento de créditos nas universidades escolhidas (histórico e ementas apostilados; confirmar se aceitam em português ou se precisa de tradução juramentada, que pode sair caro);
   - começar a comprar euro todo mês (Wise ou Nomad).
-- **2030:**
+- **2029:**
+  - prova oficial de espanhol: ela B2, ele B1 (DELE ou SIELE);
   - ponto de decisão em março;
-  - ela termina as aulas e cola grau;
-  - se a data for 2031, ela trabalha como engenheira e eles continuam guardando.
+  - pedido de vaga (traslado) dela e inscrição dele no curso.
 - **Do 12º ao último mês antes da mudança:**
-  - inscrições nos cursos (mestrado de fevereiro a junho; FP de junho a julho);
+  - matrículas (a vaga dela e o FP dele, que costuma ter inscrição de junho a julho);
   - apostilas e traduções juramentadas;
   - antecedentes criminais;
   - atestado médico;
@@ -133,7 +137,7 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
   - prova de dinheiro de € 7.200 (uns R$ 47 mil), que é o dinheiro para viver no 1º ano;
   - curso: público, quase de graça; particular, € 3 a 5 mil;
   - passagem, documentos, seguro e primeiro aluguel: uns R$ 15 mil.
-- **Meta do casal: R$ 125 mil (piso) a R$ 190 mil.**
+- **Meta do casal: R$ 125 mil (piso) a R$ 190 mil.** No ritmo de hoje, o piso fica perto de meados de 2030. Para 2029, o tráfego pago precisa render bem já em 2028.
 - **Onde guardar:** Caixinha com 100% do CDI ou Tesouro Selic. Comprar euro aos poucos a partir de 2029.
 - **Ritmo mensal:** a reserva de emergência vem primeiro e depois tudo vai para a Caixinha "Espanha". O valor de cada mês fica nas Finanças, que são privadas.
 - **Regras:** nada de investimento de risco com esse dinheiro, nada de dívida nova, e a reserva de emergência fica separada (e vai junto na mudança).
@@ -153,7 +157,7 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
    - fase atual;
    - lista de tarefas por fase, com quem faz cada uma ("você", "ela" ou "os dois"). O progresso fica salvo do mesmo jeito que a trilha do Estudo;
    - barra da meta de dinheiro. A meta e o valor guardado vêm das Finanças, privadas;
-   - cartão do ponto de decisão de março de 2030.
+   - cartão do ponto de decisão de março de 2029.
 3. **Finanças:** meta "Espanha" ao lado da reserva de emergência. Os dados ficam no banco do artifact, nunca no código.
 4. **Rotina:** a troca do bloco das 9h45 e os calendários `.ics` gerados de novo.
 5. **Estudo:** trilha "Tráfego pago", no mesmo formato da trilha do Claude.
@@ -168,7 +172,8 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 
 ## 8. Respostas do casal
 
-- **Data:** setembro de 2031 como base, com o ponto de decisão em março de 2030 para adiantar para setembro de 2030.
+- **Rota:** ela termina a engenharia na Espanha (opção D). Ele aprovou; ela ainda precisa confirmar, e essa é a primeira tarefa do plano.
+- **Data:** meta setembro de 2029, com ponto de decisão em março de 2029; senão setembro de 2030; plano reserva em 2031.
 - **Gatos:** não vão junto.
 - **Moradia:** ficam na casa da mãe dele até a mudança.
 - **Renda extra:** deixaram a escolha comigo. Fica o tráfego pago, pelos motivos da seção 4.
