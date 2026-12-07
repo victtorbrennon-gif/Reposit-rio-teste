@@ -88,13 +88,17 @@ Fatos de dezembro de 2026. Tudo o que é número de lei ou de dinheiro precisa s
 - **Meta: setembro de 2029.**
 - **Ponto de decisão em março de 2029.** A mudança sai em 2029 só se:
   - o dinheiro tiver chegado ao piso da meta;
-  - pelo menos uma universidade tiver reconhecido 30 créditos ou mais dela e houver vaga;
+  - os pedidos de reconhecimento de créditos dela tiverem sido enviados (de preferência já com resposta);
   - ela tiver espanhol B2 e ele, B1;
   - o pedido de validação do ensino médio dele estiver feito.
+- **Confirmação final em junho de 2029:** a vaga dela e o curso dele garantidos. Só então pedir os vistos e comprar as passagens.
 - Se faltar qualquer um desses, a mudança vai para **setembro de 2030**, pelo mesmo caminho. Com mais um ano de faculdade aqui, ela leva ainda mais créditos.
 - Se a transferência não der certo de jeito nenhum: plano reserva, setembro de 2031.
 
 ### Fases
+
+No app, as fases viram um calendário **mês a mês**, de dezembro de 2026 até novembro de 2029 (pedido do casal). Cada mês tem as suas tarefas, e um cartão "todo mês" guarda os hábitos fixos (depósito no dia do salário, espanhol e tráfego pago).
+
 - **2027, base:**
   - ela confirma que topa terminar a engenharia na Espanha;
   - nome limpo e reserva de emergência pronta;

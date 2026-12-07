@@ -38,24 +38,33 @@
 
 **Interfaces:**
 - Produces (em `plan.js`):
-  - `ESP_DATES` e `ESP_WHO` (valores em Global Constraints).
-  - `ESP_PHASES: Array<{ n: string, from: 'AAAA-MM-DD', why: string, k: Array<[who, texto, url?]> }>`. Cinco fases, com estes `from`: Base `2027-01-01`, Crescer `2028-01-01`, Preparar `2029-01-01`, Mudança `2029-04-01`, Chegada `2029-09-01`. As tarefas são as da seção 5 do spec, divididas assim: Base = 2027; Crescer = 2028; Preparar = 2029 até o ponto de decisão (prova de espanhol, decisão de março, vaga e inscrição); Mudança = a lista "do 12º ao último mês"; Chegada = a lista "Chegada". A primeira tarefa da Base é `['e', 'Confirmar que topa terminar a engenharia na Espanha']`.
-  - `espKey(p, i) -> string` (`'p-i'`).
-  - `espPhaseAt(dayKey) -> number`: índice da última fase com `from <= dayKey`, no mínimo 0.
-  - `espDaysUntil(fromKey, toKey) -> number`: dias inteiros entre duas datas `AAAA-MM-DD` (pode ser negativo; usar `Date.UTC`, sem fuso).
-  - `espCount(done) -> { done, total }` e `espNext(done) -> { p, i, t } | null`. `done` pode ser `null`.
-  - `espSummaryLines(done, fromKey, toKey, todayKey) -> string[]`: linhas para a revisão semanal.
+  - `ESP_DATES`, `ESP_WHO` (valores em Global Constraints).
+  - `ESP_STAGES: Array<{ n, from: 'AAAA-MM', why }>`: Base `2026-12`, Crescer `2028-01`, Preparar `2029-01`, Mudança `2029-09`.
+  - `ESP_MONTHS: Array<{ m: 'AAAA-MM', k: Array<[who, texto, url?]> }>`: um item por mês, de `2026-12` a `2029-11`, sem pular nenhum mês. O primeiro item de `2026-12` é `['e', 'Confirmar que topa terminar a engenharia na Espanha']`.
+  - `ESP_HABITS: Array<[who, texto]>`: os hábitos de todo mês (depósito no dia do salário, todo o dinheiro do tráfego para a Caixinha, atualizar o valor nas Finanças, espanhol todo dia, tráfego pago de segunda a sexta, nada de dívida nova nem de investimento de risco).
+  - `espKey(m, i) -> 'AAAA-MM:i'`.
+  - `espMonthAt(dayKey) -> number`: índice do mês de `dayKey` em `ESP_MONTHS`, preso entre 0 e o último.
+  - `espStageOf(m) -> number`: última etapa com `from <= m`.
+  - `espDaysUntil(fromKey, toKey) -> number`: dias inteiros (pode ser negativo, com `Date.UTC`).
+  - `espCount(done) -> { done, total }`.
+  - `espNext(done) -> { mi, i, t } | null`: a primeira tarefa não feita, do mês mais antigo para o mais novo.
+  - `espLate(done, dayKey) -> number`: tarefas não feitas de meses anteriores ao mês de `dayKey`.
+  - `espSummaryLines(done, fromKey, toKey, todayKey) -> string[]`.
+  - `done` pode ser `null` em todas.
 - `tests/helpers.js` exporta `loadPlan()`, que roda `plan.js` num `vm` com `uid` falso (como `tools/gerar-calendario.js`) e devolve o contexto.
 
 - [ ] **Step 1: Escrever os testes que falham** (`tests/espanha.test.js`):
-  - `espPhaseAt('2026-12-07') === 0`, `espPhaseAt('2028-06-01') === 1`, `espPhaseAt('2029-04-01') === 3`, `espPhaseAt('2035-01-01') === 4`.
+  - `ESP_MONTHS` vai de `2026-12` a `2029-11` sem pular mês, e todo mês tem pelo menos 1 tarefa.
+  - Todo `who` está em `ESP_WHO`.
+  - Nenhum texto de `ESP_MONTHS` ou `ESP_HABITS` tem `R$`.
+  - `espMonthAt('2026-12-07') === 0`, `espMonthAt('2020-01-01') === 0`, `espMonthAt('2035-01-01') === ESP_MONTHS.length - 1`, e `ESP_MONTHS[espMonthAt('2029-03-15')].m === '2029-03'`.
+  - `espStageOf('2027-06') === 0`, `espStageOf('2029-09') === 3`.
   - `espDaysUntil('2029-08-31', '2029-09-01') === 1`, `espDaysUntil('2029-09-02', '2029-09-01') === -1`.
-  - `espCount(null).done === 0` e `espCount({}).total` é igual à soma de `k.length` das 5 fases.
-  - `espNext({})` devolve `{ p: 0, i: 0 }`, com `t[0] === 'e'`. Com `{ '0-0': '2027-01-10' }`, devolve `{ p: 0, i: 1 }`. Com tudo marcado, devolve `null`.
-  - `ESP_PHASES.every((f) => f.k.every(([w]) => w in ESP_WHO))`.
-  - `espSummaryLines({ '0-0': '2026-12-08' }, '2026-12-07', '2026-12-13', '2026-12-13')` tem uma linha com `1/`, uma linha com o texto da tarefa 0-0 e uma linha que começa com `Próxima:`.
-  - Nenhum texto de `ESP_PHASES` tem `R$` (fica fora do repositório público).
-- [ ] **Step 2:** Rodar `node --test tests/`. Esperado: FAIL (`ESP_PHASES is not defined`).
+  - `espCount(null).done === 0`, e `total` é igual à soma dos `k.length`.
+  - `espNext({})` devolve `{ mi: 0, i: 0 }`; com `{ '2026-12:0': 'x' }`, devolve `{ mi: 0, i: 1 }`; com tudo marcado, `null`.
+  - `espLate({}, '2027-02-10')` é igual ao número de tarefas de `2026-12` mais as de `2027-01`.
+  - `espSummaryLines({ '2026-12:0': '2026-12-08' }, '2026-12-07', '2026-12-13', '2026-12-13')` tem uma linha com `1/`, uma com o texto da tarefa e uma que começa com `Próxima:`.
+- [ ] **Step 2:** Rodar `node --test tests/`. Esperado: FAIL (`ESP_MONTHS is not defined`).
 - [ ] **Step 3: Implementar** as constantes e funções acima em `plan.js`, com o texto das tarefas tirado do spec (links: DELE `https://examenes.cervantes.es`, SIELE `https://siele.org`, Meta Blueprint `https://www.facebook.com/business/learn`, Google Skillshop `https://skillshop.withgoogle.com`, Wise `https://wise.com`).
 - [ ] **Step 4:** Rodar `node --test tests/`. Esperado: PASS.
 - [ ] **Step 5:** Commit: `Espanha: conteúdo das fases e funções puras, com testes`.
@@ -73,16 +82,18 @@
 - Create: `tools/smoke.js`
 
 **Interfaces:**
-- Consumes: Task 1 (`ESP_*`, `espKey`, `espPhaseAt`, `espDaysUntil`, `espCount`, `espNext`).
+- Consumes: Task 1 (`ESP_*`, `espKey`, `espMonthAt`, `espStageOf`, `espDaysUntil`, `espCount`, `espNext`, `espLate`).
 - Consumes da Task 3: `goalCard(g)`. Enquanto a Task 3 não existir, o cartão do dinheiro mostra o aviso.
 - Produces: `renderEspanha()` e `toggleEsp(key: string, on: boolean)` (grava `todayKey()` ou apaga a chave, chama `save()` e `renderAll()`, igual a `toggleStudy`).
 
 A aba, de cima para baixo:
-1. **Contagem:** "Faltam N dias para setembro de 2029" (ou "Chegou o mês da mudança! 🇪🇸" quando `N <= 0`). Embaixo, "Fase atual: <n>" e a porcentagem de `espCount`.
-2. **Próxima tarefa:** como `studyNextCard`, com o chip de quem faz e o botão "✔ Feito".
-3. **Dinheiro:** `goalCard(fin.trip)` quando `finStatus === 'ok' && fin.trip`. Senão, um aviso curto conforme o `finStatus` (os mesmos textos de `renderFinance`, falando da meta da Espanha).
-4. **Ponto de decisão:** antes de `check`, "Em março de 2029 vocês decidem: setembro de 2029 ou 2030", com as 4 condições do spec. Depois de `check`, "Decisão de março: se faltou algo, a nova data é setembro de 2030 (reserva: 2031)".
-5. **Fases:** um `<details>` por fase (a atual aberta), barra de progresso e tarefas com checkbox, no mesmo visual da trilha do Estudo.
+1. **Contagem:** "Faltam N dias para setembro de 2029" (ou "Chegou o mês da mudança! 🇪🇸" quando `N <= 0`). Embaixo, a etapa atual e a porcentagem de `espCount`; se `espLate > 0`, "N tarefas atrasadas".
+2. **Próxima tarefa:** como `studyNextCard`, com o chip de quem faz, o mês e o botão "✔ Feito".
+3. **Este mês:** as tarefas do mês atual, com checkbox.
+4. **Dinheiro:** `goalCard(fin.trip)` quando `finStatus === 'ok' && fin.trip`. Senão, um aviso curto conforme o `finStatus`.
+5. **Ponto de decisão:** antes de `check`, "Em março de 2029 vocês decidem: setembro de 2029 ou 2030", com as 4 condições. Entre `check` e junho, "Confirmação final em junho". Depois de `move`, nada.
+6. **Todo mês:** a lista `ESP_HABITS`.
+7. **Calendário:** um bloco por etapa; dentro, um `<details>` por mês (o mês atual aberto e destacado, os meses passados com o que ficou faltando), barra de progresso e tarefas com checkbox, no visual da trilha do Estudo.
 
 - [ ] **Step 1: Escrever `tools/smoke.js`** (CommonJS, `require('playwright')`):
   - sobe um servidor estático em Node na raiz e abre `index.html` em 390×844;
