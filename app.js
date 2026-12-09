@@ -2,12 +2,12 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.2';
+const APP_VERSION = '5.3';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -30,6 +30,7 @@ const DEFAULT_STATE = {
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
   skin: 'floresta', // tema: floresta | vinho | amanhecer | rubronegro
+  glass: false, // modo Vidro (efeito liquid glass em CSS, por cima de qualquer tema)
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -523,6 +524,7 @@ const SKINS = {
 function applySkin(skin) {
   const s = SKINS[skin] ? skin : 'floresta';
   document.documentElement.dataset.skin = s;
+  document.documentElement.toggleAttribute('data-glass', !!state.glass);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : s === 'floresta' ? '#0d0f0e' : '#4f46e5');
 }
@@ -537,6 +539,14 @@ function renderSkins() {
     } },
       el('span', { class: 'skin-dots' }, s.dots.map((c) => el('i', { style: `background:${c}` }))),
       el('b', {}, s.name), el('small', {}, s.sub)));
+  }
+  const g = $('#glass-toggle');
+  if (g) {
+    g.setAttribute('aria-pressed', String(!!state.glass));
+    g.onclick = () => {
+      state.glass = !state.glass; applySkin(state.skin); save(); renderSkins();
+      toast(state.glass ? 'Modo Vidro ligado ✓' : 'Modo Vidro desligado');
+    };
   }
 }
 

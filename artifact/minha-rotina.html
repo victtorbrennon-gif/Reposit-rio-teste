@@ -571,6 +571,136 @@ html[data-skin="floresta"] .hero { background:
 html[data-skin="floresta"] .body3d-slot { background: radial-gradient(70% 60% at 50% 40%, #173a2c 0%, #0d0f0e 75%); }
 html[data-skin="floresta"] .timer-actions .stop { color: var(--on-accent); }
 
+/* ---------- botão do Modo Vidro (em Mais › Tema) ---------- */
+.glass-toggle {
+  font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--line); border-radius: 12px;
+  width: 100%; margin-top: 8px; padding: 12px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.glass-toggle span { display: grid; gap: 4px; }
+.glass-toggle small { color: var(--muted); font-size: .75rem; }
+.glass-toggle .sw { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; background: var(--line); transition: background .2s; }
+.glass-toggle .sw::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+.glass-toggle[aria-pressed="true"] { border-color: var(--accent); }
+.glass-toggle[aria-pressed="true"] .sw { background: var(--accent); }
+.glass-toggle[aria-pressed="true"] .sw::after { transform: translateX(18px); }
+
+/* ---------- Modo Vidro (liquid glass em CSS, vale para qualquer tema) ----------
+   Vidro só aparece com cor atrás: um fundo de luzes fixo, nas cores do tema, fica por trás de tudo.
+   O desfoque de verdade (backdrop-filter) fica só no que passa por cima do conteúdo rolando
+   (abas, topo, aviso, diálogo); nos cartões basta a transparência, para não pesar no iPhone. */
+html[data-glass] {
+  --glass-fill: color-mix(in srgb, var(--card) 52%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--card) 68%, transparent);
+  --glass-edge: rgb(255 255 255 / .14);
+  --glass-shine:
+    inset 0 1px 0 rgb(255 255 255 / .22),
+    inset 0 -1px 0 rgb(255 255 255 / .06),
+    inset 0 0 0 1px rgb(255 255 255 / .04);
+  --glass-shadow: 0 10px 30px -12px rgb(0 0 0 / .55);
+  --glass-blur: blur(22px) saturate(180%);
+}
+html[data-glass] body { background: var(--bg); }
+html[data-glass] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 12% 8%, color-mix(in srgb, var(--hero-dawn) 55%, transparent) 0%, transparent 70%),
+    radial-gradient(55% 35% at 95% 45%, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 70%),
+    radial-gradient(70% 45% at 20% 95%, color-mix(in srgb, var(--hero-dawn) 45%, transparent) 0%, transparent 70%),
+    var(--bg);
+}
+
+/* superfícies: cartões, tarefas, exercícios, números */
+html[data-glass] .card,
+html[data-glass] .task,
+html[data-glass] .exc,
+html[data-glass] .stat,
+html[data-glass] .skin,
+html[data-glass] .glass-toggle {
+  background: var(--glass-fill);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shine), var(--glass-shadow);
+}
+html[data-glass] .now-card,
+html[data-glass] .banner,
+html[data-glass] .skin.on,
+html[data-glass] .glass-toggle[aria-pressed="true"],
+html[data-glass] .task.is-now { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+html[data-glass] .task.is-now { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent) inset, var(--glass-shine), var(--glass-shadow); }
+html[data-glass] .fin-sum div { background: rgb(255 255 255 / .05); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08); }
+
+/* topo: o próprio gradiente do tema, com borda de luz e reflexo no alto */
+html[data-glass] .hero { box-shadow: var(--glass-shine), 0 14px 40px -16px rgb(0 0 0 / .7); }
+html[data-glass] .hero::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / .16) 0%, rgb(255 255 255 / 0) 38%);
+}
+
+/* botões: gota de vidro na cor de destaque */
+html[data-glass] .btn,
+html[data-glass] .days button.on {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .28) 0%, rgb(255 255 255 / 0) 55%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -2px 4px rgb(0 0 0 / .12), 0 6px 16px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+html[data-glass] .btn.ghost,
+html[data-glass] .days button:not(.on) {
+  background-color: color-mix(in srgb, var(--accent-soft) 65%, transparent); background-image: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08);
+}
+html[data-glass] .days button:not(.on) { border-color: transparent; }
+html[data-glass] .btn,
+html[data-glass] .days button,
+html[data-glass] .tabs button { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+html[data-glass] .btn:active,
+html[data-glass] .days button:active,
+html[data-glass] .tabs button:active { transform: scale(.96); }
+html[data-glass] input:not([type="file"]):not([type="checkbox"]),
+html[data-glass] textarea,
+html[data-glass] select { background-color: color-mix(in srgb, var(--bg) 55%, transparent); border-color: var(--glass-edge); }
+
+/* barra de abas: pílula flutuante de vidro, a aba ativa dentro de uma lente */
+html[data-glass] body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+html[data-glass] .tabs {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 20px); max-width: 540px; padding: 5px; gap: 2px;
+  border: 1px solid var(--glass-edge); border-radius: 28px;
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shine), 0 12px 32px -8px rgb(0 0 0 / .6);
+  z-index: 20;
+}
+html[data-glass] .tabs button { padding: 7px 0 8px; border-radius: 22px; }
+html[data-glass] .tabs button.active {
+  background: rgb(255 255 255 / .12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), inset 0 0 0 1px rgb(255 255 255 / .08);
+}
+
+/* aviso e diálogo também de vidro */
+html[data-glass] .toast {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  background: var(--glass-fill-strong); color: var(--text); border: 1px solid var(--glass-edge); border-radius: 18px;
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shine), 0 10px 30px -8px rgb(0 0 0 / .6);
+}
+html[data-glass] .ask-backdrop {
+  background: rgb(0 0 0 / .3);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+
+/* Sem suporte a desfoque: o vidro fica mais opaco para o texto continuar legível. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-glass] .tabs, html[data-glass] .toast, html[data-glass] .ask { background: var(--card); }
+}
+/* Quem pediu menos transparência no aparelho recebe as superfícies sólidas do tema. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass] .card, html[data-glass] .task, html[data-glass] .exc, html[data-glass] .stat,
+  html[data-glass] .tabs, html[data-glass] .toast, html[data-glass] .ask { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -751,6 +881,10 @@ html[data-skin="floresta"] .timer-actions .stop { color: var(--on-accent); }
       <div class="card">
         <h2>🎨 Tema</h2>
         <div class="skins" id="skins"></div>
+        <button class="glass-toggle" id="glass-toggle" type="button" aria-pressed="false">
+          <span><b>✨ Modo Vidro</b><small>cartões e abas de vidro, por cima do tema escolhido</small></span>
+          <i class="sw" aria-hidden="true"></i>
+        </button>
       </div>
 
       <div class="card">
@@ -1481,12 +1615,12 @@ const BODY_MAP = {
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.2';
+const APP_VERSION = '5.3';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -1509,6 +1643,7 @@ const DEFAULT_STATE = {
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
   skin: 'floresta', // tema: floresta | vinho | amanhecer | rubronegro
+  glass: false, // modo Vidro (efeito liquid glass em CSS, por cima de qualquer tema)
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -2002,6 +2137,7 @@ const SKINS = {
 function applySkin(skin) {
   const s = SKINS[skin] ? skin : 'floresta';
   document.documentElement.dataset.skin = s;
+  document.documentElement.toggleAttribute('data-glass', !!state.glass);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : s === 'floresta' ? '#0d0f0e' : '#4f46e5');
 }
@@ -2016,6 +2152,14 @@ function renderSkins() {
     } },
       el('span', { class: 'skin-dots' }, s.dots.map((c) => el('i', { style: `background:${c}` }))),
       el('b', {}, s.name), el('small', {}, s.sub)));
+  }
+  const g = $('#glass-toggle');
+  if (g) {
+    g.setAttribute('aria-pressed', String(!!state.glass));
+    g.onclick = () => {
+      state.glass = !state.glass; applySkin(state.skin); save(); renderSkins();
+      toast(state.glass ? 'Modo Vidro ligado ✓' : 'Modo Vidro desligado');
+    };
   }
 }
 
