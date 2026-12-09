@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c8102e">
+  <title>Passaporte · Espanhol e Inglês</title>
+  <meta name="description" content="Aulas interativas de espanhol e inglês do zero à fluência: palavras, frases, diálogos para digitar, treino de revisão e músicas do YouTube que pausam esperando você escrever.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Passaporte">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-lang="es">
+  <header class="topo" id="topo" hidden>
+    <div class="topo-in">
+      <span class="marca">Passaporte</span>
+      <div class="topo-stats">
+        <span class="streak" id="streak"></span>
+        <div class="meta"><div class="meta-bar"><i id="meta-fill"></i></div><span id="meta-txt"></span></div>
+      </div>
+      <button class="chip" id="chip" type="button" aria-label="Trocar de pessoa"></button>
+    </div>
+    <nav class="abas" id="abas" aria-label="Seções">
+      <button type="button" data-aba="aulas" class="on">Aulas</button>
+      <button type="button" data-aba="treino">Treino</button>
+      <button type="button" data-aba="musica">Música</button>
+      <button type="button" data-aba="perfil">Perfil</button>
+    </nav>
+  </header>
+
+  <main id="principal">
+    <noscript><p>O Passaporte precisa de JavaScript ligado para funcionar.</p></noscript>
+  </main>
+
+  <section class="tela" id="tela" hidden aria-modal="true" role="dialog" aria-label="Aula">
+    <header class="tela-topo">
+      <button class="fechar" id="tela-fechar" type="button" aria-label="Fechar">✕</button>
+      <div class="tela-slot" id="tela-slot"></div>
+    </header>
+    <div class="tela-corpo" id="tela-corpo"></div>
+    <footer class="tela-pe" id="tela-pe">
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <button class="btn grande" id="pe-btn" type="button">Verificar</button>
+    </footer>
+  </section>
+
+  <div class="folha-fundo" id="folha" hidden>
+    <div class="folha" id="folha-in" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="curso.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

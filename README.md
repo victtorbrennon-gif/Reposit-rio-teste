@@ -36,3 +36,24 @@ Para usar no celular, publique a pasta em qualquer hospedagem estática (por exe
 node tools/gerar-calendario.js
 ```
 
+
+---
+
+# Passaporte (espanhol e inglês)
+
+App separado, na pasta `idiomas/`, com aulas interativas de espanhol e inglês para quem fala português. No GitHub Pages fica em `https://victtorbrennon-gif.github.io/Reposit-rio-teste/idiomas/` e pode ser instalado no computador (Chrome ou Edge: ícone de instalar na barra de endereço) e no celular. Os dados ficam só no aparelho; o Perfil tem backup para copiar e colar.
+
+## O que tem
+
+- **Perfis**: cada pessoa tem o seu, com idioma, meta por dia e progresso separados. Na criação o app pergunta nome, idioma, quanto já sabe, tempo por dia e por que quer aprender.
+- **Aulas**: 20 aulas prontas (A1 e A2), iguais nos dois idiomas, numa trilha de carimbos. Cada aula tem palavras novas com voz, múltipla escolha, ouvir e escolher, pares, dica de gramática, montar a frase, ditado, tradução, falar no microfone (Chrome e Edge) e, no fim, um diálogo para digitar: a pessoa escreve as palavras que faltam e, quando termina a frase, a próxima começa sozinha. Errou, o exercício volta no fim da aula.
+- **Perguntas para melhorar as aulas**: no fim de cada aula, "Como foi?" (fácil demais, na medida, difícil) e um campo livre. A resposta muda as próximas aulas (mais digitação ou mais ajuda).
+- **Treino**: 10 exercícios com o que a pessoa mais errou.
+- **Música**: cole um link do YouTube e a letra; marque uma vez quando cada frase começa; depois o vídeo toca, pausa no fim de cada frase e espera a pessoa escrever (fácil, médio ou frase inteira). As letras ficam só no aparelho de quem colou.
+- **Mandar meu progresso pro Claude** (Perfil): relatório com aulas feitas, erros mais comuns e opiniões, para colar na conversa e receber as próximas aulas (B1, B2 e C1 aparecem na trilha como "em breve").
+
+## Como mexer
+
+- Conteúdo das aulas: `idiomas/curso.js` (cada linha: `português | espanhol | inglês`; respostas alternativas separadas por `~`).
+- Ao mudar arquivos do app, aumente a versão em `idiomas/sw.js` (`passaporte-vN`) para os aparelhos pegarem a versão nova.
+- Para testar no computador: `python3 -m http.server 8000` na raiz e abra `http://localhost:8000/idiomas/`.
