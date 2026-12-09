@@ -41,7 +41,7 @@ node tools/gerar-calendario.js
 
 # Passaporte (espanhol e inglês)
 
-App separado, na pasta `idiomas/`, com aulas interativas de espanhol e inglês para quem fala português. No GitHub Pages fica em `https://victtorbrennon-gif.github.io/Reposit-rio-teste/idiomas/` e pode ser instalado no computador (Chrome ou Edge: ícone de instalar na barra de endereço) e no celular. Os dados ficam só no aparelho; o Perfil tem backup para copiar e colar.
+App separado, na pasta `idiomas/`, com aulas interativas de espanhol da Espanha (vocabulário, "vosotros", euros, voz es-ES) e inglês para quem fala português. O espanhol vem primeiro. No GitHub Pages fica em `https://victtorbrennon-gif.github.io/Reposit-rio-teste/idiomas/` e pode ser instalado no computador (Chrome ou Edge: ícone de instalar na barra de endereço) e no celular. Os dados ficam só no aparelho; o Perfil tem backup para copiar e colar.
 
 ## O que tem
 

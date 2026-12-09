@@ -1,5 +1,5 @@
 // Conteúdo do curso "Passaporte".
-// Cada linha de palavras e frases tem 3 colunas separadas por " | ": português | espanhol | inglês.
+// Cada linha de palavras e frases tem 3 colunas separadas por " | ": português | espanhol (da Espanha) | inglês.
 // Diálogos: "Quem fala: português | espanhol | inglês".
 // Respostas alternativas aceitas ficam separadas por "~" (a primeira é a que aparece e é falada).
 // Contrações do inglês (I'm, don't...) já são aceitas nas duas formas, não precisa listar.
@@ -40,7 +40,7 @@ const NIVEIS = [
         De nada. | De nada. | You're welcome.
         Até amanhã! | ¡Hasta mañana! | See you tomorrow!
       `, {
-        es: 'Em espanhol, perguntas e exclamações abrem com o sinal de cabeça para baixo: ¿...? e ¡...!. No app você não precisa digitar esses sinais nem os acentos.',
+        es: 'Em espanhol, perguntas e exclamações abrem com o sinal de cabeça para baixo: ¿...? e ¡...!. No app você não precisa digitar esses sinais nem os acentos. Na Espanha, entre amigos, se cumprimenta com dois beijos (dos besos).',
         en: 'Em inglês, "How are you?" é mais um cumprimento do que uma pergunta de verdade. A resposta comum é curta: "Fine, thanks! And you?"',
       }, `
         Ana: Oi! Bom dia! | ¡Hola! ¡Buenos días! | Hi! Good morning!
@@ -59,16 +59,16 @@ const NIVEIS = [
         ela | ella | she
         brasileiro | brasileño | Brazilian
         prazer | mucho gusto | nice to meet you
-        marido | esposo | husband
+        marido | marido~esposo | husband
       `, `
         Meu nome é Ana. | Me llamo Ana.~Mi nombre es Ana. | My name is Ana.
         Como você se chama? | ¿Cómo te llamas? | What's your name?
         Eu sou do Brasil. | Soy de Brasil.~Yo soy de Brasil. | I'm from Brazil.
         De onde você é? | ¿De dónde eres? | Where are you from?
         Eu moro em São Paulo. | Vivo en São Paulo.~Yo vivo en São Paulo. | I live in São Paulo.
-        Esta é a minha esposa. | Ella es mi esposa.~Esta es mi esposa. | This is my wife.
+        Esta é a minha esposa. | Esta es mi mujer.~Esta es mi esposa.~Ella es mi mujer.~Ella es mi esposa. | This is my wife.
       `, {
-        es: 'Em espanhol o "eu" (yo) quase sempre some: "Soy de Brasil" já quer dizer "Eu sou do Brasil". A forma do verbo mostra quem é.',
+        es: 'Em espanhol o "eu" (yo) quase sempre some: "Soy de Brasil" já quer dizer "Eu sou do Brasil". A forma do verbo mostra quem é. Na Espanha, para a esposa se diz muito "mi mujer", e para o marido, "mi marido".',
         en: 'Em inglês o sujeito nunca some: diga sempre "I am from Brazil", nunca só "am from Brazil". E o "I" (eu) é sempre maiúsculo.',
       }, `
         Ana: Olá! Como você se chama? | ¡Hola! ¿Cómo te llamas? | Hello! What's your name?
@@ -96,7 +96,7 @@ const NIVEIS = [
         Qual é o seu telefone? | ¿Cuál es tu teléfono? | What's your phone number?
         Meu número é nove, oito, sete. | Mi número es nueve, ocho, siete. | My number is nine, eight, seven.
         Quanto custa? | ¿Cuánto cuesta? | How much is it?
-        Custa dez reais. | Cuesta diez reales. | It costs ten reais.
+        Custa dez euros. | Cuesta diez euros. | It costs ten euros.
       `, {
         es: 'Idade em espanhol usa "tener", igual ao português: "Tengo treinta años". Atenção à escrita: siete e nueve têm "ie" e "ue".',
         en: 'Idade em inglês usa "to be", não "to have": "I am thirty" (literalmente, eu SOU trinta). Nunca diga "I have thirty years".',
@@ -117,7 +117,7 @@ const NIVEIS = [
         irmão | hermano | brother
         irmã | hermana | sister
         família | familia | family
-        esposa | esposa | wife
+        esposa | mujer~esposa | wife
       `, `
         Eu tenho dois irmãos. | Tengo dos hermanos. | I have two brothers.
         Você tem filhos? | ¿Tienes hijos? | Do you have children?~Do you have kids?
@@ -147,18 +147,18 @@ const NIVEIS = [
         a conta | la cuenta | the check~the bill
       `, `
         Uma mesa para dois, por favor. | Una mesa para dos, por favor. | A table for two, please.
-        Eu gostaria de um café, por favor. | Me gustaría un café, por favor. | I would like a coffee, please.
+        Eu gostaria de um café, por favor. | Me gustaría un café, por favor.~¿Me pone un café, por favor? | I would like a coffee, please.
         O que você recomenda? | ¿Qué me recomienda? | What do you recommend?
         Sem gelo, por favor. | Sin hielo, por favor. | No ice, please.
         A conta, por favor. | La cuenta, por favor. | The check, please.~The bill, please.
         Estava delicioso! | ¡Estaba delicioso! | It was delicious!
       `, {
-        es: 'Com garçom, use a forma educada (usted): "¿Qué me recomienda?". E "Me gustaría" é o jeito gentil de pedir.',
+        es: 'Na Espanha o garçom (el camarero) costuma tratar o casal por "vosotros": "¿Qué vais a tomar?". Para pedir, além de "Me gustaría", se usa muito "¿Me pone un café?". E chope é "una caña".',
         en: '"I would like" (ou "I\'d like") é o jeito educado de pedir. "I want" soa direto demais com garçom.',
       }, `
         Garçom: Boa noite! Mesa para quantos? | ¡Buenas noches! ¿Mesa para cuántos? | Good evening! Table for how many?
         Léo: Para dois, por favor. | Para dos, por favor. | For two, please.
-        Garçom: O que vão beber? | ¿Qué van a tomar? | What would you like to drink?
+        Garçom: O que vão beber? | ¿Qué vais a tomar? | What would you like to drink?
         Léo: Uma água sem gelo e uma cerveja. | Un agua sin hielo y una cerveza. | A water with no ice and a beer.
         Garçom: E para comer? | ¿Y para comer? | And to eat?
         Léo: Frango com arroz, por favor. | Pollo con arroz, por favor. | Chicken with rice, please.
@@ -230,12 +230,12 @@ const NIVEIS = [
       `, `
         Eu acordo às seis. | Me despierto a las seis. | I wake up at six.
         Eu trabalho muito. | Trabajo mucho. | I work a lot.
-        Nós jantamos às oito. | Cenamos a las ocho. | We have dinner at eight.
+        Nós jantamos às nove. | Cenamos a las nueve. | We have dinner at nine.
         Nós estudamos juntos à noite. | Estudiamos juntos por la noche. | We study together at night.
         Eu sempre tomo café de manhã. | Siempre tomo café por la mañana. | I always drink coffee in the morning.
         Ele cozinha muito bem. | Él cocina muy bien. | He cooks very well.
       `, {
-        es: 'Os verbos em espanhol mudam com a pessoa, como no português: yo trabajo, tú trabajas, él trabaja, nosotros trabajamos.',
+        es: 'Os verbos mudam com a pessoa, como no português: yo trabajo, tú trabajas, él trabaja, nosotros trabajamos. Na Espanha existe mais um: vosotros trabajáis (vocês, entre amigos). E lá se janta tarde, às nove ou dez da noite.',
         en: 'No presente em inglês, só he, she e it ganham -s: I work, you work, he works. Bem mais simples que o português!',
       }, `
         Ana: A que horas você acorda? | ¿A qué hora te despiertas? | What time do you wake up?
@@ -256,7 +256,7 @@ const NIVEIS = [
         quanto | cuánto | how much
         qual | cuál | which
       `, `
-        Onde fica o banheiro? | ¿Dónde está el baño? | Where is the bathroom?
+        Onde fica o banheiro? | ¿Dónde está el baño?~¿Dónde están los servicios? | Where is the bathroom?
         Quando você chega? | ¿Cuándo llegas? | When do you arrive?
         Quem é ele? | ¿Quién es él? | Who is he?
         O que é isso? | ¿Qué es esto? | What is this?
@@ -269,7 +269,7 @@ const NIVEIS = [
         Ana: Com licença, onde fica o banheiro? | Disculpe, ¿dónde está el baño? | Excuse me, where is the bathroom?
         Moço: Ali, à direita. | Allí, a la derecha. | Over there, on the right.
         Ana: Obrigada. E quanto custa este café? | Gracias. ¿Y cuánto cuesta este café? | Thanks. And how much is this coffee?
-        Moço: Cinco dólares. | Cinco dólares. | Five dollars.
+        Moço: Cinco euros. | Cinco euros. | Five euros.
         Ana: Perfeito, obrigada! | ¡Perfecto, gracias! | Perfect, thank you!
       `),
 
@@ -281,7 +281,7 @@ const NIVEIS = [
         quarto | habitación | room
         chave | llave | key
         reserva | reserva | reservation
-        passagem | boleto | ticket
+        passagem | billete | ticket
       `, `
         Aqui está o meu passaporte. | Aquí está mi pasaporte. | Here is my passport.
         Eu tenho uma reserva. | Tengo una reserva. | I have a reservation.
@@ -290,7 +290,7 @@ const NIVEIS = [
         Onde é o portão sete? | ¿Dónde está la puerta siete? | Where is gate seven?
         O meu voo está atrasado. | Mi vuelo está retrasado. | My flight is delayed.
       `, {
-        es: 'No hotel, quarto é "habitación". "Cuarto" também existe, mas na recepção o normal é "habitación".',
+        es: 'No hotel, quarto é "habitación". E a passagem de avião ou de trem, na Espanha, é "billete".',
         en: 'Na imigração, respostas curtas funcionam: "For a week", "On vacation" (de férias). Não precisa de frase longa.',
       }, `
         Recepção: Boa tarde! Posso ajudar? | ¡Buenas tardes! ¿En qué le puedo ayudar? | Good afternoon! How can I help you?
@@ -322,7 +322,7 @@ const NIVEIS = [
         en: '"Can I...?" serve para pedir quase tudo: Can I pay by card? Can I try it on? (posso experimentar?)',
       }, `
         Ana: Oi! Quanto custam estes sapatos? | ¡Hola! ¿Cuánto cuestan estos zapatos? | Hi! How much are these shoes?
-        Vendedor: Cinquenta dólares. | Cincuenta dólares. | Fifty dollars.
+        Vendedor: Cinquenta euros. | Cincuenta euros. | Fifty euros.
         Ana: É um pouco caro. Tem algo mais barato? | Es un poco caro. ¿Tiene algo más barato? | That's a bit expensive. Do you have anything cheaper?
         Vendedor: Estes custam trinta. | Estos cuestan treinta. | These are thirty.
         Ana: Perfeito, vou levar. Posso pagar com cartão? | Perfecto, me los llevo. ¿Puedo pagar con tarjeta? | Perfect, I'll take them. Can I pay by card?
@@ -333,7 +333,7 @@ const NIVEIS = [
         rua | calle | street
         esquerda | izquierda | left
         direita | derecha | right
-        reto | derecho | straight
+        reto | recto | straight
         perto | cerca | near~close
         longe | lejos | far
         banco | banco | bank
@@ -342,17 +342,17 @@ const NIVEIS = [
         Onde fica a farmácia? | ¿Dónde está la farmacia? | Where is the pharmacy?
         Fica perto daqui? | ¿Está cerca de aquí? | Is it near here?~Is it close to here?
         Vire à esquerda. | Gire a la izquierda. | Turn left.
-        Siga reto. | Siga derecho. | Go straight ahead.~Go straight.
+        Siga reto. | Siga todo recto. | Go straight ahead.~Go straight.
         É a segunda rua à direita. | Es la segunda calle a la derecha. | It's the second street on the right.
         Estou perdido. | Estoy perdido. | I'm lost.
       `, {
-        es: 'Cuidado com os falsos amigos: "derecha" é direita, mas "derecho" é reto (siga em frente). E "cerca" quer dizer perto!',
+        es: 'Na Espanha, seguir em frente é "todo recto". Não confunda com "derecha", que é direita. E "cerca" quer dizer perto!',
         en: 'Para direções, use "turn": turn left, turn right. "Go straight" é seguir em frente.',
       }, `
         Ana: Com licença, estou perdida. | Disculpe, estoy perdida. | Excuse me, I'm lost.
         Moço: Para onde você vai? | ¿Adónde va? | Where are you going?
         Ana: Para o banco. É longe? | Al banco. ¿Está lejos? | To the bank. Is it far?
-        Moço: Não, é perto. Siga reto e vire à direita. | No, está cerca. Siga derecho y gire a la derecha. | No, it's near. Go straight and turn right.
+        Moço: Não, é perto. Siga reto e vire à direita. | No, está cerca. Siga todo recto y gire a la derecha. | No, it's near. Go straight and turn right.
         Ana: Muito obrigada! | ¡Muchas gracias! | Thank you so much!
       `),
     ],
@@ -376,14 +376,14 @@ const NIVEIS = [
         Eu comprei um presente para ela. | Compré un regalo para ella. | I bought a gift for her.
         Nós viajamos no ano passado. | Viajamos el año pasado. | We traveled last year.
         Eu não dormi bem. | No dormí bien. | I didn't sleep well.
-        Você viu o filme? | ¿Viste la película? | Did you see the movie?
+        Você viu o filme? | ¿Has visto la película?~¿Viste la película? | Did you see the movie?
       `, {
-        es: 'O passado em espanhol parece muito com o português: hablé (falei), comí (comi), viví (vivi). Atenção ao acento: "hablo" é eu falo, "habló" é ele falou.',
+        es: 'O passado parece muito com o português: ayer hablé, ayer comí. Mas na Espanha, para coisas de hoje ou bem recentes, se usa "he" + particípio: "Hoy he comido paella", "¿Has visto la película?". Atenção ao acento: "hablo" é eu falo, "habló" é ele falou.',
         en: 'Passado em inglês: muitos verbos só ganham -ed (worked, traveled). Os irregulares são decorados: go → went, see → saw, eat → ate. Perguntas e negativas usam "did": Did you see? I didn\'t see.',
       }, `
         Ana: O que você fez no fim de semana? | ¿Qué hiciste el fin de semana? | What did you do on the weekend?
-        Léo: Fui à praia com a minha esposa. | Fui a la playa con mi esposa. | I went to the beach with my wife.
-        Ana: Que legal! Vocês comeram peixe? | ¡Qué bien! ¿Comieron pescado? | Cool! Did you eat fish?
+        Léo: Fui à praia com a minha esposa. | Fui a la playa con mi mujer. | I went to the beach with my wife.
+        Ana: Que legal! Vocês comeram peixe? | ¡Qué bien! ¿Comisteis pescado? | Cool! Did you eat fish?
         Léo: Sim, comemos muito! | ¡Sí, comimos mucho! | Yes, we ate a lot!
         Ana: Eu fiquei em casa e dormi. | Yo me quedé en casa y dormí. | I stayed home and slept.
       `),
@@ -398,22 +398,22 @@ const NIVEIS = [
         logo | pronto | soon
         avião | avión | plane
       `, `
-        Vou viajar nas férias. | Voy a viajar en las vacaciones. | I'm going to travel on vacation.
+        Vou viajar nas férias. | Voy a viajar en vacaciones. | I'm going to travel on vacation.
         O que você vai fazer amanhã? | ¿Qué vas a hacer mañana? | What are you going to do tomorrow?
         Nós vamos visitar a minha mãe. | Vamos a visitar a mi madre. | We're going to visit my mother.
         Ano que vem vamos viajar juntos. | El próximo año vamos a viajar juntos. | Next year we're going to travel together.
         Vai chover amanhã. | Va a llover mañana. | It's going to rain tomorrow.
         Até logo! | ¡Hasta pronto! | See you soon!
       `, {
-        es: 'O futuro mais usado é igual ao português, com um "a" no meio: ir + a + verbo. "Voy a viajar" = vou viajar.',
+        es: 'O futuro mais usado é igual ao português, com um "a" no meio: ir + a + verbo. "Voy a viajar" = vou viajar. E para "vocês", na Espanha: "¿Qué vais a hacer?".',
         en: 'Para planos, use "going to": I\'m going to travel. Para decisões na hora, use "will": I\'ll call you (eu te ligo).',
       }, `
-        Ana: O que vocês vão fazer nas férias? | ¿Qué van a hacer en las vacaciones? | What are you going to do on vacation?
+        Ana: O que vocês vão fazer nas férias? | ¿Qué vais a hacer en vacaciones? | What are you going to do on vacation?
         Léo: Vamos viajar para a praia. | Vamos a viajar a la playa. | We're going to travel to the beach.
-        Ana: Que ótimo! Quando? | ¡Qué bueno! ¿Cuándo? | That's great! When?
+        Ana: Que ótimo! Quando? | ¡Qué bien! ¿Cuándo? | That's great! When?
         Léo: No próximo mês. | El próximo mes. | Next month.
-        Ana: Vão de carro ou de avião? | ¿Van en carro o en avión? | Are you going by car or by plane?
-        Léo: De avião. Vou comprar as passagens hoje. | En avión. Voy a comprar los boletos hoy. | By plane. I'm going to buy the tickets today.
+        Ana: Vão de carro ou de avião? | ¿Vais en coche o en avión? | Are you going by car or by plane?
+        Léo: De avião. Vou comprar as passagens hoje. | En avión. Voy a comprar los billetes hoy. | By plane. I'm going to buy the tickets today.
       `),
 
       L('a2-03', 'No médico', 'Saúde', `
@@ -512,14 +512,14 @@ const NIVEIS = [
         Minha casa tem dois quartos. | Mi casa tiene dos dormitorios. | My house has two bedrooms.
         A cozinha é pequena. | La cocina es pequeña. | The kitchen is small.
         Pode fechar a janela? | ¿Puedes cerrar la ventana? | Can you close the window?
-        O controle está na mesa. | El control está en la mesa. | The remote is on the table.
-        Eu moro num apartamento. | Vivo en un apartamento. | I live in an apartment.
+        O controle está na mesa. | El mando está en la mesa. | The remote is on the table.
+        Eu moro num apartamento. | Vivo en un piso.~Vivo en un apartamento. | I live in an apartment.
         Bem-vindos à nossa casa! | ¡Bienvenidos a nuestra casa! | Welcome to our home!
       `, {
-        es: '"Cocina" é a cozinha e também o verbo: "él cocina" = ele cozinha. E "sala" é igual ao português.',
+        es: 'Na Espanha, apartamento é "piso" e o controle remoto é "el mando". "Cocina" é a cozinha e também o verbo: "él cocina" = ele cozinha.',
         en: 'Preposições de lugar: "in" (dentro: in the kitchen), "on" (em cima: on the table), "at" (num ponto: at home).',
       }, `
-        Ana: Bem-vindos! Entrem, por favor. | ¡Bienvenidos! Pasen, por favor. | Welcome! Come in, please.
+        Ana: Bem-vindos! Entrem, por favor. | ¡Bienvenidos! Pasad, por favor. | Welcome! Come in, please.
         Léo: Que casa bonita! | ¡Qué casa tan bonita! | What a beautiful house!
         Ana: Obrigada! Aqui é a sala e ali é a cozinha. | ¡Gracias! Aquí está la sala y allí la cocina. | Thanks! This is the living room and that's the kitchen.
         Léo: Onde fica o banheiro? | ¿Dónde está el baño? | Where is the bathroom?
@@ -556,7 +556,7 @@ const NIVEIS = [
       L('a2-08', 'Alô?', 'Ao telefone', `
         ligar | llamar | call
         mensagem | mensaje | message
-        celular | celular | cell phone~phone
+        celular | móvil | cell phone~phone
         repetir | repetir | repeat
         devagar | despacio | slowly
         entender | entender | understand
@@ -570,15 +570,15 @@ const NIVEIS = [
         Te ligo mais tarde. | Te llamo más tarde. | I'll call you later.
         Um momento, por favor. | Un momento, por favor. | One moment, please.
       `, {
-        es: 'Ao atender o telefone se diz "¿Aló?" na maior parte da América Latina, "¿Bueno?" no México e "¿Diga?" na Espanha.',
+        es: 'Na Espanha se atende o telefone com "¿Diga?" ou "¿Sí?". E o celular lá se chama "móvil".',
         en: 'As duas frases mais úteis para quem está aprendendo: "Can you repeat that?" e "Can you speak more slowly?". Use sem vergonha!',
       }, `
-        Ana: Alô? Quem fala? | ¿Aló? ¿Quién habla? | Hello? Who is this?
+        Ana: Alô? Quem fala? | ¿Diga? ¿Quién es? | Hello? Who is this?
         Bia: Oi, é a Bia. O Carlos está? | Hola, soy Bia. ¿Está Carlos? | Hi, it's Bia. Is Carlos there?
         Ana: Um momento, por favor. Ele não está. | Un momento, por favor. No está. | One moment, please. He's not here.
         Bia: Posso deixar uma mensagem? | ¿Puedo dejar un mensaje? | Can I leave a message?
         Ana: Claro. Pode falar mais devagar? | Claro. ¿Puede hablar más despacio? | Sure. Can you speak more slowly?
-        Bia: Diga que eu ligo amanhã. | Dígale que lo llamo mañana. | Tell him I'll call tomorrow.
+        Bia: Diga que eu ligo amanhã. | Dígale que le llamo mañana.~Dígale que lo llamo mañana. | Tell him I'll call tomorrow.
       `),
     ],
   },

@@ -1,6 +1,6 @@
 // Guarda os arquivos do Passaporte para funcionar sem internet.
 // Ao mudar qualquer arquivo do app, aumente a versão abaixo.
-const CACHE = 'passaporte-v1';
+const CACHE = 'passaporte-v2';
 const FILES = ['./', 'index.html', 'style.css', 'curso.js', 'app.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

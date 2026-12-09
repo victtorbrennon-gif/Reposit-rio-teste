@@ -4,7 +4,7 @@
 {
   const KEY = 'passaporte-v1';
   const LANG = {
-    es: { nome: 'Espanhol', curto: 'ES', vozes: ['es-mx', 'es-us', 'es-419', 'es-es', 'es'], rec: 'es-MX' },
+    es: { nome: 'Espanhol', curto: 'ES', vozes: ['es-es', 'es'], rec: 'es-ES' }, // espanhol da Espanha
     en: { nome: 'Inglês', curto: 'EN', vozes: ['en-us', 'en-gb', 'en'], rec: 'en-US' },
   };
   const COL = { es: 1, en: 2 }; // coluna do idioma em palavras/frases (0 = português)
@@ -772,7 +772,7 @@
           <label class="campo"><span>Como você se chama?</span><input name="nome" required maxlength="20" autocomplete="given-name" placeholder="Seu nome"></label>
           <fieldset class="campo"><legend>Qual idioma você vai estudar?</legend>
             <div class="cartoes-op">
-              <label class="op-lang es"><input type="radio" name="idioma" value="es" checked><span><b>Espanhol</b><small>¡Hola! ¿Qué tal?</small></span></label>
+              <label class="op-lang es"><input type="radio" name="idioma" value="es" checked><span><b>Espanhol</b><small>da Espanha · ¡Hola! ¿Qué tal?</small></span></label>
               <label class="op-lang en"><input type="radio" name="idioma" value="en"><span><b>Inglês</b><small>Hi! How are you?</small></span></label>
             </div></fieldset>
           <fieldset class="campo"><legend>Quanto você já sabe?</legend>
@@ -1156,7 +1156,7 @@
     const mus = S.musicas.filter((m) => m.idioma === lang);
     return [
       `PASSAPORTE · relatório de ${p.nome}`,
-      `Idioma: ${LANG[lang].nome} · começou em ${dataBR(p.criado)} · nível inicial: ${INICIOS[p.inicio] || p.inicio}`,
+      `Idioma: ${LANG[lang].nome}${lang === 'es' ? ' (da Espanha)' : ''} · começou em ${dataBR(p.criado)} · nível inicial: ${INICIOS[p.inicio] || p.inicio}`,
       `Por que está aprendendo: ${p.motivo || '(não respondeu)'}`,
       `Meta: ${p.meta} XP por dia · sequência: ${sequencia(p)} dias · XP total: ${p.xp || 0}`,
       `Dias estudados nos últimos 14: ${Array.from({ length: 14 }, (_, k) => { const d = new Date(); d.setDate(d.getDate() - k); return (p.dias || {})[dataStr(d)] > 0 ? 1 : 0; }).reduce((a, b) => a + b, 0)}`,
@@ -1209,7 +1209,7 @@
           <fieldset class="campo"><legend>Voz do app</legend><div class="seg">
             <label><input type="radio" name="vel" value="0.8" ${p.vel < 1 ? 'checked' : ''}><span>Mais devagar</span></label>
             <label><input type="radio" name="vel" value="1" ${!(p.vel < 1) ? 'checked' : ''}><span>Normal</span></label></div>
-            ${temSintese && !temVoz(p.idioma) ? `<small class="aviso-voz">Este aparelho não tem voz em ${esc(LANG[p.idioma].nome.toLowerCase())} instalada, então os exercícios de ouvir ficam de fora. No Windows: Configurações › Hora e idioma › Fala › Adicionar vozes.</small>` : ''}</fieldset>
+            ${temSintese && !temVoz(p.idioma) ? `<small class="aviso-voz">Este aparelho não tem voz em ${esc(LANG[p.idioma].nome.toLowerCase())} instalada, então os exercícios de ouvir ficam de fora. No Windows: Configurações › Hora e idioma › Fala › Adicionar vozes › ${p.idioma === 'es' ? 'Español (España)' : 'English (United States)'}.</small>` : ''}</fieldset>
           <label class="check"><input type="checkbox" name="fala" ${p.fala !== false ? 'checked' : ''}><span>Exercícios de falar no microfone ${Rec ? '' : '<small class="muted">(este navegador não reconhece fala; funciona no Chrome e no Edge)</small>'}</span></label>
         </form></section>
       <section class="cartao"><p class="rotulo">Instalar o app</p>${instal}</section>
