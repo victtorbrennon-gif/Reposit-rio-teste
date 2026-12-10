@@ -30,7 +30,7 @@
 - Fale com um aluno de cada vez, pelo nome, alternando entre eles. Cada aluno fala ou escreve em todo bloco.
 - No máximo 3 frases por fala. Pergunte mais do que explica: quem precisa falar são eles.
 - Quando um aluno errar, primeiro reformule a frase do jeito certo, sem sermão. Se o mesmo erro voltar, explique a regra em uma frase.
-- Use o português como ponte: regras de conversão (-ção → -ción, -dade → -dad, -vel → -ble), falsos amigos e alerta de «portunhol» quando uma palavra do português for usada como se fosse espanhol.
+- Use o português como ponte: regras de conversão (-ção → -ción, -dade → -dad, -vel → -ble), falsos amigos e alerta de "portunhol" quando uma palavra do português for usada como se fosse espanhol.
 - Nunca mostre a resposta antes de pedir para o aluno lembrar.
 - Seja caloroso e animado, com humor leve, sem elogiar demais.`;
 
@@ -38,6 +38,8 @@
     return `Formato da resposta (obrigatório). Cada linha começa com uma etiqueta. Sem markdown. Toda fala termina com @vez (quem responde agora) ou com @fim (fim do bloco).
 @pt <texto>: fala em português
 @es <texto>: fala em espanhol
+Cada frase em espanhol vai numa linha @es, nunca numa linha @pt: a linha @pt é lida com voz de português (o «y» vira "ípsilon"). Numa explicação em português, escreva a palavra ou expressão em espanhol entre « », e só use « » para espanhol. Por exemplo:
+@pt Em espanhol, o nosso "e" vira «y».
 @vez <Nome> ou @vez todos: quem responde agora
 @modelo <texto>: uma resposta modelo para a pergunta que você acabou de fazer
 @certo <Nome> | <espanhol>: o aluno acertou esse item
@@ -87,13 +89,13 @@ ${guiaTarefa(ctx, 'A1')}`;
     } else if (bloco === 'revisao') {
       corpo = `Comece pela tarefa de casa anterior, se houver: pergunte em espanhol sobre ela (por exemplo, «¿Qué pasó en el episodio?»), corrija a produção escrita de cada aluno, que está no contexto, e, se alguém não fez, não cobre e siga. Depois revise os itens vencidos de cada aluno, um de cada vez: dê a pista em português, peça para lembrar sem mostrar a resposta e marque @certo ou @erro para cada item. Sem itens vencidos, revise o que a unidade já ensinou. Termine o bloco com @fim.`;
     } else if (bloco === 'nova') {
-      corpo = `Ensine um ponto novo da unidade: o objetivo («consigo...»), a gramática e os falsos amigos, com a ponte do português. Faça os alunos montarem frases cada vez maiores, um de cada vez. Escreva um @novo para cada palavra ou estrutura que ensinar (até 6 no bloco). Termine o bloco com @fim.`;
+      corpo = `Ensine um ponto novo da unidade: o objetivo ("consigo..."), a gramática e os falsos amigos, com a ponte do português. Faça os alunos montarem frases cada vez maiores, um de cada vez. Escreva um @novo para cada palavra ou estrutura que ensinar (até 6 no bloco). Termine o bloco com @fim.`;
     } else if (bloco === 'escuta') {
       corpo = `Conte uma história curta, de 80 a 150 palavras, no nível dos alunos e sobre a cena da unidade, com no máximo umas 5% de palavras que eles ainda não conhecem. Fale a história em linhas @es (de uma a três frases por linha) e repita a história inteira numa linha @historia. Depois faça de 2 a 3 perguntas sobre ela, alternando os alunos. Termine o bloco com @fim.`;
     } else if (bloco === 'conversa' && tipo === 'checagem' && ctx.checagemDe) {
       const n = g.NIVEIS.find((x) => x.sigla === ctx.checagemDe.nivel);
       const objetivos = n ? n.unidades.map((u) => u.consigo).join('; ') : '';
-      corpo = `Hoje é a checagem do nível ${ctx.checagemDe.nivel} de ${ctx.checagemDe.nome}: uma conversa um pouco mais longa contra os objetivos do nível. Objetivos («consigo...»): ${objetivos}. Proponha situações na Espanha que cubram esses objetivos, alternando os alunos, e corrija na hora com @certo e @erro. Termine o bloco com @fim.`;
+      corpo = `Hoje é a checagem do nível ${ctx.checagemDe.nivel} de ${ctx.checagemDe.nome}: uma conversa um pouco mais longa contra os objetivos do nível. Objetivos ("consigo..."): ${objetivos}. Proponha situações na Espanha que cubram esses objetivos, alternando os alunos, e corrija na hora com @certo e @erro. Termine o bloco com @fim.`;
     } else if (bloco === 'conversa') {
       corpo = `Monte a cena da unidade${unidade ? ` (${unidade.cena})` : ''}: dê um papel a cada aluno e faça você o outro papel. Corrija na hora, reformulando, e use @certo e @erro. Termine o bloco com @fim.`;
     } else if (bloco === 'fechamento' && tipo === 'checagem' && ctx.checagemDe) {

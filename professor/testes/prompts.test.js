@@ -32,3 +32,9 @@ test('mensagens', () => {
   assert.strictEqual(Pr.BLOCOS.normal.reduce((s, b) => s + b[1], 0), 20);
   assert.deepStrictEqual([Pr.tierDe('diagnostico'), Pr.tierDe('normal')], ['complex', 'default']);
 });
+test('espanhol nunca numa linha @pt; « » só para espanhol', () => {
+  const t = Pr.instrucoes(base);
+  assert.ok(t.includes('Cada frase em espanhol vai numa linha @es, nunca numa linha @pt'));
+  assert.ok(t.includes('@pt Em espanhol, o nosso "e" vira «y».'));
+  for (const s of ['«portunhol»', '«consigo']) assert.ok(!t.includes(s), s);
+});

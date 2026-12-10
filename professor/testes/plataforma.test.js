@@ -24,3 +24,11 @@ test('falar manda linhas com idioma, voz e ritmo', async () => {
   await p.falar([{ idioma: 'es', texto: 'Hola.' }, { idioma: 'pt-BR', texto: 'Oi.' }], { voz: 'airy', velocidade: 0.9, navegador: false });
   assert.deepStrictEqual(ditas[0], [{ text: 'Hola.', language: 'es', voice: 'airy', rate: 0.9 }, { text: 'Oi.', language: 'pt-BR', voice: 'airy', rate: 0.9 }]);
 });
+test('espanhol entre «» numa fala em português é lido em espanhol', async () => {
+  const ditas = []; const tts = { speak: async (l) => { ditas.push(l); }, add: async (l) => { ditas.push(l); }, stop() {}, onState() {} };
+  const p = await Pl.criarPlataforma({ use: async (n) => (n === 'tts' ? tts : null) });
+  await p.adicionarFala({ idioma: 'pt-BR', texto: 'Em espanhol, o nosso "e" vira «y»: «Brennon y Rarissa».' }, { voz: 'airy', velocidade: 1 });
+  assert.deepStrictEqual(ditas[0].map((l) => [l.language, l.text]), [['pt-BR', 'Em espanhol, o nosso "e" vira'], ['es', 'y'], ['es', 'Brennon y Rarissa']]);
+  await p.falar([{ idioma: 'es', texto: '«Me llamo Ana», dice ella.' }], {});
+  assert.deepStrictEqual(ditas[1].map((l) => [l.language, l.text]), [['es', '«Me llamo Ana», dice ella.']]);
+});

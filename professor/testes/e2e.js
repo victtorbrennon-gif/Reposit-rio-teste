@@ -188,6 +188,11 @@ const esperarServidor = () => new Promise((resolve, reject) => {
     await page.click('#ir-ajustes');
     await tela('ajustes');
     const preenchido = (await page.inputValue('#nome1')) === 'Victor' && (await page.inputValue('#nome2')) === 'Márcia';
+    const nFalas = await page.evaluate(() => window.__falas.length);
+    await page.click('#testar-voz');
+    await page.waitForFunction((n) => window.__falas.length >= n + 2, nFalas, { timeout: 5000 }).catch(() => {});
+    const teste = await page.evaluate((n) => window.__falas.slice(n).map((f) => f.language), nFalas);
+    ok(teste.includes('pt-BR') && teste.includes('es'), '16a. "Testar voz" toca a voz do português e a do espanhol', JSON.stringify(teste));
     await page.selectOption('#velocidade', '1.2');
     await page.click('#salvar');
     await tela('inicio');

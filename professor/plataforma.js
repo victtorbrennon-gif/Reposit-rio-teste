@@ -31,6 +31,22 @@
     return partes;
   }
 
+  // Numa fala em português, o que está entre « » é espanhol e é lido com a voz em espanhol (o texto na tela não muda).
+  function trechos(fala) {
+    if (!fala || fala.idioma === 'es') return fala ? [fala] : [];
+    const out = [];
+    const empurrar = (texto, idioma) => { const t = texto.trim(); if (/[\p{L}\p{N}]/u.test(t)) out.push({ idioma, texto: t }); };
+    let resto = String(fala.texto || '');
+    let m;
+    while ((m = resto.match(/«([^«»]+)»/))) {
+      empurrar(resto.slice(0, m.index).replace(/[\s:;,—–-]+$/, ''), fala.idioma);
+      empurrar(m[1], 'es');
+      resto = resto.slice(m.index + m[0].length);
+    }
+    empurrar(resto, fala.idioma);
+    return out;
+  }
+
   const comPrazo = (p, ms) => new Promise((resolve) => {
     const t = setTimeout(() => resolve(null), ms);
     Promise.resolve(p).then((v) => { clearTimeout(t); resolve(v || null); }, () => { clearTimeout(t); resolve(null); });
@@ -58,7 +74,7 @@
     const ritmo = (v) => Math.min(1.5, Math.max(0.7, Number(v) || 1));
 
     function linhas(falas, { voz, velocidade } = {}) {
-      return falas.flatMap((f) => dividirFala(f.texto).map((text) => {
+      return falas.flatMap(trechos).flatMap((f) => dividirFala(f.texto).map((text) => {
         const l = { text, language: f.idioma === 'es' ? 'es' : 'pt-BR' };
         if (voz) l.voice = voz;
         l.rate = ritmo(velocidade);
@@ -75,7 +91,7 @@
     function enfileirarNavegador(falas, { velocidade } = {}) {
       if (!synth) return Promise.resolve();
       let ultima = null;
-      for (const f of falas) {
+      for (const f of falas.flatMap(trechos)) {
         const lang = f.idioma === 'es' ? 'es-ES' : 'pt-BR';
         for (const parte of dividirFala(f.texto)) {
           const u = new SpeechSynthesisUtterance(parte);

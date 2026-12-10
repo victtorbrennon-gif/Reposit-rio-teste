@@ -3,7 +3,8 @@
 (function () {
   const VOZES = [['buttery', 'Voz macia'], ['airy', 'Voz leve'], ['glassy', 'Voz clara'], ['rounded', 'Voz redonda']];
   const VELOCIDADES = [[0.8, 'Mais devagar (0,8)'], [1, 'Normal (1)'], [1.2, 'Mais rápido (1,2)']];
-  const FRASE_TESTE = '¡Hola! Soy vuestro profesor de español.';
+  // O teste toca as duas línguas da aula: a voz do navegador usa uma voz para cada uma.
+  const FALAS_TESTE = [{ texto: 'Olá! Eu sou o professor de vocês.', idioma: 'pt-BR' }, { texto: '¡Hola! Soy vuestro profesor de español.', idioma: 'es' }];
 
   const $ = (s, r = document) => r.querySelector(s);
   function h(tag, props, ...filhos) {
@@ -109,6 +110,16 @@
     const voz = h('select', { id: 'voz' }, vozes.map(([v, r]) => h('option', { value: v, selected: v === valores.voz, texto: r })));
     const velocidade = h('select', { id: 'velocidade' }, VELOCIDADES.map(([v, r]) => h('option', { value: String(v), selected: v === valores.velocidade, texto: r })));
     const erro = h('p', { class: 'erro-texto', role: 'alert', hidden: true });
+    const dicaVoz = h('p', { class: 'muted peq' });
+    const explicarVoz = () => {
+      dicaVoz.textContent = !plat.tem.vozClaude
+        ? 'As vozes do Claude não estão disponíveis aqui, então o professor usa a voz do computador: uma para o português e outra para o espanhol.'
+        : voz.value === 'navegador'
+          ? 'A voz do navegador usa uma voz para o português e outra para o espanhol. O teste toca as duas.'
+          : 'O teste toca uma frase em português e uma em espanhol, como na aula.';
+    };
+    voz.addEventListener('change', explicarVoz);
+    explicarVoz();
     const salvar = h('button', { id: 'salvar', class: 'btn grande', type: 'submit', texto: rotuloSalvar });
     const ler = () => ({ nomes: [nome1.value.trim(), nome2.value.trim()], voz: voz.value, velocidade: Number(velocidade.value) });
     const conferir = () => { salvar.disabled = !ler().nomes.every(Boolean); };
@@ -117,7 +128,8 @@
     conferir();
     const testar = h('button', { id: 'testar-voz', class: 'btn sec', type: 'button', texto: 'Testar voz', onclick: () => {
       const v = ler();
-      plat.falar([{ texto: FRASE_TESTE, idioma: 'es' }], opcoesVoz({ voz: v.voz, velocidade: v.velocidade })).catch(() => {});
+      plat.pararFala();
+      plat.falar(FALAS_TESTE, opcoesVoz({ voz: v.voz, velocidade: v.velocidade })).catch(() => {});
     } });
     const form = h('form', { class: 'formulario', onsubmit: async (ev) => {
       ev.preventDefault();
@@ -136,7 +148,7 @@
       h('label', { for: 'nome1', texto: 'Aluno 1' }), nome1,
       h('label', { for: 'nome2', texto: 'Aluno 2' }), nome2),
     h('fieldset', {}, h('legend', { texto: 'A voz do professor' }),
-      h('label', { for: 'voz', texto: 'Voz' }), h('div', { class: 'linha' }, voz, testar),
+      h('label', { for: 'voz', texto: 'Voz' }), h('div', { class: 'linha' }, voz, testar), dicaVoz,
       h('label', { for: 'velocidade', texto: 'Velocidade da fala' }), velocidade),
     erro, salvar);
     return form;
