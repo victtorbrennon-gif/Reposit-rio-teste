@@ -34,6 +34,7 @@
 
   function mostrar(nome, ...filhos) {
     if (relogio) { clearInterval(relogio); relogio = null; }
+    if (plat) plat.pararOuvir();
     const t = $('#tela');
     t.replaceChildren(...filhos);
     t.dataset.tela = nome;
@@ -181,8 +182,14 @@
       }
     }
 
+    const reg = registroDaTarefa();
+    if (reg) blocos.push(cartaoTarefa(reg));
+
     const instalar = h('button', { id: 'instalar', class: 'btn sec peq', hidden: true, texto: 'Instalar como app', onclick: () => { plat.instalar().catch(() => {}); } });
-    blocos.push(h('nav', { class: 'rodape' }, instalar));
+    blocos.push(h('nav', { class: 'rodape' },
+      h('button', { id: 'ir-progresso', class: 'btn sec peq', type: 'button', texto: 'Progresso', onclick: telaProgresso }),
+      h('button', { id: 'ir-ajustes', class: 'btn sec peq', type: 'button', texto: 'Ajustes', onclick: telaAjustes }),
+      instalar));
     mostrar('inicio', ...blocos);
     plat.desktop().then((s) => { if (s === 'available') instalar.hidden = false; });
   }
@@ -482,13 +489,249 @@
     return carregarInicio();
   }
 
-  // Fim da aula: a Task 9 consolida o resultado e mostra a tarefa de casa.
+  // ---------- fim da aula ----------
+  // Consolida a partir do que foi lido antes da aula (alunos e itens), então "Tentar de novo" grava o mesmo resultado.
   async function terminarAula() {
-    await salvarEstado();
     ui = null;
-    mostrar('fim', cabecalho(), h('section', { class: 'cartao centro' },
+    mostrar('guardando', cabecalho(), h('div', { class: 'centro' }, h('div', { class: 'carimbo-gira', 'aria-hidden': 'true', texto: 'ES' }), h('p', { class: 'muted', texto: 'Guardando a aula…' })));
+    const { ctx, resultado: res } = aula;
+    const ids = ctx.presentes.map((p) => p.id);
+    try {
+      const itens = {};
+      for (const id of ids) itens[id] = preparo.itens[id] || [];
+      const antes = JSON.parse(JSON.stringify(alunos));
+      const { alunos: depois, itens: mudados } = AulaMod.consolidar({ aula: res, presentes: ids, alunos, itens, hoje: ctx.data, unidadeAula: ctx.unidadeId || null });
+      for (const id of ids) if (depois[id]) await dados.salvarAluno(depois[id]);
+      for (const it of mudados) await dados.salvarItem(it);
+      const registro = {
+        data: ctx.data, terminada: true, estado: null, tipo: ctx.tipo, presentes: ids, unidade: ctx.unidadeId || null,
+        resumo: res.resumo || '', erros: res.erros || [], novos: res.novos || [], historia: res.historia || '',
+        tarefa: res.tarefa ? { tipo: res.tarefa.tipo, texto: res.tarefa.texto, feito: {}, producao: {} } : null
+      };
+      await dados.salvarAula(registro);
+      alunos = depois;
+      aula = null;
+      telaFim(registro, antes, depois);
+    } catch (e) {
+      mostrar('fim-erro', cabecalho(), h('section', { class: 'cartao centro' },
+        h('h1', { texto: 'Não consegui guardar a aula.' }),
+        h('p', { class: 'muted', texto: 'A conversa está salva. Confira a internet e tente de novo.' }),
+        h('button', { id: 'tentar-fim', class: 'btn', texto: 'Tentar de novo', onclick: terminarAula })));
+    }
+  }
+
+  const ondeEsta = (unidade) => {
+    const u = Programa.unidadePorId(unidade);
+    return u ? `${Programa.nivelDe(unidade)} · Unidade ${Programa.posicao(unidade)} de ${Programa.UNIDADES.length}: ${u.titulo}` : '';
+  };
+
+  function novidadesDa(registro, antes, depois) {
+    const out = [];
+    for (const id of registro.presentes) {
+      const a = antes[id] || {};
+      const d = depois[id] || {};
+      const nome = nomeDoAluno(id);
+      const checagem = (d.checagens || []).length > (a.checagens || []).length ? d.checagens[d.checagens.length - 1] : null;
+      if (d.concluido && !a.concluido) out.push(`${nome} concluiu o B2. ¡Enhorabuena!`);
+      else if (d.unidade && d.unidade !== a.unidade) {
+        if (!a.unidade) out.push(`${nome} começa em ${ondeEsta(d.unidade)}.`);
+        else if (Programa.nivelDe(a.unidade) !== Programa.nivelDe(d.unidade)) out.push(`${nome} passou para o ${Programa.nivelDe(d.unidade)}! Agora: ${ondeEsta(d.unidade)}.`);
+        else out.push(`${nome} passou para ${ondeEsta(d.unidade)}.`);
+      }
+      if (checagem && checagem.resultado === 'reforcar') out.push(`${nome} vai reforçar o ${checagem.nivel} antes de uma nova checagem.`);
+      if (d.checagemPendente && !a.checagemPendente) out.push(`Próxima aula: checagem do ${d.checagemPendente} (${nome}).`);
+    }
+    return out;
+  }
+
+  function telaFim(registro, antes, depois) {
+    const novidades = novidadesDa(registro, antes, depois);
+    const t = registro.tarefa;
+    mostrar('fim', cabecalho(),
       h('h1', { texto: '¡Muy bien! Aula terminada.' }),
-      h('button', { class: 'btn', texto: 'Voltar ao início', onclick: () => { aula = null; carregarInicio(); } })));
+      h('section', { class: 'cartao destaque' }, h('h2', { texto: 'Resumo' }), h('p', { texto: registro.resumo || 'A aula ficou guardada.' })),
+      novidades.length ? h('section', { class: 'cartao' }, h('h2', { texto: 'Novidades' }), h('ul', { class: 'novidades' }, novidades.map((n) => h('li', { texto: n })))) : null,
+      t ? h('section', { class: 'cartao tarefa' },
+        h('div', { class: 'tarefa-topo' }, h('h2', { texto: 'Tarefa de casa' }), h('span', { class: 'etiqueta', texto: NOMES_TAREFA[t.tipo] || 'Tarefa' })),
+        h('p', { class: 'tarefa-texto', texto: t.texto }),
+        h('p', { class: 'muted peq', texto: 'Ela fica no início até a próxima aula.' })) : null,
+      h('nav', { class: 'rodape' }, h('button', { id: 'voltar', class: 'btn', type: 'button', texto: 'Voltar ao início', onclick: carregarInicio })));
+  }
+
+  // ---------- tarefa de casa ----------
+  const NOMES_TAREFA = { serie: 'Série', musica: 'Música', ditado: 'Ditado', producao: 'Produção escrita' };
+  const URL_PASSAPORTE = 'https://victtorbrennon-gif.github.io/Reposit-rio-teste/idiomas/';
+  const registroDaTarefa = () => preparo.recentes.find((a) => a.terminada && a.tarefa) || null;
+
+  function micPara(caixa) {
+    let ligado = false;
+    let base = '';
+    const b = h('button', { class: 'mic', type: 'button', 'aria-label': 'Ditar pelo microfone', 'aria-pressed': 'false' }, svg(ICONE_MIC));
+    const pintar = () => { b.classList.toggle('ligado', ligado); b.setAttribute('aria-pressed', String(ligado)); b.hidden = !plat.tem.microfone; };
+    b.addEventListener('click', () => {
+      if (ligado) { ligado = false; plat.pararOuvir(); return pintar(); }
+      base = caixa.value;
+      const pedido = plat.ouvir({
+        aoParcial: (t) => { caixa.value = juntar(base, t); },
+        aoFinal: (t) => { base = juntar(base, t); caixa.value = base; },
+        aoEstado: (s) => { ligado = s === 'listening'; pintar(); }
+      });
+      ligado = true;
+      pintar();
+      pedido.catch(() => { ligado = false; pintar(); });
+    });
+    pintar();
+    return b;
+  }
+
+  function cartaoTarefa(reg) {
+    const t = reg.tarefa;
+    t.feito = t.feito || {};
+    t.producao = t.producao || {};
+    const pintores = {};
+    const salvar = () => dados.salvarAula(reg);
+    const corpo = [
+      h('div', { class: 'tarefa-topo' }, h('h2', { texto: 'Tarefa de casa' }), h('span', { class: 'etiqueta', texto: NOMES_TAREFA[t.tipo] || 'Tarefa' })),
+      h('p', { class: 'tarefa-texto', texto: t.texto })
+    ];
+    if (t.tipo === 'musica') corpo.push(h('p', {}, h('a', { id: 'abrir-passaporte', class: 'btn sec', href: URL_PASSAPORTE, target: '_blank', rel: 'noopener', texto: 'Abrir o Passaporte' })));
+    if (t.tipo === 'ditado' && reg.historia) corpo.push(h('p', {}, h('button', { id: 'fazer-ditado', class: 'btn', type: 'button', texto: 'Fazer o ditado', onclick: () => telaDitado(reg) })));
+    if (t.tipo === 'producao') {
+      for (const a of turma.alunos) {
+        const caixa = h('textarea', { id: `producao-${a.id}`, rows: '3', placeholder: '3 a 5 frases em espanhol sobre o seu dia', 'aria-label': `Produção de ${a.nome}` });
+        caixa.value = t.producao[a.id] || '';
+        const msg = h('span', { class: 'muted peq', role: 'status' });
+        const guardar = h('button', { id: `guardar-${a.id}`, class: 'btn peq', type: 'button', texto: 'Guardar', onclick: async () => {
+          const v = caixa.value.trim();
+          if (!v) return;
+          const antes = { p: t.producao[a.id], f: t.feito[a.id] };
+          t.producao[a.id] = v;
+          t.feito[a.id] = true;
+          pintores[a.id]();
+          try { await salvar(); msg.textContent = 'Guardado.'; } catch (e) {
+            t.producao[a.id] = antes.p; t.feito[a.id] = antes.f; pintores[a.id]();
+            msg.textContent = 'Não consegui guardar. Tente de novo.';
+          }
+        } });
+        corpo.push(h('div', { class: 'producao' }, h('label', { for: caixa.id, texto: a.nome }),
+          h('div', { class: 'entrada' }, caixa, micPara(caixa)), h('div', { class: 'linha' }, guardar, msg)));
+      }
+    }
+    const marcas = turma.alunos.map((a) => {
+      const b = h('button', { id: `feito-${a.id}`, class: 'feito', type: 'button' });
+      pintores[a.id] = () => {
+        const f = !!t.feito[a.id];
+        b.setAttribute('aria-pressed', String(f));
+        b.textContent = f ? `${a.nome}: feito ✓` : `${a.nome}: marcar como feito`;
+      };
+      b.addEventListener('click', async () => {
+        t.feito[a.id] = !t.feito[a.id];
+        pintores[a.id]();
+        try { await salvar(); } catch (e) { t.feito[a.id] = !t.feito[a.id]; pintores[a.id](); }
+      });
+      pintores[a.id]();
+      return b;
+    });
+    corpo.push(h('div', { class: 'feitos' }, marcas));
+    return h('section', { id: 'tarefa', class: 'cartao tarefa' }, corpo);
+  }
+
+  // ---------- ditado ----------
+  const frasesDe = (texto) => (String(texto || '').match(/[^.!?…]+[.!?…]+["»”')\]]*|[^.!?…]+$/g) || []).map((s) => s.trim()).filter(Boolean);
+
+  function telaDitado(reg) {
+    const frases = frasesDe(reg.historia);
+    let i = 0;
+    const contador = h('p', { class: 'rotulo' });
+    const area = h('div', { class: 'ditado-linha' });
+    const ler = () => { plat.pararFala(); plat.falar([{ texto: frases[i], idioma: 'es' }], opcoesVoz()).catch(() => {}); };
+    const cartao = h('section', { class: 'cartao destaque' },
+      h('h1', { texto: 'Ditado' }),
+      h('p', { class: 'muted', texto: 'Ouça a frase e digite palavra por palavra. A próxima palavra só aparece quando a atual estiver certa.' }),
+      contador, area,
+      h('div', { class: 'linha' }, h('button', { id: 'ouvir-de-novo', class: 'btn sec', type: 'button', texto: 'Ouvir de novo', onclick: ler })));
+    mostrar('ditado', cabecalho(), cartao,
+      h('nav', { class: 'rodape' }, h('button', { id: 'voltar', class: 'btn sec peq', type: 'button', texto: 'Voltar ao início', onclick: () => { plat.pararFala(); carregarInicio(); } })));
+
+    async function concluir() {
+      const ids = reg.presentes && reg.presentes.length ? reg.presentes : turma.alunos.map((a) => a.id);
+      for (const id of ids) reg.tarefa.feito[id] = true;
+      cartao.replaceChildren(h('div', { class: 'carimbo', 'aria-hidden': 'true', texto: '✓' }), h('h1', { texto: 'Ditado feito!' }),
+        h('p', { class: 'muted', texto: 'A tarefa ficou marcada como feita.' }));
+      try { await dados.salvarAula(reg); } catch (e) {
+        cartao.append(h('p', { class: 'erro-texto', texto: 'Não consegui marcar a tarefa; marque "feito" no início.' }));
+      }
+    }
+    function proxima() {
+      if (!area.isConnected) return;
+      if (i >= frases.length) return concluir();
+      contador.textContent = `Frase ${i + 1} de ${frases.length}`;
+      const linha = Ditado.linhaDigitavel(area, frases[i], { proporcao: 1, aoTerminar: () => { i += 1; proxima(); } });
+      linha.foco();
+      ler();
+    }
+    reg.tarefa.feito = reg.tarefa.feito || {};
+    if (!frases.length) return concluir();
+    proxima();
+  }
+
+  // ---------- progresso ----------
+  const NOMES_ERRO = { verbo: 'verbos', genero: 'gênero', falso_amigo: 'falsos amigos', vocabulario: 'vocabulário', ortografia: 'ortografia', ordem: 'ordem das palavras', preposicao: 'preposições', pronuncia: 'pronúncia', outro: 'outros' };
+  const dataBr = (d) => String(d).split('-').reverse().join('/');
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+  function diasSeguidos(dias, dia) {
+    const tem = new Set(dias || []);
+    let d = tem.has(dia) ? dia : SRS.somarDias(dia, -1);
+    let n = 0;
+    while (tem.has(d)) { n += 1; d = SRS.somarDias(d, -1); }
+    return n;
+  }
+
+  function telaProgresso() {
+    const dia = hoje();
+    const cartoes = turma.alunos.map((t) => {
+      const a = alunos[t.id] || alunoNovo(t);
+      let onde = 'Ainda sem unidade: a primeira aula decide por onde começar.';
+      if (a.concluido) onde = 'B2 concluído. ¡Enhorabuena!';
+      else if (a.unidade) onde = ondeEsta(a.unidade);
+      const nivel = a.unidade && Programa.NIVEIS.find((n) => n.sigla === Programa.nivelDe(a.unidade));
+      const aulas = a.aulas || 0;
+      const seguidos = diasSeguidos(a.dias, dia);
+      const feitas = a.concluido ? Programa.UNIDADES.length : (a.unidade ? Programa.posicao(a.unidade) - 1 : 0);
+      const vencem = (preparo.itens[t.id] || []).filter((i) => i.proximo <= dia).length;
+      const erros = Object.entries(a.erros || {}).sort((x, y) => y[1] - x[1]).slice(0, 3);
+      const checagens = a.checagens || [];
+      return h('section', { class: 'cartao aluno-prog' },
+        h('h2', { texto: t.nome }),
+        h('p', { class: 'onde', texto: onde }),
+        nivel && nivel.nome ? h('p', { class: 'muted peq', texto: `Nível ${nivel.sigla}: ${nivel.nome}` }) : null,
+        h('ul', { class: 'numeros' },
+          h('li', {}, h('strong', { texto: plural(aulas, 'aula', 'aulas') })),
+          h('li', {}, h('strong', { texto: plural(seguidos, 'dia seguido', 'dias seguidos') })),
+          h('li', {}, h('strong', { texto: plural(feitas, 'unidade feita', 'unidades feitas') })),
+          h('li', {}, h('strong', { texto: plural(vencem, 'item para revisar hoje', 'itens para revisar hoje') }))),
+        h('p', {}, h('strong', { texto: 'Erros que mais se repetem: ' }), erros.length ? erros.map(([k, n]) => `${NOMES_ERRO[k] || k} (${n})`).join(', ') : 'nenhum ainda.'),
+        checagens.length ? h('p', {}, h('strong', { texto: 'Checagens de nível: ' }),
+          checagens.map((c) => `${c.nivel}: ${c.resultado === 'passou' ? 'passou' : 'reforçar'} (${dataBr(c.data)})`).join('; ')) : null);
+    });
+    mostrar('progresso', cabecalho(), h('h1', { texto: 'Progresso' }), h('div', { class: 'grade' }, cartoes),
+      h('nav', { class: 'rodape' }, h('button', { id: 'voltar', class: 'btn sec', type: 'button', texto: 'Voltar ao início', onclick: telaInicio })));
+  }
+
+  // ---------- ajustes ----------
+  function telaAjustes() {
+    const form = formularioTurma({ nomes: turma.alunos.map((a) => a.nome), voz: turma.voz, velocidade: turma.velocidade }, 'Salvar', async (v) => {
+      const t = { ...turma, alunos: turma.alunos.map((a, i) => ({ id: a.id, nome: v.nomes[i] })), voz: v.voz, velocidade: v.velocidade };
+      await dados.salvarTurma(t);
+      for (const a of t.alunos) {
+        const atual = alunos[a.id] || alunoNovo(a);
+        if (atual.nome !== a.nome) await dados.salvarAluno({ ...atual, nome: a.nome });
+      }
+      await carregarInicio();
+    });
+    mostrar('ajustes', cabecalho(), h('section', { class: 'cartao' }, h('h1', { texto: 'Ajustes' }), form),
+      h('nav', { class: 'rodape' }, h('button', { id: 'voltar', class: 'btn sec', type: 'button', texto: 'Voltar ao início', onclick: telaInicio })));
   }
 
   iniciar();

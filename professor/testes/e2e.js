@@ -140,6 +140,90 @@ const esperarServidor = () => new Promise((resolve, reject) => {
 
     // 11. console limpo
     ok(erros.length === 0, '11. nenhum erro no console', erros.join(' || '));
+
+    const esperarDb = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 5000 }).then(() => true, () => false);
+
+    // 12. fim do diagnóstico
+    await roteiro('@pt Pronto, já sei por onde cada um começa.\n@fim',
+      '@pt Victor começa na unidade 3 e Márcia na 1.\n@nivel Victor | a1-03\n@nivel Márcia | a1-01\n@resumo Hoje conversamos.\n@historia Ana vive en Madrid. Trabaja en un bar.\n@tarefa ditado | Façam o ditado da história.\n@fim');
+    await page.fill('#caixa', 'Vale');
+    await page.click('#enviar');
+    await tela('fim');
+    const fimTxt = await texto('#tela');
+    ok(fimTxt.includes('Hoje conversamos.') && fimTxt.includes('Façam o ditado da história.'), '12a. a tela de fim mostra o resumo e a tarefa', fimTxt);
+    const d12 = await dump();
+    const aula12 = d12['professor/turma/aulas/2026-12-10'];
+    ok(d12['professor/turma/alunos/aluno1'].unidade === 'a1-03' && aula12.terminada === true && aula12.estado === null, '12b. Victor vai para a1-03 e a aula fica terminada', JSON.stringify(aula12).slice(0, 200));
+
+    // 13. cartão da tarefa e "Feito"
+    await page.click('#voltar');
+    await tela('inicio');
+    ok((await page.isVisible('#tarefa')) && (await texto('#tarefa')).includes('Façam o ditado da história.'), '13a. o início mostra a tarefa de casa');
+    await page.click('#feito-aluno1');
+    ok(await esperarDb(() => { const a = window.__db.dump()['professor/turma/aulas/2026-12-10']; return a.tarefa.feito.aluno1 === true; }), '13b. "Feito" do Victor fica gravado');
+
+    // 14. ditado
+    await page.click('#fazer-ditado');
+    await tela('ditado');
+    const leu1 = await esperarDb(() => window.__falas.some((f) => f.text === 'Ana vive en Madrid.'));
+    ok(leu1, '14a. a voz lê "Ana vive en Madrid."');
+    for (const w of ['Ana', 'vive', 'en', 'Madrid']) await page.fill('.digita', w);
+    await esperarDb(() => window.__falas.some((f) => f.text === 'Trabaja en un bar.'));
+    for (const w of ['Trabaja', 'en', 'un', 'bar']) await page.fill('.digita', w);
+    const feito14 = await page.waitForSelector('text=Ditado feito!', { timeout: 5000 }).then(() => true, () => false);
+    const gravou14 = await esperarDb(() => { const a = window.__db.dump()['professor/turma/aulas/2026-12-10']; return a.tarefa.feito.aluno2 === true; });
+    ok(feito14 && gravou14, '14b. "Ditado feito!" e a tarefa marcada para os dois');
+
+    // 15. progresso
+    await page.click('#voltar');
+    await tela('inicio');
+    await page.click('#ir-progresso');
+    await tela('progresso');
+    const cartoes = await page.$$eval('.aluno-prog', (els) => els.map((e) => e.innerText));
+    ok(cartoes.length === 2 && cartoes[0].includes('Unidade 3 de 42: Números y datos') && cartoes.every((c) => /(^|\D)1 aula\b/.test(c)), '15. progresso com unidade e "1 aula"', cartoes.join(' || '));
+
+    // 16. ajustes
+    await page.click('#voltar');
+    await tela('inicio');
+    await page.click('#ir-ajustes');
+    await tela('ajustes');
+    const preenchido = (await page.inputValue('#nome1')) === 'Victor' && (await page.inputValue('#nome2')) === 'Márcia';
+    await page.selectOption('#velocidade', '1.2');
+    await page.click('#salvar');
+    await tela('inicio');
+    ok(preenchido && (await dump())['professor/turma'].velocidade === 1.2, '16. Ajustes vem preenchido e grava a velocidade 1,2');
+
+    // 17. dia seguinte
+    await page.clock.setSystemTime(new Date('2026-12-11T19:00:00'));
+    await page.reload();
+    await tela('inicio');
+    await page.click('#comecar');
+    await tela('aula');
+    await esperarChamadas(1);
+    const p17 = (await chamadas())[0][0].content;
+    ok(p17.includes('Façam o ditado da história.') && p17.includes('No A1, explique em português'), '17a. aula normal no dia seguinte, com a tarefa anterior');
+    await page.clock.setSystemTime(new Date('2026-12-12T19:00:00'));
+    await page.reload();
+    await tela('inicio');
+    ok((await texto('#comecar')).trim() === 'Começar a aula de hoje', '17b. a aula de ontem que ficou pela metade não vira "Continuar"');
+
+    // 18. produção escrita
+    await page.evaluate(() => window.__db.doc('professor/turma/aulas/2026-12-11').set({
+      data: '2026-12-11', terminada: true, estado: null, presentes: ['aluno1', 'aluno2'],
+      tarefa: { tipo: 'producao', texto: 'Escrevam 3 frases.', feito: {}, producao: {} }
+    }));
+    await page.reload();
+    await tela('inicio');
+    ok((await page.isVisible('#producao-aluno1')) && (await page.isVisible('#producao-aluno2')), '18a. uma caixa de produção para cada aluno');
+    const frase18 = 'Hoy he estudiado español con Márcia.';
+    await page.fill('#producao-aluno1', frase18);
+    await page.click('#guardar-aluno1');
+    ok(await esperarDb((f) => { const t = window.__db.dump()['professor/turma/aulas/2026-12-11'].tarefa; return t.producao.aluno1 === f && t.feito.aluno1 === true; }, frase18), '18b. "Guardar" grava a produção do Victor');
+    await page.click('#comecar');
+    await esperarChamadas(1);
+    ok((await chamadas())[0][0].content.includes(frase18), '18c. a aula seguinte recebe a produção escrita');
+
+    ok(erros.length === 0, '18d. nenhum erro no console até o fim', erros.join(' || '));
   } catch (e) {
     console.log('x erro no teste:', e.message.split('\n')[0]);
     falhas++;

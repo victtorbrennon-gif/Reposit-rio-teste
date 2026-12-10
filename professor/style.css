@@ -134,10 +134,48 @@ input[type="text"]:focus, select:focus, textarea:focus { border-color: var(--mai
 @keyframes pulsa { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--main) 25%, transparent); } }
 .entrada .btn { min-height: 54px; }
 
+/* ---------- tarefa de casa ---------- */
+.tarefa { border-left: 6px solid var(--main-2); }
+.tarefa-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.tarefa-topo h2 { margin: 0; }
+.etiqueta { font: 800 13px/1 var(--f-txt); padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--main-2) 30%, var(--bg)); }
+.tarefa-texto { font-size: 18px; }
+.feitos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.feito { min-height: 42px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--line); background: var(--bg); font-weight: 800; }
+.feito[aria-pressed="true"] { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+.producao { display: grid; gap: 6px; margin-top: 14px; }
+.producao .linha { gap: 12px; }
+a.btn { text-decoration: none; }
+.novidades { margin: 0; padding-left: 20px; }
+.novidades li { margin-bottom: 4px; }
+
+/* ---------- ditado (linha de digitação do Passaporte) ---------- */
+.ditado-linha { margin: 8px 0 14px; }
+.frase-lacunas { font: 700 clamp(22px, 4vw, 28px)/1.9 var(--f-tit); margin: 6px 0 14px; }
+.tok { display: inline-block; white-space: nowrap; }
+.lac { display: inline-block; width: calc(var(--n) * .58em + .4em); height: 1.05em; vertical-align: -0.12em; border-bottom: 4px solid var(--line); border-radius: 4px; }
+.lac.atual { border-bottom-color: var(--main); background: var(--soft); }
+.pal.ok { color: var(--ok); }
+.pal.ajuda { color: var(--muted); text-decoration: underline dotted; }
+.digita { width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 20px; font-weight: 700; }
+.digita:focus { border-color: var(--main); outline: none; }
+.digita.erro { border-color: var(--bad); background: var(--bad-bg); animation: treme .25s; }
+.digita-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@keyframes treme { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.carimbo { display: inline-grid; place-items: center; width: 92px; height: 92px; margin: 4px auto 12px; border: 4px dashed var(--ok); border-radius: 50%; color: var(--ok); font: 800 44px/1 var(--f-tit); transform: rotate(-8deg); }
+.cartao:has(> .carimbo) { text-align: center; }
+
+/* ---------- progresso ---------- */
+.grade { display: grid; gap: 16px; }
+@media (min-width: 760px) { .grade { grid-template-columns: 1fr 1fr; align-items: start; } }
+.aluno-prog .onde { font: 800 19px/1.3 var(--f-tit); color: var(--main); }
+.numeros { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.numeros li { background: var(--soft); border-radius: 12px; padding: 10px 12px; }
+
 @media (max-width: 560px) {
   .ajuda .btn { flex: 1 1 auto; }
   .relogio { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .carimbo-gira, .fala.pensando span, .mic.ligado { animation: none; }
+  .carimbo-gira, .fala.pensando span, .mic.ligado, .digita.erro { animation: none; }
 }
