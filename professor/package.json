@@ -1,1 +1,1 @@
-{ "private": true, "scripts": { "test": "node --test testes/" } }
+{ "private": true, "scripts": { "test": "node --test 'testes/*.test.js'" } }
