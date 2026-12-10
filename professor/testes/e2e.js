@@ -1,0 +1,152 @@
+// Teste de ponta a ponta do Professor: serve a pasta, abre no Chromium com um Claude falso e confere as telas.
+// Rodar: cd professor && node testes/e2e.js
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const http = require('http');
+const path = require('path');
+
+const RAIZ = path.resolve(__dirname, '..');
+const PORTA = 8790;
+const URL = `http://127.0.0.1:${PORTA}/index.html`;
+
+const esperarServidor = () => new Promise((resolve, reject) => {
+  let tentativas = 0;
+  const tentar = () => {
+    http.get(URL, (r) => { r.resume(); resolve(); }).on('error', () => {
+      if (++tentativas > 50) reject(new Error('servidor não subiu')); else setTimeout(tentar, 100);
+    });
+  };
+  tentar();
+});
+
+(async () => {
+  const srv = spawn('python3', ['-m', 'http.server', String(PORTA), '--bind', '127.0.0.1'], { cwd: RAIZ, stdio: 'ignore' });
+  let falhas = 0;
+  const ok = (cond, nome, extra = '') => { console.log(`${cond ? '✓' : 'x'} ${nome}${cond || !extra ? '' : ' — ' + extra}`); if (!cond) falhas++; };
+  const browser = await chromium.launch();
+  const erros = [];
+  try {
+    await esperarServidor();
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => erros.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') erros.push('console: ' + m.text()); });
+    await page.clock.install({ time: new Date('2026-12-10T19:00:00') });
+    await page.addInitScript({ path: path.join(__dirname, 'db-falso.js') });
+    await page.addInitScript({ path: path.join(__dirname, 'claude-falso.js') });
+
+    const tela = (nome) => page.waitForSelector(`#tela[data-tela="${nome}"]`, { timeout: 8000 });
+    const dump = () => page.evaluate(() => window.__db.dump());
+    const roteiro = (...itens) => page.evaluate((xs) => { window.__roteiro.push(...xs); }, itens);
+    const chamadas = () => page.evaluate(() => window.__chamadas);
+    const esperarChamadas = (n) => page.waitForFunction((k) => window.__chamadas.length >= k && document.body.dataset.pensando === '0', n, { timeout: 8000 });
+    const texto = (sel) => page.textContent(sel);
+    const segundos = (s) => { const [m, ss] = s.trim().split(':').map(Number); return m * 60 + ss; };
+
+    // 1. configurar
+    await page.goto(URL);
+    await tela('configurar');
+    ok(Object.keys(await dump()).every((k) => !k.startsWith('professor/')), '1a. nada é gravado antes de Salvar');
+    await page.fill('#nome1', 'Victor');
+    await page.fill('#nome2', 'Márcia');
+    await page.click('#salvar');
+    await tela('inicio');
+    const turma = (await dump())['professor/turma'];
+    ok(turma && JSON.stringify(turma.alunos) === JSON.stringify([{ id: 'aluno1', nome: 'Victor' }, { id: 'aluno2', nome: 'Márcia' }]), '1b. Salvar grava a turma com aluno1 e aluno2');
+
+    // 2. início
+    ok((await page.isVisible('text=Quem está na aula hoje?')) && (await page.isChecked('#presente-aluno1')) && (await page.isChecked('#presente-aluno2')), '2a. "Quem está na aula hoje?" com os dois marcados');
+    ok((await texto('#comecar')).trim() === 'Começar a aula de hoje', '2b. botão "Começar a aula de hoje"');
+
+    // 3. diagnóstico
+    await roteiro({ partes: ['@pt <b>Olá</b>\n', '@es ¿Qué tal?\n@vez Victor'] });
+    await page.click('#comecar');
+    await tela('aula');
+    await esperarChamadas(1);
+    const c1 = await chamadas();
+    ok(c1[0][0].content.includes('Converse para descobrir em que unidade cada um começa.'), '3. primeira aula é diagnóstico');
+
+    // 4. streaming, texto puro e vez
+    const log = await page.evaluate(() => window.__log);
+    const iFala = log.findIndex((e) => e[0] === 'fala' && e[1] === '<b>Olá</b>');
+    const iParte = log.findIndex((e) => e[0] === 'parte' && e[1] === 1);
+    ok(iFala >= 0 && iFala < iParte, '4a. a primeira fala vai para a voz antes do resto chegar', JSON.stringify(log));
+    const primeira = await page.textContent('#transcricao .fala.prof .txt');
+    const temNegrito = await page.$('#transcricao b');
+    ok(primeira === '<b>Olá</b>' && !temNegrito, '4b. texto do Claude aparece como texto, não HTML', primeira);
+    ok((await texto('#vez')).trim() === 'Vez de: Victor', '4c. "Vez de: Victor"');
+
+    // 5. ditado editável
+    await page.click('#mic');
+    await page.evaluate(() => window.__ditar('ola que tal'));
+    ok((await page.inputValue('#caixa')) === 'ola que tal' && (await page.isEditable('#caixa')), '5a. texto ditado cai na caixa editável');
+    await page.fill('#caixa', '');
+    ok(await page.isDisabled('#enviar'), '5b. Enviar desligado com a caixa vazia');
+
+    // 6. limite de uso
+    await roteiro('@es ¡Muy bien!\n@vez Márcia');
+    await page.evaluate(() => { window.__falhar = 'rate_limited'; });
+    await page.fill('#caixa', 'Hola, ¿qué tal?');
+    await page.click('#enviar');
+    await page.waitForSelector('#aviso:not([hidden])', { timeout: 8000 });
+    ok((await texto('#aviso')).includes('O professor precisa de um minuto.'), '6a. aviso de limite de uso');
+    const n6 = (await chamadas()).length;
+    await page.click('#tentar');
+    await esperarChamadas(n6 + 1);
+    const c6 = await chamadas();
+    ok(JSON.stringify(c6[n6]) === JSON.stringify(c6[n6 - 1]), '6b. "Tentar de novo" repete a mesma chamada');
+    ok((await texto('#vez')).trim() === 'Vez de: Márcia' && (await page.isHidden('#aviso')), '6c. a aula continua');
+
+    // 7. Passo e Em português
+    await roteiro('@es ¿Cómo te llamas?\n@modelo Me llamo Márcia.\n@vez Márcia');
+    await page.fill('#caixa', 'Bien');
+    await page.click('#enviar');
+    await esperarChamadas(n6 + 2);
+    await roteiro('@es Vale.\n@vez Márcia');
+    await page.click('#passo');
+    await esperarChamadas(n6 + 3);
+    const sistema = await page.$$eval('#transcricao .fala.sistema', (els) => els.map((e) => e.textContent).join(' | '));
+    ok(sistema.includes('Me llamo Márcia.'), '7a. "Passo" mostra a resposta modelo', sistema);
+    await roteiro('@pt Tudo bem.\n@vez Márcia');
+    await page.click('#em-portugues');
+    await esperarChamadas(n6 + 4);
+    const c7 = await chamadas();
+    const ultimaMsg = c7[c7.length - 1].slice(-1)[0].content;
+    ok(ultimaMsg.startsWith('[Márcia pediu: traduza para o português'), '7b. "Em português" pede a tradução', ultimaMsg);
+
+    // 8. +5 minutos
+    const antes = segundos(await texto('#relogio'));
+    await page.click('#mais5');
+    const depois = segundos(await texto('#relogio'));
+    ok(depois - antes >= 297 && depois - antes <= 301, '8. "+5 minutos" soma 5:00 ao relógio', `${antes} -> ${depois}`);
+
+    // 9. recarregar no meio
+    const blocoAntes = (await texto('#bloco-nome')).trim();
+    await page.reload();
+    await tela('inicio');
+    ok((await texto('#comecar')).trim() === 'Continuar a aula de hoje', '9a. "Continuar a aula de hoje" depois de recarregar');
+    await page.click('#comecar');
+    await tela('aula');
+    const falasDepois = await page.$$eval('#transcricao .fala', (els) => els.length);
+    ok((await texto('#bloco-nome')).trim() === blocoAntes && falasDepois > 3, '9b. volta ao mesmo bloco com a conversa na tela', `${blocoAntes} / ${falasDepois} falas`);
+
+    // 10. sem permissão
+    await page.evaluate(() => { window.__falhar = 'not_granted'; });
+    await page.fill('#caixa', 'Hola');
+    await page.click('#enviar');
+    await page.waitForSelector('#aviso:not([hidden])', { timeout: 8000 });
+    ok((await texto('#aviso')).includes('Sem permissão para o professor falar com o Claude.'), '10. aviso de falta de permissão');
+
+    // 11. console limpo
+    ok(erros.length === 0, '11. nenhum erro no console', erros.join(' || '));
+  } catch (e) {
+    console.log('x erro no teste:', e.message.split('\n')[0]);
+    falhas++;
+  } finally {
+    await browser.close();
+    srv.kill();
+  }
+  if (falhas) { console.log(`${falhas} falha(s)`); process.exit(1); }
+  console.log('TUDO CERTO');
+})();
