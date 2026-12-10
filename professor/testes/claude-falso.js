@@ -55,5 +55,7 @@
   const user = { id: async () => 'u1' };
   const desktop = { install: { state: async () => 'available', request: async () => { window.__log.push(['instalar']); } } };
   const caps = { sample, tts, dictation, db, user, desktop };
-  window.claude = { use: async (nome) => { await espera(5); return caps[nome] || null; } };
+  // sessionStorage 'sem-tts' simula uma abertura em que a voz do Claude não está disponível.
+  const semTts = (() => { try { return !!window.sessionStorage.getItem('sem-tts'); } catch (e) { return false; } })();
+  window.claude = { use: async (nome) => { await espera(5); if (nome === 'tts' && semTts) return null; return caps[nome] || null; } };
 })();

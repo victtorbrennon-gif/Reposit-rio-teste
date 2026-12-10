@@ -1,7 +1,7 @@
 // Telas do Professor: configurar a turma, início, aula (conversa com o professor por voz e texto).
 // Todo texto que vem do Claude, do db ou dos alunos entra com textContent.
 (function () {
-  const VOZES = [['buttery', 'Voz macia'], ['airy', 'Voz leve'], ['glassy', 'Voz clara'], ['rounded', 'Voz redonda']];
+  const VOZES = [['buttery', 'Voz suave'], ['airy', 'Voz leve'], ['glassy', 'Voz clara'], ['rounded', 'Voz redonda']];
   const VELOCIDADES = [[0.8, 'Mais devagar (0,8)'], [1, 'Normal (1)'], [1.2, 'Mais rápido (1,2)']];
   // O teste toca as duas línguas da aula: a voz do navegador usa uma voz para cada uma.
   const FALAS_TESTE = [{ texto: 'Olá! Eu sou o professor de vocês.', idioma: 'pt-BR' }, { texto: '¡Hola! Soy vuestro profesor de español.', idioma: 'es' }];
@@ -96,7 +96,9 @@
   }
 
   // ---------- configurar ----------
-  const vozPadrao = () => (plat.tem.vozClaude ? 'buttery' : 'navegador');
+  // A voz escolhida fica guardada mesmo quando a voz do Claude falta numa abertura: a aula usa a do navegador só enquanto isso.
+  const vozPadrao = () => 'buttery';
+  const semVozDoClaude = () => !!opcoesVoz().voz && !plat.tem.vozClaude;
   function opcoesVoz(t = turma) {
     const v = (t && t.voz) || vozPadrao();
     const velocidade = (t && t.velocidade) || 1;
@@ -106,16 +108,16 @@
   function formularioTurma(valores, rotuloSalvar, aoSalvar) {
     const nome1 = h('input', { id: 'nome1', type: 'text', maxlength: '30', autocomplete: 'off', value: valores.nomes[0] || '' });
     const nome2 = h('input', { id: 'nome2', type: 'text', maxlength: '30', autocomplete: 'off', value: valores.nomes[1] || '' });
-    const vozes = plat.tem.vozClaude ? [...VOZES, ['navegador', 'Voz do navegador']] : [['navegador', 'Voz do navegador']];
+    const vozes = [...VOZES, ['navegador', 'Voz do navegador']];
     const voz = h('select', { id: 'voz' }, vozes.map(([v, r]) => h('option', { value: v, selected: v === valores.voz, texto: r })));
     const velocidade = h('select', { id: 'velocidade' }, VELOCIDADES.map(([v, r]) => h('option', { value: String(v), selected: v === valores.velocidade, texto: r })));
     const erro = h('p', { class: 'erro-texto', role: 'alert', hidden: true });
     const dicaVoz = h('p', { class: 'muted peq' });
     const explicarVoz = () => {
-      dicaVoz.textContent = !plat.tem.vozClaude
-        ? 'As vozes do Claude não estão disponíveis aqui, então o professor usa a voz do computador: uma para o português e outra para o espanhol.'
-        : voz.value === 'navegador'
-          ? 'A voz do navegador usa uma voz para o português e outra para o espanhol. O teste toca as duas.'
+      dicaVoz.textContent = voz.value === 'navegador'
+        ? 'A voz do navegador usa uma voz para o português e outra para o espanhol. O teste toca as duas.'
+        : !plat.tem.vozClaude
+          ? 'A voz do Claude não está disponível agora. A escolha fica guardada; enquanto isso, o professor usa a voz do navegador. Recarregue a página para tentar de novo.'
           : 'O teste toca uma frase em português e uma em espanhol, como na aula.';
     };
     voz.addEventListener('change', explicarVoz);
@@ -282,6 +284,7 @@
       avisoMsg: h('span', { class: 'msg' }),
       tentar: botao('tentar', 'Tentar de novo', () => { if (pendente && !pensando) rodar(pendente); }, 'btn peq'),
       salvo: h('span', { class: 'salvo muted peq' }),
+      avisoVoz: h('p', { class: 'aviso-voz peq', hidden: true, texto: 'A voz do Claude não está disponível agora, então o professor está usando a voz do navegador. Recarregue a página para tentar de novo.' }),
       vez: h('div', { id: 'vez', class: 'vez' }),
       repete: botao('repete', 'Repete', () => repetir(1)),
       devagar: botao('devagar', 'Mais devagar', () => repetir(0.75)),
@@ -308,6 +311,7 @@
       ui.aviso,
       h('div', { class: 'painel' },
         h('div', { class: 'painel-topo' }, ui.vez, ui.salvo),
+        ui.avisoVoz,
         h('div', { class: 'ajuda', role: 'group', 'aria-label': 'Ajuda' }, ui.repete, ui.devagar, ui.naoEntendi, ui.emPortugues, ui.passo),
         h('div', { class: 'entrada' }, ui.caixa, ui.mic, ui.enviar))));
     renderTranscricao();
@@ -356,6 +360,7 @@
     ui.enviar.disabled = !ativo || !ui.caixa.value.trim();
     ui.mic.disabled = !ativo || (falando > 0 && !ouvindo);
     ui.mic.hidden = !plat.tem.microfone;
+    ui.avisoVoz.hidden = !semVozDoClaude();
     ui.mic.classList.toggle('ligado', ouvindo);
     ui.mic.setAttribute('aria-pressed', String(ouvindo));
     ui.repete.disabled = pensando || !falas;

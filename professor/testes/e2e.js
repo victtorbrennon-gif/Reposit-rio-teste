@@ -257,6 +257,23 @@ const esperarServidor = () => new Promise((resolve, reject) => {
     const voltou = await page.waitForSelector('#comecar', { timeout: 5000 }).then(() => true, () => false);
     ok(feitaHoje && voltou, '20b. o início aberto passa da meia-noite e oferece a aula do novo dia');
     ok(erros.length === 0, '20c. nenhum erro no console', erros.join(' || '));
+
+    // 21. abertura sem a voz do Claude: Ajustes não troca a voz salva, e a aula avisa
+    await page.evaluate(() => sessionStorage.setItem('sem-tts', '1'));
+    await page.reload();
+    await tela('inicio');
+    await page.click('#ir-ajustes');
+    await tela('ajustes');
+    const vozMostrada = await page.inputValue('#voz');
+    await page.click('#salvar');
+    await tela('inicio');
+    const vozSalva = (await dump())['professor/turma'].voz;
+    ok(vozMostrada === 'buttery' && vozSalva === 'buttery', '21a. sem a voz do Claude nesta abertura, Ajustes mantém a voz escolhida', `${vozMostrada} / ${vozSalva}`);
+    await page.click('#comecar');
+    await tela('aula');
+    ok(await page.isVisible('text=A voz do Claude não está disponível agora'), '21b. a aula avisa que está usando a voz do navegador');
+    await page.evaluate(() => sessionStorage.removeItem('sem-tts'));
+    ok(erros.length === 0, '21c. nenhum erro no console', erros.join(' || '));
   } catch (e) {
     console.log('x erro no teste:', e.message.split('\n')[0]);
     falhas++;
