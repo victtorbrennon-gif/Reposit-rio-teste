@@ -90,7 +90,8 @@
   const deveAvancar = ({ sinal, acertos, tentativas, aulasNaUnidade }) =>
     !!sinal && aulasNaUnidade >= 2 && tentativas > 0 && acertos / tentativas >= 0.7;
 
-  const SERIES = { inicial: ['Paquita Salas', 'Valeria'], seguinte: ['La casa de papel', 'Élite', 'Las chicas del cable'] };
+  // Séries famosas da Espanha, fáceis de achar (pedido dos alunos: nada de série que ninguém viu).
+  const SERIES = ['La casa de papel', 'Vis a vis', 'Élite', 'Las chicas del cable', 'Sky Rojo', 'Alta mar', 'Berlín'];
   const ARTISTAS = ['Pablo Alborán', 'Alejandro Sanz', 'Amaral', 'La Oreja de Van Gogh'];
 
   const Programa = {

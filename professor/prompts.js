@@ -64,9 +64,8 @@ As mensagens entre colchetes, como [Nome responde]: ..., vêm do app. Use só os
     const g = G();
     const recentes = (ctx.tarefasRecentes || []).join(', ') || 'nenhuma';
     const ditado = ctx.tipo === 'normal' ? '\n- ditado: o ditado da história de hoje, aqui no próprio app.' : '';
-    const series = nivel === 'A1' ? g.SERIES.inicial.join(' ou ') : `${g.SERIES.inicial.join(', ')}, ${g.SERIES.seguinte.join(', ')}`;
     return `Tarefa de casa: curta, de 10 a 20 minutos. Varie o tipo; as últimas foram: ${recentes}.
-- serie: um trecho de 10 a 20 minutos de uma série da Espanha, com áudio e legenda em espanhol, e uma ou duas coisas para reparar. Para o nível deles: ${series} (Paquita Salas e Valeria para A1 e A2; La casa de papel, Élite e Las chicas del cable do A2/B1 em diante). Avise que depende do streaming que eles têm.
+- serie: um trecho de 10 a 20 minutos de uma série famosa da Espanha, com áudio e legenda em espanhol, e uma ou duas coisas para reparar. Indique só séries desta lista, que são conhecidas e fáceis de achar: ${g.SERIES.join(', ')}. Nunca indique uma série pouco conhecida. Varie as séries; para começar uma, indique o primeiro episódio. Avise que depende do streaming que eles têm.
 - musica: uma música de artista da Espanha (${g.ARTISTAS.join(', ')}), para fazer no Passaporte, o app de digitação do celular. Diga só o artista e o nome da música, nunca a letra.${ditado}
 - producao: escrever ou ditar aqui no app de 3 a 5 frases sobre o próprio dia, usando o que aprenderam.`;
   }

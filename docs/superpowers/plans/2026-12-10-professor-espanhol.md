@@ -26,7 +26,7 @@
 - `dictation` nulo → só digitação. `d.start()` sai direto do clique, sem nada esperado antes. `not_granted` → esconder o microfone e não pedir de novo.
 - Dados só no `db`, nunca no `localStorage`. Tudo sob `professor/`, com a regra `{path: "professor", read: "owner", write: "owner"}`: só o dono lê e escreve, e o Claude dele também, numa conversa. Nunca gravar nada ao carregar: só quando a pessoa confirma a configuração ou começa a aula. Documento que não existe só vale como "vazio" com `metadata.fromCache === false`. Leitura com prazo de 10 s. Uma escrita por vez em cada documento.
 - Tarefa de casa: tipos `serie`, `musica`, `ditado`, `producao`. Fica na tela inicial com "Feito" por aluno. A revisão da aula seguinte começa por ela, e tarefa não feita não é punida.
-- Séries citadas: *Paquita Salas* e *Valeria* (A1–A2); *La casa de papel*, *Élite* e *Las chicas del cable* (A2/B1 em diante). Artistas: Pablo Alborán, Alejandro Sanz, Amaral, La Oreja de Van Gogh. O app nunca guarda nem mostra letras de música.
+- Séries citadas (atualizado a pedido dos alunos: só séries famosas): *La casa de papel*, *Vis a vis*, *Élite*, *Las chicas del cable*, *Sky Rojo*, *Alta mar* e *Berlín*, em qualquer nível. Artistas: Pablo Alborán, Alejandro Sanz, Amaral, La Oreja de Van Gogh. O app nunca guarda nem mostra letras de música.
 - Visual na linha do Passaporte: vermelho #c8102e, Baloo 2 para títulos, Nunito para texto, carimbos de passaporte.
 - Módulos puros terminam com `if (typeof module === 'object' && module.exports) module.exports = X; else window.X = X;` e leem os outros módulos de `globalThis` (no Node, o teste os põe lá).
 

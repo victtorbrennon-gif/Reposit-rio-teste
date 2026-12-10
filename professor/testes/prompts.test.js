@@ -20,7 +20,14 @@ test('escuta pede história e @historia', () => {
 });
 test('fechamento pede tarefa, avanço e cita séries', () => {
   const t = Pr.instrucoes({ ...base, bloco: 'fechamento', tarefasRecentes: ['serie'] });
-  for (const s of ['@tarefa', '@avanca', '@resumo', 'Paquita Salas', 'Pablo Alborán']) assert.ok(t.includes(s), s);
+  for (const s of ['@tarefa', '@avanca', '@resumo', 'La casa de papel', 'Pablo Alborán']) assert.ok(t.includes(s), s);
+});
+test('séries famosas, em qualquer nível', () => {
+  for (const unidadeId of ['a1-02', 'b1-01']) {
+    const t = Pr.instrucoes({ ...base, bloco: 'fechamento', unidadeId });
+    for (const s of ['La casa de papel', 'Vis a vis', 'Élite', 'Las chicas del cable']) assert.ok(t.includes(s), `${unidadeId}: ${s}`);
+    for (const s of ['Paquita Salas', 'Valeria']) assert.ok(!t.includes(s), `${unidadeId}: sem ${s}`);
+  }
 });
 test('diagnóstico', () => {
   const t = Pr.instrucoes({ ...base, tipo: 'diagnostico', bloco: 'conversa', unidadeId: null, minutos: 15 });
