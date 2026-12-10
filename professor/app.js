@@ -594,7 +594,7 @@
       h('div', { class: 'tarefa-topo' }, h('h2', { texto: 'Tarefa de casa' }), h('span', { class: 'etiqueta', texto: NOMES_TAREFA[t.tipo] || 'Tarefa' })),
       h('p', { class: 'tarefa-texto', texto: t.texto })
     ];
-    if (t.tipo === 'musica') corpo.push(h('p', {}, h('a', { id: 'abrir-passaporte', class: 'btn sec', href: URL_PASSAPORTE, target: '_blank', rel: 'noopener', texto: 'Abrir o Passaporte' })));
+    if (t.tipo === 'musica') corpo.push(h('p', {}, h('a', { id: 'abrir-passaporte', class: 'btn sec', href: URL_PASSAPORTE, texto: 'Abrir o Passaporte' })));
     if (t.tipo === 'ditado' && reg.historia) corpo.push(h('p', {}, h('button', { id: 'fazer-ditado', class: 'btn', type: 'button', texto: 'Fazer o ditado', onclick: () => telaDitado(reg) })));
     if (t.tipo === 'producao') {
       for (const a of turma.alunos) {

@@ -7,22 +7,18 @@ LAYOUT: coluna central de até 860px; na aula, a tela inteira: topo fixo, conver
 */
 :root {
   color-scheme: light dark;
-  --bg: #fbf8f3; --ink: #1d1a17; --muted: #625b53; --card: #ffffff; --line: #e4ddd2;
-  --ok: #157f43; --ok-bg: #e2f5e9; --bad: #c22f3b; --bad-bg: #fde7e9;
-  --main: #c8102e; --main-2: #f1bf00; --on-main: #ffffff;
+  --bg: light-dark(#fbf8f3, #141210); --ink: light-dark(#1d1a17, #f1ece6); --muted: light-dark(#625b53, #aaa196);
+  --card: light-dark(#ffffff, #1e1b18); --line: light-dark(#e4ddd2, #34302b);
+  --ok: light-dark(#157f43, #4ccd84); --ok-bg: light-dark(#e2f5e9, #11301f); --bad: light-dark(#c22f3b, #ff7b85); --bad-bg: light-dark(#fde7e9, #3b161b);
+  --main: light-dark(#c8102e, #e0334a); --main-2: #f1bf00; --on-main: #ffffff;
   --soft: color-mix(in srgb, var(--main) 8%, var(--bg));
-  --prof: #ffffff; --aluno: color-mix(in srgb, var(--main-2) 22%, var(--bg));
+  --prof: var(--card); --aluno: light-dark(color-mix(in srgb, #f1bf00 22%, #fbf8f3), color-mix(in srgb, #f1bf00 14%, #141210));
   --r: 18px;
   --f-tit: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
   --f-txt: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141210; --ink: #f1ece6; --muted: #aaa196; --card: #1e1b18; --line: #34302b;
-    --ok: #4ccd84; --ok-bg: #11301f; --bad: #ff7b85; --bad-bg: #3b161b;
-    --main: #e0334a; --prof: #1e1b18; --aluno: color-mix(in srgb, var(--main-2) 14%, var(--bg));
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--f-txt); overflow-x: clip; }

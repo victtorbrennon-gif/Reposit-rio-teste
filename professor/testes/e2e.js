@@ -224,6 +224,14 @@ const esperarServidor = () => new Promise((resolve, reject) => {
     ok((await chamadas())[0][0].content.includes(frase18), '18c. a aula seguinte recebe a produção escrita');
 
     ok(erros.length === 0, '18d. nenhum erro no console até o fim', erros.join(' || '));
+
+    // 19. tema escolhido no Claude (data-theme na raiz) vence o tema do sistema
+    const fundo = (tema) => page.evaluate((t) => { document.documentElement.dataset.theme = t; return getComputedStyle(document.body).backgroundColor; }, tema);
+    await page.emulateMedia({ colorScheme: 'light' });
+    const escuro = await fundo('dark');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const claro = await fundo('light');
+    ok(escuro === 'rgb(20, 18, 16)' && claro === 'rgb(251, 248, 243)', '19. o tema do Claude (data-theme) vale nos dois sentidos', `${escuro} / ${claro}`);
   } catch (e) {
     console.log('x erro no teste:', e.message.split('\n')[0]);
     falhas++;
