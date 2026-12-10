@@ -57,3 +57,37 @@ App separado, na pasta `idiomas/`, com aulas interativas de espanhol da Espanha 
 - Conteúdo das aulas: `idiomas/curso.js` (cada linha: `português | espanhol | inglês`; respostas alternativas separadas por `~`).
 - Ao mudar arquivos do app, aumente a versão em `idiomas/sw.js` (`passaporte-vN`) para os aparelhos pegarem a versão nova.
 - Para testar no computador: `python3 -m http.server 8000` na raiz e abra `http://localhost:8000/idiomas/`.
+
+
+---
+
+# Professor de Espanhol
+
+App separado, na pasta `professor/`, publicado como artifact do Claude: **https://claude.ai/artifact/7Qh7g6DVncnDUnLTW3m4Ny**. É uma aula diária de 20 minutos de espanhol da Espanha para duas pessoas juntas no computador, com um professor que fala (voz do Claude ou do navegador), ouve pelo microfone, corrige na hora e lembra o que cada um errou. Abre no Chrome ou no app do Claude no computador, e pode ser instalado como app de desktop.
+
+## Como funciona
+
+- **Primeira aula**: diagnóstico. O professor conversa e decide em que unidade cada um começa.
+- **Aula normal** (20 min): revisão (4), coisa nova (6), escuta (4), conversa (5) e fechamento (1). "+5 minutos" estica o bloco. Botões de ajuda: Repete, Mais devagar, Não entendi, Em português, Passo.
+- **Método**: lembrar antes de ver a resposta, revisão espaçada (1, 3, 7, 16, 35 e 90 dias; um erro faz voltar em 1 dia), histórias com no máximo umas 5% de palavras novas, correção reformulando a frase, e o português como ponte, cada vez menos do A1 ao B2.
+- **Checagem de nível**: no fim de cada nível, uma aula mais longa de conversa decide se passa ou reforça.
+- **Tarefa de casa**: série da Espanha, música no Passaporte, ditado da história da aula ou produção escrita. Fica no início com "Feito" para cada um, e a aula seguinte começa por ela.
+- **Progresso**: nível e unidade, aulas, dias seguidos, erros que mais se repetem e itens para revisar.
+
+Os dados ficam no banco do artifact, em `professor/turma` (turma, alunos, itens de revisão e aulas), com a regra de que só o dono lê e escreve. O Claude consegue ler esse progresso numa conversa para ajustar o programa.
+
+## Onde mexer
+
+- Programa (42 unidades do A1 ao B2, falsos amigos, séries e artistas): `professor/programa.js`.
+- O que o professor recebe a cada pedido (papel, método, protocolo das respostas, instruções de cada bloco): `professor/prompts.js`; o formato das respostas é lido em `professor/protocolo.js`.
+- Revisão espaçada: `professor/srs.js`. Controle da aula e consolidação no fim: `professor/aula.js`. Telas: `professor/app.js` e `professor/style.css`.
+
+## Testes
+
+```bash
+cd professor
+npm test              # testes de unidade (node --test)
+node testes/e2e.js    # a aula inteira no Chromium, com um Claude falso
+```
+
+Para publicar uma versão nova, envie `index.html`, `style.css` e os `.js` de `professor/` (sem `testes/` nem `package.json`) para o mesmo artifact.
