@@ -1,6 +1,6 @@
 # Professor de Espanhol: projeto
 
-Data: 10/12/2026. Situação: aguardando aprovação.
+Data: 10/12/2026. Situação: aprovado pelo Victor, com a tarefa de casa acrescentada a pedido dele.
 
 ## Por que existe
 
@@ -20,7 +20,7 @@ O plano é dar a eles um **professor**: o Claude dando uma aula de 20 minutos po
 ## O que não é (agora)
 
 - Não é para o celular. A aula é no computador (Chrome ou app do Claude para desktop).
-- Não tem música nem YouTube: o artifact bloqueia o YouTube, e as músicas continuam no Passaporte (GitHub Pages).
+- O app do Professor não toca YouTube (o artifact bloqueia). As músicas continuam no Passaporte (GitHub Pages), e o professor as passa como tarefa de casa.
 - Inglês fica para depois. O programa é só de espanhol por enquanto.
 - Não substitui o Passaporte. Os dois convivem; aposentar ou juntar fica para outra conversa.
 
@@ -66,11 +66,11 @@ Tudo confirmado na documentação do runtime (contrato 0.2.109):
 
 | Tempo | Bloco | O que acontece |
 |---|---|---|
-| 0–4 | Revisão | Itens vencidos de cada aluno (palavras, estruturas, erros anteriores), um aluno de cada vez, sem consulta. |
+| 0–4 | Revisão | Começa pela tarefa de casa de ontem (em espanhol); depois os itens vencidos de cada aluno (palavras, estruturas, erros anteriores), um de cada vez, sem consulta. |
 | 4–10 | Coisa nova | Uma ideia do programa por aula, explicada com a ponte do português; os alunos montam frases na hora. |
 | 10–14 | Escuta | História curta em espanhol, na voz do professor, no nível dos alunos; perguntas sobre ela. |
 | 14–19 | Conversa | Uma cena da unidade (bar em Madri, imigração, médico...), cada aluno com o seu papel, corrigida na hora. |
-| 19–20 | Fechamento | Resumo do que aprenderam; o que cada um errou entra na revisão; frase do dia. |
+| 19–20 | Fechamento | Resumo do que aprenderam; o que cada um errou entra na revisão; tarefa de casa para amanhã. |
 
 Regras da aula:
 
@@ -79,6 +79,24 @@ Regras da aula:
 - Tudo que o professor fala também aparece escrito.
 - Um relógio mostra o tempo de cada bloco. O professor fecha no horário; vocês podem pedir "mais 5 minutos".
 - Se a aula for interrompida (fechar a página, cair a internet), ela continua de onde parou no mesmo dia.
+
+## Tarefa de casa (pedido do Victor)
+
+No fechamento de cada aula o professor passa **uma tarefa curta** para o dia seguinte, do tamanho do tempo que eles têm. No dia seguinte, a revisão começa por ela.
+
+Tipos de tarefa, escolhidos conforme a unidade e o nível:
+
+- **Série em espanhol**: um episódio (ou um trecho de 10 a 20 minutos) de uma série da Espanha, com áudio e legenda em espanhol, e uma ou duas coisas para reparar ("contem quantas vezes aparece 'vale'"). O professor sugere pelo nome, de acordo com o nível. Exemplos: *Paquita Salas* e *Valeria* para os níveis iniciais; *La casa de papel*, *Élite* e *Las chicas del cable* a partir do A2/B1. Avisa que depende de estarem no streaming que eles têm.
+- **Música com digitação** no Passaporte (o app do celular): o professor sugere uma música de artista da Espanha (ex.: Pablo Alborán, Alejandro Sanz, Amaral, La Oreja de Van Gogh), do nível certo, pelo nome; eles procuram o vídeo e a letra e fazem lá. O professor só sugere o nome: o app não guarda nem mostra letras.
+- **Ditado da história** dentro do próprio app do Professor: a mesma mecânica da música (a frase toca e a próxima só vem quando a atual foi digitada), com a voz do professor lendo a história da aula. Funciona dentro do Claude, onde o YouTube não toca.
+- **Pequena produção**: mandar por escrito ou gravar (pelo microfone) 3 a 5 frases sobre o próprio dia, usando o que aprenderam; o professor corrige no começo da aula seguinte.
+
+Regras:
+
+- A tarefa fica escrita na tela inicial do app até a próxima aula, com um "feito" para cada aluno.
+- Na revisão do dia seguinte, o professor pergunta sobre a tarefa em espanhol ("¿Qué pasó en el episodio?"), o que vira escuta e fala de verdade, e corrige a produção escrita.
+- Tarefa não feita não é punida: o professor só não conta com ela e segue.
+- O app não confere sozinho o que foi feito fora dele (série, Passaporte). Ele acredita no "feito" e confirma conversando.
 
 ## Programa (A1 a B2)
 
@@ -95,7 +113,7 @@ Regras da aula:
   - itens de revisão, com o próximo dia de cada um e o histórico de acertos e erros;
   - erros recorrentes por tipo (gênero, verbo, falso amigo, pronúncia que o microfone não entendeu);
   - resultados das checagens de nível.
-- **Por aula**: data, unidade, resumo, erros de cada aluno e o que ficou pendente.
+- **Por aula**: data, unidade, resumo, erros de cada aluno, o que ficou pendente e a tarefa de casa (com o "feito" de cada um).
 
 Uma tela de **progresso** por aluno mostra o nível, a sequência de dias, as unidades feitas e os erros que mais se repetem. Eu leio esses dados numa conversa para ajustar o programa.
 
