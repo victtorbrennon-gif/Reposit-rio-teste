@@ -1,0 +1,163 @@
+// Ligação com o Claude (sample), a voz (tts, ou a do navegador), o microfone (dictation), os dados (db) e o app de desktop.
+// Cada capacidade pode faltar: o app funciona com o que houver.
+(function () {
+  const PRAZO_USE = 10000;
+
+  function dividirFala(texto, max = 2000) {
+    const t = String(texto || '').replace(/\s+/g, ' ').trim();
+    if (t.length <= max) return t ? [t] : [];
+    const frases = t.match(/[^.!?…]+[.!?…]+["»”')\]]*\s*|[^.!?…]+$/g) || [t];
+    const partes = [];
+    let atual = '';
+    const empurrar = (s) => { if (s.trim()) partes.push(s.trim()); };
+    for (const f of frases) {
+      if (f.length > max) {
+        empurrar(atual); atual = '';
+        let resto = f;
+        while (resto.length > max) {
+          let corte = resto.lastIndexOf(' ', max);
+          if (corte <= 0) corte = max;
+          empurrar(resto.slice(0, corte));
+          resto = resto.slice(corte);
+        }
+        atual = resto;
+      } else if ((atual + f).length > max) {
+        empurrar(atual); atual = f;
+      } else {
+        atual += f;
+      }
+    }
+    empurrar(atual);
+    return partes;
+  }
+
+  const comPrazo = (p, ms) => new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), ms);
+    Promise.resolve(p).then((v) => { clearTimeout(t); resolve(v || null); }, () => { clearTimeout(t); resolve(null); });
+  });
+
+  async function criarPlataforma(claude = (typeof window !== 'undefined' ? window.claude : null)) {
+    const usar = (nome) => (claude && typeof claude.use === 'function' ? comPrazo(claude.use(nome), PRAZO_USE) : Promise.resolve(null));
+    const [sample, tts, dictation, db, desktop] = await Promise.all(['sample', 'tts', 'dictation', 'db', 'desktop'].map(usar));
+    const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
+    const tem = { professor: !!sample, vozClaude: !!tts, microfone: !!dictation, dados: !!db };
+
+    async function perguntar(mensagens, { aoTexto, tier } = {}) {
+      if (!sample) throw Object.assign(new Error('Sem professor'), { code: 'not_granted' });
+      try {
+        const opcoes = { onText: ({ text }) => { if (aoTexto) aoTexto(text); }, cache: false };
+        if (tier) opcoes.modelTier = tier;
+        const r = await sample(mensagens, opcoes);
+        return r && typeof r === 'object' ? String(r.text || '') : String(r || '');
+      } catch (e) {
+        const code = e && (e.code === 'rate_limited' || e.code === 'not_granted') ? e.code : 'erro';
+        throw Object.assign(new Error((e && e.message) || code), { code });
+      }
+    }
+
+    const ritmo = (v) => Math.min(1.5, Math.max(0.7, Number(v) || 1));
+
+    function linhas(falas, { voz, velocidade } = {}) {
+      return falas.flatMap((f) => dividirFala(f.texto).map((text) => {
+        const l = { text, language: f.idioma === 'es' ? 'es' : 'pt-BR' };
+        if (voz) l.voice = voz;
+        l.rate = ritmo(velocidade);
+        return l;
+      }));
+    }
+
+    function vozDoNavegador(lang) {
+      const vozes = synth ? synth.getVoices() : [];
+      const alvo = lang.toLowerCase();
+      return vozes.find((v) => v.lang.toLowerCase() === alvo) || vozes.find((v) => v.lang.toLowerCase().startsWith(alvo.slice(0, 2))) || null;
+    }
+
+    function enfileirarNavegador(falas, { velocidade } = {}) {
+      if (!synth) return Promise.resolve();
+      let ultima = null;
+      for (const f of falas) {
+        const lang = f.idioma === 'es' ? 'es-ES' : 'pt-BR';
+        for (const parte of dividirFala(f.texto)) {
+          const u = new SpeechSynthesisUtterance(parte);
+          u.lang = lang;
+          const v = vozDoNavegador(lang);
+          if (v) u.voice = v;
+          u.rate = ritmo(velocidade);
+          synth.speak(u);
+          ultima = u;
+        }
+      }
+      if (!ultima) return Promise.resolve();
+      return new Promise((resolve) => { ultima.onend = resolve; ultima.onerror = resolve; });
+    }
+
+    const usarClaude = (opcoes) => tts && tem.vozClaude && !(opcoes && opcoes.navegador);
+
+    async function falar(falas, opcoes = {}) {
+      if (!falas || !falas.length) return;
+      if (usarClaude(opcoes)) {
+        try { await tts.speak(linhas(falas, opcoes)); return; } catch (e) {
+          if (e && e.code === 'not_granted') { tem.vozClaude = false; return enfileirarNavegador(falas, opcoes); }
+          return;
+        }
+      }
+      return enfileirarNavegador(falas, opcoes);
+    }
+
+    function adicionarFala(fala, opcoes = {}) {
+      if (!fala) return Promise.resolve();
+      if (usarClaude(opcoes)) {
+        return Promise.resolve(tts.add(linhas([fala], opcoes))).catch((e) => {
+          if (e && e.code === 'not_granted') { tem.vozClaude = false; return enfileirarNavegador([fala], opcoes); }
+        });
+      }
+      return enfileirarNavegador([fala], opcoes);
+    }
+
+    function pararFala() {
+      try { if (tts) tts.stop(); } catch (e) { /* nada tocando */ }
+      try { if (synth) synth.cancel(); } catch (e) { /* idem */ }
+    }
+
+    let maos = {};
+    let registrado = false;
+    let ligado = false;
+    function ouvir(handlers = {}) {
+      if (!dictation || !tem.microfone) return Promise.reject(Object.assign(new Error('Sem microfone'), { code: 'not_granted' }));
+      maos = handlers;
+      if (!registrado) {
+        registrado = true;
+        dictation.onPartial(({ text }) => { if (maos.aoParcial) maos.aoParcial(text); });
+        dictation.onFinal(({ text }) => { if (maos.aoFinal) maos.aoFinal(text); });
+        dictation.onState(({ state, reason }) => { ligado = state === 'listening'; if (maos.aoEstado) maos.aoEstado(state, reason); });
+      }
+      ligado = true;
+      return Promise.resolve(dictation.start()).catch((e) => {
+        ligado = false;
+        if (e && e.code === 'not_granted') tem.microfone = false;
+        throw e;
+      });
+    }
+
+    async function pararOuvir() {
+      if (!dictation || !ligado) return;
+      ligado = false;
+      try { await dictation.stop(); } catch (e) { /* já parado */ }
+    }
+
+    async function estadoDesktop() {
+      try { return desktop && desktop.install ? await desktop.install.state() : null; } catch (e) { return null; }
+    }
+    async function instalar() {
+      if (!desktop || !desktop.install) return;
+      const estado = await estadoDesktop();
+      if (estado === 'installed' && desktop.install.open) return desktop.install.open();
+      return desktop.install.request();
+    }
+
+    return { tem, db, perguntar, falar, adicionarFala, pararFala, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
+  }
+
+  const Plataforma = { dividirFala, criarPlataforma };
+  if (typeof module === 'object' && module.exports) module.exports = Plataforma; else window.Plataforma = Plataforma;
+})();

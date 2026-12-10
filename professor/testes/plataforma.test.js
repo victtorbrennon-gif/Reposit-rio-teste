@@ -1,0 +1,26 @@
+const test = require('node:test'); const assert = require('node:assert');
+const Pl = require('../plataforma.js');
+test('dividirFala respeita 2000 e corta em fim de frase', () => {
+  const partes = Pl.dividirFala('Hola, ¿qué tal estáis hoy? '.repeat(150));
+  assert.ok(partes.length >= 2 && partes.every((p) => p.length <= 2000));
+  assert.ok(partes.every((p) => /[?.!…]$/.test(p.trim())));
+  assert.deepStrictEqual(Pl.dividirFala('curta'), ['curta']);
+});
+test('criarPlataforma sem claude: tudo desligado', async () => {
+  const p = await Pl.criarPlataforma(null);
+  assert.deepStrictEqual(p.tem, { professor: false, vozClaude: false, microfone: false, dados: false });
+});
+test('perguntar repassa streaming e código de erro', async () => {
+  const sample = async (m, o) => { o.onText({ text: '@pt Oi' }); return { text: '@pt Oi\n', truncated: false }; };
+  const p = await Pl.criarPlataforma({ use: async (n) => (n === 'sample' ? sample : null) });
+  let visto = ''; assert.strictEqual(await p.perguntar([{ role: 'user', content: 'x' }], { aoTexto: (t) => { visto = t; } }), '@pt Oi\n');
+  assert.strictEqual(visto, '@pt Oi');
+  const ruim = await Pl.criarPlataforma({ use: async (n) => (n === 'sample' ? async () => { throw { code: 'rate_limited' }; } : null) });
+  await assert.rejects(ruim.perguntar([], {}), { code: 'rate_limited' });
+});
+test('falar manda linhas com idioma, voz e ritmo', async () => {
+  const ditas = []; const tts = { speak: async (l) => { ditas.push(l); }, add: async () => {}, stop() {}, onState() {} };
+  const p = await Pl.criarPlataforma({ use: async (n) => (n === 'tts' ? tts : null) });
+  await p.falar([{ idioma: 'es', texto: 'Hola.' }, { idioma: 'pt-BR', texto: 'Oi.' }], { voz: 'airy', velocidade: 0.9, navegador: false });
+  assert.deepStrictEqual(ditas[0], [{ text: 'Hola.', language: 'es', voice: 'airy', rate: 0.9 }, { text: 'Oi.', language: 'pt-BR', voice: 'airy', rate: 0.9 }]);
+});
