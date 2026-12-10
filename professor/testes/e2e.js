@@ -232,6 +232,26 @@ const esperarServidor = () => new Promise((resolve, reject) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     const claro = await fundo('light');
     ok(escuro === 'rgb(20, 18, 16)' && claro === 'rgb(251, 248, 243)', '19. o tema do Claude (data-theme) vale nos dois sentidos', `${escuro} / ${claro}`);
+
+    // 20. app aberto de um dia para o outro
+    await page.click('#sair');
+    await tela('inicio');
+    const antes20 = JSON.stringify((await dump())['professor/turma/aulas/2026-12-12']);
+    await page.clock.setSystemTime(new Date('2026-12-13T08:00:00'));
+    const n20 = (await chamadas()).length;
+    await page.click('#comecar');
+    const virou = await page.waitForFunction(() => { const b = document.querySelector('#tela[data-tela="inicio"] #comecar'); return b && b.textContent.trim() === 'Começar a aula de hoje'; }, null, { timeout: 5000 }).then(() => true, () => false);
+    ok(virou && (await chamadas()).length === n20 && JSON.stringify((await dump())['professor/turma/aulas/2026-12-12']) === antes20,
+      '20a. "Continuar" de ontem, clicado hoje, não continua a aula de ontem: o início se atualiza');
+    await page.evaluate(() => window.__db.doc('professor/turma/aulas/2026-12-13').set({ data: '2026-12-13', terminada: true, estado: null, presentes: ['aluno1', 'aluno2'], tarefa: null }));
+    await page.reload();
+    await tela('inicio');
+    const feitaHoje = await page.isVisible('text=A aula de hoje está feita.');
+    await page.clock.setSystemTime(new Date('2026-12-14T08:00:00'));
+    await page.clock.runFor(61000);
+    const voltou = await page.waitForSelector('#comecar', { timeout: 5000 }).then(() => true, () => false);
+    ok(feitaHoje && voltou, '20b. o início aberto passa da meia-noite e oferece a aula do novo dia');
+    ok(erros.length === 0, '20c. nenhum erro no console', erros.join(' || '));
   } catch (e) {
     console.log('x erro no teste:', e.message.split('\n')[0]);
     falhas++;

@@ -192,6 +192,7 @@
       instalar));
     mostrar('inicio', ...blocos);
     plat.desktop().then((s) => { if (s === 'available') instalar.hidden = false; });
+    relogio = setInterval(() => { if (hoje() !== preparo.dia) carregarInicio(); }, 60000);
   }
 
   // ---------- começar ----------
@@ -220,6 +221,8 @@
   const deps = () => ({ perguntar: plat.perguntar, agora: () => Date.now() });
 
   function comecarAula(continuar) {
+    // A tela pode ter ficado aberta de um dia para o outro: com o dia novo, relê tudo em vez de usar a data de ontem.
+    if (hoje() !== preparo.dia) return carregarInicio();
     if (continuar) {
       aula = AulaMod.Aula.restaurar(aulaHoje.estado, deps());
       telaAula();

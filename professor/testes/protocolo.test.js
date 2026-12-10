@@ -36,3 +36,7 @@ test('diagnóstico e checagem', () => {
 test('falasCompletas só pega linhas terminadas', () => {
   assert.deepStrictEqual(P.falasCompletas('@pt Olá.\n@es ¿Qué'), [{ idioma: 'pt-BR', texto: 'Olá.' }]);
 });
+test('nível com o título da unidade junto fica só com o id', () => {
+  const r = P.lerResposta('@nivel Victor | a1-03 Números y datos\n@nivel Márcia | Unidade A2-01 (Lo que he hecho hoy)', AL);
+  assert.deepStrictEqual(r.nivel, { v: 'a1-03', m: 'a2-01' });
+});

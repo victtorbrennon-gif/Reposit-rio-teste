@@ -76,7 +76,7 @@
         }
         case 'nivel': {
           const id = aluno(f[0]);
-          if (id && f[1]) r.nivel[id] = chave(f[1]);
+          if (id && f[1]) { const k = chave(f[1]); const m = k.match(/\b([ab][12]-\d{2})\b/); r.nivel[id] = m ? m[1] : k; }
           break;
         }
         case 'checagem': {
