@@ -117,8 +117,34 @@
 
     const vozDoNavegador = (lang) => melhorVoz(synth ? synth.getVoices() : [], lang);
 
-    function enfileirarNavegador(falas, { velocidade } = {}) {
+    // O Chrome carrega a lista de vozes depois: perguntar cedo dá lista vazia e cai na voz padrão (a robótica).
+    let listaPronta = null;
+    let paradas = 0;
+    function vozesProntas() {
       if (!synth) return Promise.resolve();
+      if ((synth.getVoices() || []).length) return Promise.resolve();
+      if (!listaPronta) {
+        listaPronta = new Promise((resolve) => {
+          const pronto = () => { clearTimeout(t); if (synth.removeEventListener) synth.removeEventListener('voiceschanged', pronto); listaPronta = null; resolve(); };
+          const t = setTimeout(pronto, 2000);
+          if (synth.addEventListener) synth.addEventListener('voiceschanged', pronto);
+        });
+      }
+      return listaPronta;
+    }
+    vozesProntas();
+
+    async function vozesDoNavegador() {
+      await vozesProntas();
+      const nome = (lang) => { const v = vozDoNavegador(lang); return v ? v.name : null; };
+      return { pt: nome('pt-BR'), es: nome('es-ES') };
+    }
+
+    async function enfileirarNavegador(falas, { velocidade } = {}) {
+      if (!synth) return;
+      const vez = paradas;
+      await vozesProntas();
+      if (vez !== paradas) return;
       let ultima = null;
       for (const f of falas.flatMap(trechos).map(paraVoz)) {
         const lang = f.idioma === 'es' ? 'es-ES' : 'pt-BR';
@@ -160,6 +186,7 @@
     }
 
     function pararFala() {
+      paradas++;
       try { if (tts) tts.stop(); } catch (e) { /* nada tocando */ }
       try { if (synth) synth.cancel(); } catch (e) { /* idem */ }
     }
@@ -200,7 +227,7 @@
       return desktop.install.request();
     }
 
-    return { tem, db, perguntar, falar, adicionarFala, pararFala, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
+    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
   }
 
   const Plataforma = { dividirFala, melhorVoz, criarPlataforma };

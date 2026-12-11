@@ -120,8 +120,19 @@
           ? 'A voz do Claude não está disponível agora. A escolha fica guardada; enquanto isso, o professor usa a voz do navegador. Recarregue a página para tentar de novo.'
           : 'O teste toca uma frase em português e uma em espanhol, como na aula.';
     };
-    voz.addEventListener('change', explicarVoz);
+    // Com a voz do navegador, mostra quais vozes o professor achou neste computador.
+    const vozesUsadas = h('p', { id: 'vozes-usadas', class: 'muted peq', hidden: true });
+    const mostrarVozes = async () => {
+      vozesUsadas.hidden = true;
+      if (voz.value !== 'navegador' || !plat.vozesDoNavegador) return;
+      const v = await plat.vozesDoNavegador();
+      if (voz.value !== 'navegador') return;
+      vozesUsadas.textContent = `Vozes deste computador: português, ${v.pt || 'nenhuma (fica a voz padrão)'}; espanhol, ${v.es || 'nenhuma (fica a voz padrão)'}.`;
+      vozesUsadas.hidden = false;
+    };
+    voz.addEventListener('change', () => { explicarVoz(); mostrarVozes(); });
     explicarVoz();
+    mostrarVozes();
     const salvar = h('button', { id: 'salvar', class: 'btn grande', type: 'submit', texto: rotuloSalvar });
     const ler = () => ({ nomes: [nome1.value.trim(), nome2.value.trim()], voz: voz.value, velocidade: Number(velocidade.value) });
     const conferir = () => { salvar.disabled = !ler().nomes.every(Boolean); };
@@ -150,7 +161,7 @@
       h('label', { for: 'nome1', texto: 'Aluno 1' }), nome1,
       h('label', { for: 'nome2', texto: 'Aluno 2' }), nome2),
     h('fieldset', {}, h('legend', { texto: 'A voz do professor' }),
-      h('label', { for: 'voz', texto: 'Voz' }), h('div', { class: 'linha' }, voz, testar), dicaVoz,
+      h('label', { for: 'voz', texto: 'Voz' }), h('div', { class: 'linha' }, voz, testar), dicaVoz, vozesUsadas,
       h('label', { for: 'velocidade', texto: 'Velocidade da fala' }), velocidade),
     erro, salvar);
     return form;

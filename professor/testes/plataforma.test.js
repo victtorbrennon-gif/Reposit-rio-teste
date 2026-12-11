@@ -55,3 +55,37 @@ test('o «y» sozinho em espanhol é falado como "i", nunca soletrado', async ()
   await p.falar([{ idioma: 'pt-BR', texto: 'Eu e você.' }], { voz: 'buttery' });
   assert.deepStrictEqual(ditas[1].map((l) => l.text), ['Eu e você.']);
 });
+test('voz do navegador espera a lista de vozes do Chrome carregar', async () => {
+  const ouvintes = []; let vozes = []; const faladas = [];
+  globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  globalThis.speechSynthesis = {
+    getVoices: () => vozes,
+    addEventListener: (ev, fn) => { if (ev === 'voiceschanged') ouvintes.push(fn); },
+    removeEventListener() {},
+    speak: (u) => { faladas.push(u); setTimeout(() => u.onend && u.onend(), 0); },
+    cancel() {},
+  };
+  try {
+    const p = await Pl.criarPlataforma(null);
+    setTimeout(() => {
+      vozes = [{ name: 'Microsoft Helena - Spanish (Spain)', lang: 'es-ES' }, { name: 'Google español', lang: 'es-ES' }, { name: 'Google português do Brasil', lang: 'pt-BR' }];
+      ouvintes.forEach((f) => f());
+    }, 50);
+    await p.falar([{ idioma: 'es', texto: 'Hola.' }], { navegador: true });
+    assert.strictEqual(faladas[0].voice && faladas[0].voice.name, 'Google español');
+    assert.deepStrictEqual(await p.vozesDoNavegador(), { pt: 'Google português do Brasil', es: 'Google español' });
+  } finally { delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; }
+});
+test('parar a fala enquanto espera as vozes não deixa a fala começar depois', async () => {
+  const ouvintes = []; let vozes = []; const faladas = [];
+  globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  globalThis.speechSynthesis = { getVoices: () => vozes, addEventListener: (ev, fn) => ouvintes.push(fn), removeEventListener() {}, speak: (u) => faladas.push(u), cancel() {} };
+  try {
+    const p = await Pl.criarPlataforma(null);
+    const fala = p.falar([{ idioma: 'es', texto: 'Hola.' }], { navegador: true });
+    p.pararFala();
+    vozes = [{ name: 'Google español', lang: 'es-ES' }]; ouvintes.forEach((f) => f());
+    await fala;
+    assert.strictEqual(faladas.length, 0);
+  } finally { delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; }
+});
