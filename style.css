@@ -707,3 +707,15 @@ html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-f
 .esp-habits li span { line-height: 1.5; }
 @media (max-width: 380px) { .tabs button { font-size: .6rem; letter-spacing: -.01em; } }
 .study-switch { margin: 0 0 12px; }
+
+/* ---------- vidro de verdade (glass.js, WebGL2) na barra de abas ----------
+   A aba escolhida tem um destaque liso (data-glass-highlight); ao trocar de aba ele some e uma
+   lente de vidro desliza até a nova, aumentando e entortando o que passa por baixo. */
+html[data-real-glass] .tabs button { position: relative; isolation: isolate; }
+html[data-real-glass] .tabs button.active { background: none; box-shadow: none; }
+.tab-hl {
+  position: absolute; inset: 0; z-index: -1; border-radius: 22px; pointer-events: none;
+  background: color-mix(in srgb, var(--card), var(--text) 12%);
+}
+.tabs[data-glass-moving] .tab-hl { opacity: 0; }
+.tabs[data-glass-traveling] button.active { color: var(--muted); transition: none; }

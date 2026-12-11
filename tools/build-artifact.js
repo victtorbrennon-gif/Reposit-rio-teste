@@ -18,11 +18,12 @@ const page = [
   '<meta name="claude:search" content="App de rotina diária em português: checklist do dia separado em manhã, tarde e noite, treino com séries e cargas, trilhas de estudo, plano mês a mês para morar na Espanha, finanças e dicas. Tema escuro com cartões, anéis de progresso e abas na parte de baixo. Parecido com um planner, um app de hábitos ou um diário de treino.">',
   '<style>\n' + read('style.css') + '\n</style>',
   body
-    .replace('<script src="plan.js"></script>', inline('plan.js'))
-    .replace('<script src="app.js"></script>', inline('app.js'))
+    .replace('<script src="glass.js"></script>', () => inline('glass.js'))
+    .replace('<script src="plan.js"></script>', () => inline('plan.js'))
+    .replace('<script src="app.js"></script>', () => inline('app.js'))
     .trim(),
 ].join('\n');
-if (/src="(plan|app)\.js"/.test(page)) throw new Error('script não foi embutido');
+if (/src="(glass|plan|app)\.js"/.test(page)) throw new Error('script não foi embutido');
 fs.mkdirSync(path.join(root, 'artifact'), { recursive: true });
 fs.writeFileSync(path.join(root, 'artifact', 'minha-rotina.html'), page + '\n');
 console.log(`artifact/minha-rotina.html: ${(page.length / 1024).toFixed(0)} KB`);

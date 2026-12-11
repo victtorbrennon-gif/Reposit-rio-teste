@@ -519,6 +519,47 @@ function applySkin(skin) {
   document.documentElement.toggleAttribute('data-glass', !!state.glass);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : s === 'floresta' ? '#0d0f0e' : '#4f46e5');
+  syncRealGlass();
+}
+
+// ---------- Vidro de verdade (WebGL2, glass.js) ----------
+// Com o Modo Vidro ligado, a barra de abas vira vidro que entorta o que passa por baixo e a aba
+// escolhida vira uma lente que desliza até a próxima. Sem WebGL2 (ou sem glass.js) fica o visual em CSS.
+let realGlass = null;
+function placeTabHighlight() {
+  const nav = $('.tabs');
+  nav.querySelectorAll('[data-glass-highlight]').forEach((h) => h.remove());
+  nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.classList.contains('active'))));
+  const on = nav.querySelector('button.active');
+  if (on) on.prepend(el('span', { class: 'tab-hl', 'data-glass-highlight': '', 'aria-hidden': 'true' }));
+}
+function syncRealGlass() {
+  const want = !!state.glass && !!window.LiquidGlass;
+  const skin = document.documentElement.dataset.skin;
+  if (realGlass && (!want || realGlass.skin !== skin)) {
+    realGlass.layer.destroy(); realGlass.lens.destroy(); realGlass = null;
+    const nav = $('.tabs');
+    nav.querySelectorAll('[data-glass-highlight]').forEach((h) => h.remove());
+    delete document.documentElement.dataset.realGlass;
+  }
+  if (!want || realGlass) return;
+  try {
+    if (!window.LiquidGlass.supported()) return;
+    const nav = $('.tabs');
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('data-glass-host', '');
+    nav.querySelectorAll('button').forEach((b) => b.setAttribute('role', 'tab'));
+    placeTabHighlight();
+    realGlass = {
+      skin,
+      layer: window.LiquidGlass.layer(nav, { material: 'clear', swell: false, pull: false, tint: 0.3, blur: 2 }),
+      lens: window.LiquidGlass.lens(nav, { value: currentView }),
+    };
+    document.documentElement.dataset.realGlass = '';
+  } catch (e) {
+    console.warn('vidro WebGL indisponível', e);
+    realGlass = null;
+  }
 }
 function renderSkins() {
   const box = $('#skins');
@@ -1959,6 +2000,7 @@ function show(view) {
   document.body.dataset.view = view;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  if (realGlass) { placeTabHighlight(); realGlass.lens.update({ value: view }); }
   renderAll();
   window.scrollTo(0, 0);
 }

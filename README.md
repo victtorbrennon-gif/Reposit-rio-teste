@@ -2,7 +2,7 @@
 
 App pessoal para acompanhar a rotina diária.
 
-**App atual:** https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH, publicado como artifact do Claude. Os dados ficam salvos online, no banco do artifact (`app/config` e `days/AAAA-MM-DD`), e o Claude consegue ler para as revisões semanais. Para gerar o arquivo publicado: `node tools/build-artifact.js` (sai em `artifact/minha-rotina.html`). Antes de publicar, confira se o código aqui está igual ao publicado: mudanças feitas direto no artifact precisam ser trazidas para cá primeiro, senão somem.
+**App atual:** https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH, publicado como artifact do Claude. Os dados ficam salvos online, no banco do artifact (`app/config` e `days/AAAA-MM-DD`), e o Claude consegue ler para as revisões semanais. Para gerar o arquivo publicado: `npm install` (uma vez) e `npm run build`, ou só `node tools/build-artifact.js` se `glass/` não mudou (sai em `artifact/minha-rotina.html`). Antes de publicar, confira se o código aqui está igual ao publicado: mudanças feitas direto no artifact precisam ser trazidas para cá primeiro, senão somem.
 
 A versão do GitHub Pages (PWA, dados só no aparelho) continua no ar só para mover os dados para o app novo e para servir os calendários `.ics`.
 
@@ -13,7 +13,7 @@ A versão do GitHub Pages (PWA, dados só no aparelho) continua no ar só para m
 - **Dicas**: lista "Antes de começar", lista de compras e guias de suplementos, alimentação, marmitas, sono, pele, trajeto, moto e renda extra (conteúdo em `plan.js`).
 - **Espanha**: calendário mês a mês do plano de mudança (setembro de 2029), com quem faz cada tarefa, hábitos de todo mês e progresso.
 - **Finanças**: resumo do mês, dívidas, contas, passo a passo e meta de reserva. Os valores ficam só no banco do artifact, na área privada do usuário (`data/users/<id>/finance`); nada disso vai para o código.
-- **Mais**: progresso, edição da rotina (atividades, horários e dias), tema (Floresta, o padrão: 60% preto grafite, 30% verde-floresta e 10% âmbar; Vinho; Amanhecer; Rubro-negro), Modo Vidro (visual de vidro em CSS, por cima de qualquer tema), lembretes e ajustes.
+- **Mais**: progresso, edição da rotina (atividades, horários e dias), tema (Floresta, o padrão: 60% preto grafite, 30% verde-floresta e 10% âmbar; Vinho; Amanhecer; Rubro-negro), Modo Vidro (por cima de qualquer tema: cartões de vidro em CSS e, com WebGL2, a barra de abas de vidro de verdade, que entorta o que passa por baixo, com a aba escolhida numa lente que desliza; código em `glass/`, créditos em `glass/ATTRIBUTION.md`), lembretes e ajustes.
 - **Progresso** (dentro de Mais): sequência de dias com 80% ou mais, média dos últimos 7 dias, gráfico da semana, mapa dos últimos 30 dias, desempenho por atividade e registro semanal de peso e cintura. Também tem backup (exportar e importar JSON) e a meta de água.
 
 ## Como rodar
