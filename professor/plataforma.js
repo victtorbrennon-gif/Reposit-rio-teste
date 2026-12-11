@@ -79,6 +79,12 @@
     return melhor;
   }
 
+  // Só na hora de falar: o «y» sozinho do espanhol soa "i", e algumas vozes o soletram ("ípsilon"). A tela mostra o texto original.
+  function paraVoz(f) {
+    if (f.idioma !== 'es') return f;
+    return { ...f, texto: String(f.texto).replace(/(^|[^\p{L}\p{N}])([yY])(?![\p{L}\p{N}])/gu, (m, antes, y) => antes + (y === 'Y' ? 'I' : 'i')) };
+  }
+
   async function criarPlataforma(claude = (typeof window !== 'undefined' ? window.claude : null)) {
     const usar = (nome) => (claude && typeof claude.use === 'function' ? comPrazo(claude.use(nome), PRAZO_USE) : Promise.resolve(null));
     const [sample, tts, dictation, db, desktop] = await Promise.all(['sample', 'tts', 'dictation', 'db', 'desktop'].map(usar));
@@ -101,7 +107,7 @@
     const ritmo = (v) => Math.min(1.5, Math.max(0.7, Number(v) || 1));
 
     function linhas(falas, { voz, velocidade } = {}) {
-      return falas.flatMap(trechos).flatMap((f) => dividirFala(f.texto).map((text) => {
+      return falas.flatMap(trechos).map(paraVoz).flatMap((f) => dividirFala(f.texto).map((text) => {
         const l = { text, language: f.idioma === 'es' ? 'es' : 'pt-BR' };
         if (voz) l.voice = voz;
         l.rate = ritmo(velocidade);
@@ -114,7 +120,7 @@
     function enfileirarNavegador(falas, { velocidade } = {}) {
       if (!synth) return Promise.resolve();
       let ultima = null;
-      for (const f of falas.flatMap(trechos)) {
+      for (const f of falas.flatMap(trechos).map(paraVoz)) {
         const lang = f.idioma === 'es' ? 'es-ES' : 'pt-BR';
         for (const parte of dividirFala(f.texto)) {
           const u = new SpeechSynthesisUtterance(parte);

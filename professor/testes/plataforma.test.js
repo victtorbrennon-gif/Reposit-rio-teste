@@ -28,7 +28,7 @@ test('espanhol entre «» numa fala em português é lido em espanhol', async ()
   const ditas = []; const tts = { speak: async (l) => { ditas.push(l); }, add: async (l) => { ditas.push(l); }, stop() {}, onState() {} };
   const p = await Pl.criarPlataforma({ use: async (n) => (n === 'tts' ? tts : null) });
   await p.adicionarFala({ idioma: 'pt-BR', texto: 'Em espanhol, o nosso "e" vira «y»: «Brennon y Rarissa».' }, { voz: 'airy', velocidade: 1 });
-  assert.deepStrictEqual(ditas[0].map((l) => [l.language, l.text]), [['pt-BR', 'Em espanhol, o nosso "e" vira'], ['es', 'y'], ['es', 'Brennon y Rarissa']]);
+  assert.deepStrictEqual(ditas[0].map((l) => [l.language, l.text]), [['pt-BR', 'Em espanhol, o nosso "e" vira'], ['es', 'i'], ['es', 'Brennon i Rarissa']]);
   await p.falar([{ idioma: 'es', texto: '«Me llamo Ana», dice ella.' }], {});
   assert.deepStrictEqual(ditas[1].map((l) => [l.language, l.text]), [['es', '«Me llamo Ana», dice ella.']]);
 });
@@ -46,4 +46,12 @@ test('melhorVoz escolhe a voz mais natural e feminina da língua', () => {
   assert.strictEqual(Pl.melhorVoz([v('eSpeak Spanish', 'es'), v('Paulina', 'es-MX')], 'es-ES').name, 'Paulina');
   assert.strictEqual(Pl.melhorVoz([v('Google US English', 'en-US')], 'es-ES'), null);
   assert.strictEqual(Pl.melhorVoz([], 'pt-BR'), null);
+});
+test('o «y» sozinho em espanhol é falado como "i", nunca soletrado', async () => {
+  const ditas = []; const tts = { speak: async (l) => { ditas.push(l); }, add: async (l) => { ditas.push(l); }, stop() {}, onState() {} };
+  const p = await Pl.criarPlataforma({ use: async (n) => (n === 'tts' ? tts : null) });
+  await p.falar([{ idioma: 'es', texto: '¿Y viste también «La casa de papel»? Yo entreno y voy, muy bien. Hoy y mañana… y.' }], { voz: 'buttery' });
+  assert.deepStrictEqual(ditas[0].map((l) => l.text), ['¿I viste también «La casa de papel»? Yo entreno i voy, muy bien. Hoy i mañana… i.']);
+  await p.falar([{ idioma: 'pt-BR', texto: 'Eu e você.' }], { voz: 'buttery' });
+  assert.deepStrictEqual(ditas[1].map((l) => l.text), ['Eu e você.']);
 });
