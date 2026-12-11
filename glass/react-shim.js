@@ -141,6 +141,8 @@ export function mount(Component, host, props = {}) {
   }
   render();
   return {
+    /** O <canvas> do vidro; se sumir de dentro do host (a lista foi redesenhada), monte de novo. */
+    get canvas() { return inst.nodes.find((n) => n.nodeName === 'CANVAS') || null; },
     update(next) { inst.props = { ...inst.props, ...next }; render(); },
     destroy() {
       if (inst.dead) return;

@@ -533,13 +533,105 @@ function placeTabHighlight() {
   const on = nav.querySelector('button.active');
   if (on) on.prepend(el('span', { class: 'tab-hl', 'data-glass-highlight': '', 'aria-hidden': 'true' }));
 }
+// Cartões de vidro: cada cartão na tela ganha o vidro do GlassCard, na cor do tema. As listas são
+// redesenhadas a cada toque, então um observador monta o vidro nos cartões novos e solta o dos que
+// saíram. Atrás de tudo fica um fundo de luzes (.glass-bg) que rola com a página: é ele que a borda
+// dos cartões entorta. Rolando junto, o vidro não precisa redesenhar enquanto a página rola.
+const GLASS_CARDS = '.card:not(.ask), .task, .exc, .stat, .skin, .glass-toggle';
+// Vidro leve: se a rolagem ficar lenta neste aparelho, as linhas (tarefas e exercícios) voltam para o
+// vidro em CSS e só os cartões grandes continuam com o vidro de verdade. Fica guardado só neste aparelho.
+const GLASS_LITE_CARDS = '.card:not(.ask), .stat, .skin, .glass-toggle';
+const GLASS_LITE_KEY = 'minha-rotina-vidro-leve';
+let glassLite = (() => { try { return localStorage.getItem(GLASS_LITE_KEY) === '1'; } catch (e) { return false; } })();
+function glassCards() {
+  const mounted = new Map(); // host -> instância
+  const cs = getComputedStyle(document.documentElement);
+  const tintColor = cs.getPropertyValue('--card').trim() || undefined;
+  const dark = cs.colorScheme.includes('dark');
+  const bg = el('div', { class: 'glass-bg', 'aria-hidden': 'true' });
+  document.body.prepend(bg);
+  const ORB_COLORS = ['--hero-dawn', '--accent', '--mu-s', '--hero-sun'];
+  let orbsFor = 0;
+  function layoutOrbs() {
+    const h = Math.max(document.body.scrollHeight, innerHeight);
+    if (Math.abs(h - orbsFor) < 200) return;
+    orbsFor = h;
+    bg.innerHTML = '';
+    // Luzes espalhadas pela página toda, sempre nas mesmas posições (sem sorteio): nas cores do tema.
+    for (let i = 0, y = 40; y < h; i++, y += 260) {
+      const size = 150 + ((i * 53) % 110);
+      const left = [6, 58, 22, 70, 2, 44][i % 6];
+      bg.append(el('i', { style: `top:${y}px;left:${left}%;width:${size}px;height:${size}px;background:radial-gradient(circle, var(${ORB_COLORS[i % ORB_COLORS.length]}) 0%, var(${ORB_COLORS[i % ORB_COLORS.length]}) 52%, transparent 71%)` }));
+    }
+  }
+  function scan() {
+    layoutOrbs();
+    const wanted = glassLite ? GLASS_LITE_CARDS : GLASS_CARDS;
+    for (const [host, inst] of mounted) {
+      if (!host.isConnected || !inst.canvas || inst.canvas.parentElement !== host || !host.matches(wanted)) {
+        inst.destroy(); mounted.delete(host); host.removeAttribute('data-glass-host');
+      }
+    }
+    for (const host of document.querySelectorAll(wanted)) {
+      if (mounted.has(host) || host.closest('.tabs')) continue;
+      // Vidro dentro de vidro não: só o cartão de fora.
+      const outer = host.parentElement && host.parentElement.closest(GLASS_CARDS);
+      if (outer) continue;
+      host.setAttribute('data-glass-host', '');
+      mounted.set(host, window.LiquidGlass.card(host, { tintColor, darkTint: dark ? 0.7 : undefined, tint: dark ? undefined : 0.75 }));
+    }
+  }
+  let queued = 0;
+  const mo = new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; scan(); }); });
+  mo.observe(document.querySelector('main'), { childList: true, subtree: true });
+  const ro = new ResizeObserver(() => layoutOrbs());
+  ro.observe(document.body);
+  // Mede a rolagem: com a mediana dos quadros acima de 25 ms (menos de 40 por segundo), passa para o vidro leve.
+  let lastScroll = 0, watching = false, samples = [], judged = glassLite;
+  const onScroll = () => {
+    lastScroll = performance.now();
+    if (judged || watching) return;
+    watching = true;
+    let prev = 0;
+    const tick = (t) => {
+      if (prev) samples.push(t - prev);
+      prev = t;
+      if (samples.length >= 45) {
+        judged = true; watching = false;
+        const sorted = samples.slice().sort((a, b) => a - b);
+        if (sorted[Math.floor(sorted.length / 2)] > 25) {
+          glassLite = true;
+          try { localStorage.setItem(GLASS_LITE_KEY, '1'); } catch (e) { /* ignora */ }
+          scan();
+          toast('Vidro leve neste aparelho: as tarefas usam o vidro simples para a rolagem não travar');
+        }
+        return;
+      }
+      // Segue medindo até 600 ms depois da última rolagem: num aparelho lento um quadro passa de 200 ms.
+      if (performance.now() - lastScroll < 600) requestAnimationFrame(tick);
+      else watching = false;
+    };
+    requestAnimationFrame(tick);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  scan();
+  return {
+    stop() {
+      removeEventListener('scroll', onScroll);
+      mo.disconnect(); ro.disconnect(); cancelAnimationFrame(queued);
+      for (const [host, inst] of mounted) { inst.destroy(); host.removeAttribute('data-glass-host'); }
+      mounted.clear(); bg.remove();
+    },
+  };
+}
 function syncRealGlass() {
   const want = !!state.glass && !!window.LiquidGlass;
   const skin = document.documentElement.dataset.skin;
   if (realGlass && (!want || realGlass.skin !== skin)) {
-    realGlass.layer.destroy(); realGlass.lens.destroy(); realGlass = null;
+    realGlass.layer.destroy(); realGlass.lens.destroy(); realGlass.cards.stop(); realGlass = null;
     const nav = $('.tabs');
     nav.querySelectorAll('[data-glass-highlight]').forEach((h) => h.remove());
+    nav.removeAttribute('data-glass-host');
     delete document.documentElement.dataset.realGlass;
   }
   if (!want || realGlass) return;
@@ -552,8 +644,9 @@ function syncRealGlass() {
     placeTabHighlight();
     realGlass = {
       skin,
-      layer: window.LiquidGlass.layer(nav, { material: 'clear', swell: false, pull: false, tint: 0.3, blur: 2 }),
+      layer: window.LiquidGlass.layer(nav, { material: 'clear', swell: false, pull: false, tint: 0.3, blur: 2, except: 'main canvas' }),
       lens: window.LiquidGlass.lens(nav, { value: currentView }),
+      cards: glassCards(),
     };
     document.documentElement.dataset.realGlass = '';
   } catch (e) {
@@ -577,7 +670,10 @@ function renderSkins() {
   if (g) {
     g.setAttribute('aria-pressed', String(!!state.glass));
     g.onclick = () => {
-      state.glass = !state.glass; applySkin(state.skin); save(); renderSkins();
+      state.glass = !state.glass;
+      // Religar o vidro mede a rolagem de novo (o vidro leve pode ter sido escolhido num momento ruim).
+      if (state.glass) { glassLite = false; try { localStorage.removeItem(GLASS_LITE_KEY); } catch (e) { /* ignora */ } }
+      applySkin(state.skin); save(); renderSkins();
       toast(state.glass ? 'Modo Vidro ligado ✓' : 'Modo Vidro desligado');
     };
   }

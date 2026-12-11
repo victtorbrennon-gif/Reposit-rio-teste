@@ -719,3 +719,16 @@ html[data-real-glass] .tabs button.active { background: none; box-shadow: none; 
 }
 .tabs[data-glass-moving] .tab-hl { opacity: 0; }
 .tabs[data-glass-traveling] button.active { color: var(--muted); transition: none; }
+
+/* ---------- cartões de vidro de verdade ----------
+   Fundo de luzes que rola com a página: a borda de cada cartão de vidro entorta essas luzes. */
+html[data-real-glass] body { position: relative; }
+html[data-real-glass] body::before { display: none; }
+.glass-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.glass-bg i { position: absolute; border-radius: 50%; opacity: .5; }
+html[data-real-glass] .card, html[data-real-glass] .task, html[data-real-glass] .exc,
+html[data-real-glass] .stat, html[data-real-glass] .skin, html[data-real-glass] .glass-toggle { border-radius: 22px; }
+/* Antes do vidro desenhar (e no vidro leve), os cartões ficam com vidro em CSS sobre as luzes. */
+html[data-real-glass] :is(.card, .task, .exc, .stat, .skin, .glass-toggle):not([data-glass-ready]) {
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+}
