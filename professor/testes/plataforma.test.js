@@ -89,3 +89,27 @@ test('parar a fala enquanto espera as vozes não deixa a fala começar depois', 
     assert.strictEqual(faladas.length, 0);
   } finally { delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; }
 });
+test('melhorVoz usa a voz escolhida pelo nome e, no português, prefere a mesma família', () => {
+  const v = (name, lang) => ({ name, lang });
+  const vozes = [v('Google español', 'es-ES'), v('Microsoft Helena - Spanish (Spain)', 'es-ES'), v('Microsoft Laura - Spanish (Spain)', 'es-ES'),
+    v('Google português do Brasil', 'pt-BR'), v('Microsoft Maria - Portuguese (Brazil)', 'pt-BR')];
+  assert.strictEqual(Pl.melhorVoz(vozes, 'es-ES', { nome: 'Microsoft Laura - Spanish (Spain)' }).name, 'Microsoft Laura - Spanish (Spain)');
+  assert.strictEqual(Pl.melhorVoz(vozes, 'es-ES', { nome: 'Voz que sumiu' }).name, 'Google español');
+  assert.strictEqual(Pl.melhorVoz(vozes, 'es-ES', { nome: 'Google português do Brasil' }).name, 'Google español');
+  assert.strictEqual(Pl.melhorVoz(vozes, 'pt-BR', { parecida: 'Microsoft Laura - Spanish (Spain)' }).name, 'Microsoft Maria - Portuguese (Brazil)');
+  assert.strictEqual(Pl.melhorVoz(vozes, 'pt-BR', { parecida: 'Google español' }).name, 'Google português do Brasil');
+});
+test('listar vozes de espanhol, da mais natural para a menos, e falar com a escolhida', async () => {
+  const faladas = [];
+  const vozes = [{ name: 'Microsoft Pablo - Spanish (Spain)', lang: 'es-ES' }, { name: 'Google español', lang: 'es-ES' },
+    { name: 'Microsoft Helena - Spanish (Spain)', lang: 'es-ES' }, { name: 'Google português do Brasil', lang: 'pt-BR' }, { name: 'Microsoft Maria - Portuguese (Brazil)', lang: 'pt-BR' }];
+  globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  globalThis.speechSynthesis = { getVoices: () => vozes, addEventListener() {}, removeEventListener() {}, speak: (u) => { faladas.push(u); setTimeout(() => u.onend && u.onend(), 0); }, cancel() {} };
+  try {
+    const p = await Pl.criarPlataforma(null);
+    assert.deepStrictEqual(await p.vozesDeEspanhol(), ['Google español', 'Microsoft Helena - Spanish (Spain)', 'Microsoft Pablo - Spanish (Spain)']);
+    await p.falar([{ idioma: 'pt-BR', texto: 'Oi.' }, { idioma: 'es', texto: 'Hola.' }], { navegador: true, vozEs: 'Microsoft Helena - Spanish (Spain)' });
+    assert.deepStrictEqual(faladas.map((u) => u.voice.name), ['Microsoft Maria - Portuguese (Brazil)', 'Microsoft Helena - Spanish (Spain)']);
+    assert.deepStrictEqual(await p.vozesDoNavegador({ vozEs: 'Microsoft Helena - Spanish (Spain)' }), { pt: 'Microsoft Maria - Portuguese (Brazil)', es: 'Microsoft Helena - Spanish (Spain)' });
+  } finally { delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; }
+});

@@ -274,6 +274,35 @@ const esperarServidor = () => new Promise((resolve, reject) => {
     ok(await page.isVisible('text=A voz do Claude não está disponível agora'), '21b. a aula avisa que está usando a voz do navegador');
     await page.evaluate(() => sessionStorage.removeItem('sem-tts'));
     ok(erros.length === 0, '21c. nenhum erro no console', erros.join(' || '));
+
+    // 22. escolher de ouvido uma voz do navegador: Ajustes lista as vozes de espanhol, testa e guarda a escolhida
+    await page.evaluate(() => sessionStorage.setItem('vozes-falsas', '1'));
+    await page.click('#sair').catch(() => {});
+    await page.reload();
+    await tela('inicio');
+    await page.click('#ir-ajustes');
+    await tela('ajustes');
+    const helena = 'navegador:Microsoft Helena - Spanish (Spain)';
+    await page.waitForSelector(`#voz option[value="${helena}"]`, { state: 'attached', timeout: 5000 });
+    const opcoes = await page.$$eval('#voz option', (os) => os.map((o) => o.value));
+    ok(opcoes.indexOf('navegador:Google español') >= 0 && opcoes.indexOf('navegador:Google español') < opcoes.indexOf(helena) && opcoes.includes('buttery'),
+      '22a. Ajustes lista as vozes do Claude e cada voz de espanhol do navegador, a mais natural primeiro', opcoes.join(' | '));
+    await page.selectOption('#voz', helena);
+    await page.waitForFunction(() => /Helena/.test(document.querySelector('#vozes-usadas').textContent), null, { timeout: 5000 });
+    ok(/Maria/.test(await page.textContent('#vozes-usadas')), '22b. mostra a voz de espanhol escolhida e a de português da mesma família');
+    await page.click('#testar-voz');
+    await page.waitForFunction(() => window.__faladasNavegador.length >= 2, null, { timeout: 5000 });
+    const faladas22 = await page.evaluate(() => window.__faladasNavegador.map((f) => f[0]));
+    ok(faladas22.includes('Microsoft Helena - Spanish (Spain)') && faladas22.includes('Microsoft Maria - Portuguese (Brazil)'), '22c. o teste fala com a voz escolhida', faladas22.join(' | '));
+    await page.click('#salvar');
+    await tela('inicio');
+    const salva22 = (await dump())['professor/turma'].voz;
+    await page.click('#ir-ajustes');
+    await tela('ajustes');
+    await page.waitForSelector(`#voz option[value="${helena}"]`, { state: 'attached', timeout: 5000 });
+    ok(salva22 === helena && (await page.inputValue('#voz')) === helena, '22d. a voz escolhida fica guardada', `${salva22} / ${await page.inputValue('#voz')}`);
+    await page.evaluate(() => sessionStorage.removeItem('vozes-falsas'));
+    ok(erros.length === 0, '22e. nenhum erro no console', erros.join(' || '));
   } catch (e) {
     console.log('x erro no teste:', e.message.split('\n')[0]);
     falhas++;

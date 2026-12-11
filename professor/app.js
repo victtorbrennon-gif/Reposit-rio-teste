@@ -102,20 +102,36 @@
   function opcoesVoz(t = turma) {
     const v = (t && t.voz) || vozPadrao();
     const velocidade = (t && t.velocidade) || 1;
-    return v === 'navegador' ? { navegador: true, velocidade } : { voz: v, velocidade };
+    // 'navegador' escolhe sozinho a voz mais natural; 'navegador:<nome>' usa a voz de espanhol que os alunos escolheram de ouvido.
+    if (v === 'navegador' || v.startsWith('navegador:')) {
+      const vozEs = v.slice('navegador:'.length) || undefined;
+      return vozEs ? { navegador: true, vozEs, velocidade } : { navegador: true, velocidade };
+    }
+    return { voz: v, velocidade };
   }
 
   function formularioTurma(valores, rotuloSalvar, aoSalvar) {
     const nome1 = h('input', { id: 'nome1', type: 'text', maxlength: '30', autocomplete: 'off', value: valores.nomes[0] || '' });
     const nome2 = h('input', { id: 'nome2', type: 'text', maxlength: '30', autocomplete: 'off', value: valores.nomes[1] || '' });
-    const vozes = [...VOZES, ['navegador', 'Voz do navegador']];
-    const voz = h('select', { id: 'voz' }, vozes.map(([v, r]) => h('option', { value: v, selected: v === valores.voz, texto: r })));
+    const opcao = ([v, r]) => h('option', { value: v, selected: v === valores.voz, texto: r });
+    const doNavegador = [['navegador', 'Automática (a mais natural que houver)']];
+    if (valores.voz && valores.voz.startsWith('navegador:')) doNavegador.push([valores.voz, valores.voz.slice('navegador:'.length)]);
+    const grupoNavegador = h('optgroup', { label: 'Vozes do computador (escolha de ouvido)' }, doNavegador.map(opcao));
+    const voz = h('select', { id: 'voz' }, h('optgroup', { label: 'Vozes do Claude' }, VOZES.map(opcao)), grupoNavegador);
+    // As vozes de espanhol do navegador chegam depois (o Chrome carrega a lista com atraso).
+    if (plat.vozesDeEspanhol) {
+      plat.vozesDeEspanhol().then((nomes) => {
+        const tem = new Set([...grupoNavegador.querySelectorAll('option')].map((o) => o.value));
+        for (const n of nomes) if (!tem.has('navegador:' + n)) grupoNavegador.append(opcao(['navegador:' + n, n]));
+      }).catch(() => {});
+    }
+    const ehNavegador = () => voz.value.startsWith('navegador');
     const velocidade = h('select', { id: 'velocidade' }, VELOCIDADES.map(([v, r]) => h('option', { value: String(v), selected: v === valores.velocidade, texto: r })));
     const erro = h('p', { class: 'erro-texto', role: 'alert', hidden: true });
     const dicaVoz = h('p', { class: 'muted peq' });
     const explicarVoz = () => {
-      dicaVoz.textContent = voz.value === 'navegador'
-        ? 'A voz do navegador usa uma voz para o português e outra para o espanhol (o teste toca as duas). O professor escolhe a mais natural e feminina que houver; no Microsoft Edge ela fica bem parecida com gente de verdade.'
+      dicaVoz.textContent = ehNavegador()
+        ? 'Escolha uma voz, clique em "Testar voz" e compare: fique com a que soar mais humana. O português usa uma voz da mesma família. No Microsoft Edge aparecem vozes "Natural", as mais parecidas com gente de verdade.'
         : !plat.tem.vozClaude
           ? 'A voz do Claude não está disponível agora. A escolha fica guardada; enquanto isso, o professor usa a voz do navegador. Recarregue a página para tentar de novo.'
           : 'O teste toca uma frase em português e uma em espanhol, como na aula.';
@@ -124,9 +140,10 @@
     const vozesUsadas = h('p', { id: 'vozes-usadas', class: 'muted peq', hidden: true });
     const mostrarVozes = async () => {
       vozesUsadas.hidden = true;
-      if (voz.value !== 'navegador' || !plat.vozesDoNavegador) return;
-      const v = await plat.vozesDoNavegador();
-      if (voz.value !== 'navegador') return;
+      if (!ehNavegador() || !plat.vozesDoNavegador) return;
+      const escolha = voz.value;
+      const v = await plat.vozesDoNavegador(opcoesVoz({ voz: escolha }));
+      if (voz.value !== escolha) return;
       vozesUsadas.textContent = `Vozes deste computador: português, ${v.pt || 'nenhuma (fica a voz padrão)'}; espanhol, ${v.es || 'nenhuma (fica a voz padrão)'}.`;
       vozesUsadas.hidden = false;
     };

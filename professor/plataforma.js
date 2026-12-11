@@ -57,9 +57,16 @@
   const NATURAL = /natural|neural|online|premium|enhanced|aprimorad|mejorad/i;
   const FEMININA = /elvira|ximena|luc[ií]a|m[óo]nica|marisol|paloma|laura|helena|abril|elena|esperanza|irene|sara|estrella|vera|francisca|thalita|luciana|maria|vit[óo]ria|leila|yara|brenda|giovanna|fernanda|manuela|raquel|camila|paulina|female|mujer|feminina/i;
   const MASCULINA = /pablo|alvaro|álvaro|jorge|antonio|daniel|diego|ra[uú]l|felipe|f[áa]bio|ricardo|julio|arnau|dar[ií]o|elias|nicolau|valerio|donato|humberto|leonardo|juan|carlos|(?<!fe)male\b|hombre|masculina/i;
-  function melhorVoz(vozes, lang) {
+  const familia = (nome) => String(nome || '').trim().split(/\s+/)[0].toLowerCase();
+  // nome: a voz que os alunos escolheram (se existir nesta língua). parecida: no português, prefere a mesma família da voz de espanhol.
+  function melhorVoz(vozes, lang, { nome: escolhida, parecida } = {}) {
     const alvo = String(lang).toLowerCase();
     const base = alvo.slice(0, 2);
+    const daLingua = (v) => String(v.lang || '').toLowerCase().startsWith(base);
+    if (escolhida) {
+      const v = (vozes || []).find((x) => x.name === escolhida && daLingua(x));
+      if (v) return v;
+    }
     const nota = (v) => {
       const nome = v.name || '';
       let n = String(v.lang).toLowerCase().replace('_', '-') === alvo ? 1 : 0;
@@ -68,15 +75,22 @@
       if (FEMININA.test(nome)) n += 2;
       if (MASCULINA.test(nome)) n -= 2;
       if (/espeak/i.test(nome)) n -= 5;
+      if (parecida && familia(nome) === familia(parecida)) n += 3;
       return n;
     };
     let melhor = null; let melhorNota = -Infinity;
     for (const v of vozes || []) {
-      if (!String(v.lang || '').toLowerCase().startsWith(base)) continue;
+      if (!daLingua(v)) continue;
       const n = nota(v);
       if (n > melhorNota) { melhor = v; melhorNota = n; }
     }
     return melhor;
+  }
+  function ordenarVozes(vozes, lang) {
+    const resto = [...(vozes || [])];
+    const ordem = [];
+    for (let v = melhorVoz(resto, lang); v; v = melhorVoz(resto, lang)) { ordem.push(v); resto.splice(resto.indexOf(v), 1); }
+    return ordem;
   }
 
   // Só na hora de falar: o «y» sozinho do espanhol soa "i", e algumas vozes o soletram ("ípsilon"). A tela mostra o texto original.
@@ -115,7 +129,12 @@
       }));
     }
 
-    const vozDoNavegador = (lang) => melhorVoz(synth ? synth.getVoices() : [], lang);
+    const todas = () => (synth ? synth.getVoices() || [] : []);
+    function vozesPara(vozEs) {
+      const es = melhorVoz(todas(), 'es-ES', { nome: vozEs });
+      const pt = melhorVoz(todas(), 'pt-BR', { parecida: es && es.name });
+      return { es, pt };
+    }
 
     // O Chrome carrega a lista de vozes depois: perguntar cedo dá lista vazia e cai na voz padrão (a robótica).
     let listaPronta = null;
@@ -134,24 +153,30 @@
     }
     vozesProntas();
 
-    async function vozesDoNavegador() {
+    async function vozesDoNavegador({ vozEs } = {}) {
       await vozesProntas();
-      const nome = (lang) => { const v = vozDoNavegador(lang); return v ? v.name : null; };
-      return { pt: nome('pt-BR'), es: nome('es-ES') };
+      const { es, pt } = vozesPara(vozEs);
+      return { pt: pt ? pt.name : null, es: es ? es.name : null };
     }
 
-    async function enfileirarNavegador(falas, { velocidade } = {}) {
+    async function vozesDeEspanhol() {
+      await vozesProntas();
+      return ordenarVozes(todas(), 'es-ES').map((v) => v.name);
+    }
+
+    async function enfileirarNavegador(falas, { velocidade, vozEs } = {}) {
       if (!synth) return;
       const vez = paradas;
       await vozesProntas();
       if (vez !== paradas) return;
+      const escolhidas = vozesPara(vozEs);
       let ultima = null;
       for (const f of falas.flatMap(trechos).map(paraVoz)) {
         const lang = f.idioma === 'es' ? 'es-ES' : 'pt-BR';
         for (const parte of dividirFala(f.texto)) {
           const u = new SpeechSynthesisUtterance(parte);
           u.lang = lang;
-          const v = vozDoNavegador(lang);
+          const v = f.idioma === 'es' ? escolhidas.es : escolhidas.pt;
           if (v) u.voice = v;
           u.rate = ritmo(velocidade);
           synth.speak(u);
@@ -227,7 +252,7 @@
       return desktop.install.request();
     }
 
-    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
+    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, vozesDeEspanhol, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
   }
 
   const Plataforma = { dividirFala, melhorVoz, criarPlataforma };

@@ -57,5 +57,16 @@
   const caps = { sample, tts, dictation, db, user, desktop };
   // sessionStorage 'sem-tts' simula uma abertura em que a voz do Claude não está disponível.
   const semTts = (() => { try { return !!window.sessionStorage.getItem('sem-tts'); } catch (e) { return false; } })();
+  // sessionStorage 'vozes-falsas' simula as vozes do Chrome; window.__faladasNavegador guarda [voz, texto] do que o navegador falou.
+  const vozesFalsas = (() => { try { return !!window.sessionStorage.getItem('vozes-falsas'); } catch (e) { return false; } })();
+  if (vozesFalsas) {
+    window.__faladasNavegador = [];
+    const vozes = [['Microsoft Pablo - Spanish (Spain)', 'es-ES'], ['Google español', 'es-ES'], ['Microsoft Helena - Spanish (Spain)', 'es-ES'],
+      ['Google português do Brasil', 'pt-BR'], ['Microsoft Maria - Portuguese (Brazil)', 'pt-BR']].map(([name, lang]) => ({ name, lang }));
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    const falso = { getVoices: () => vozes, addEventListener() {}, removeEventListener() {}, cancel() {},
+      speak: (u) => { window.__faladasNavegador.push([u.voice ? u.voice.name : null, u.text]); setTimeout(() => u.onend && u.onend(), 5); } };
+    Object.defineProperty(window, 'speechSynthesis', { value: falso, configurable: true });
+  }
   window.claude = { use: async (nome) => { await espera(5); if (nome === 'tts' && semTts) return null; return caps[nome] || null; } };
 })();
