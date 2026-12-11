@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caçador de clientes do Kit Streamer Pro</title>
+<meta name="claude:search" content="Ferramenta de prospecção para vender overlays personalizados a streamers pequenos. A pessoa anota canais da Twitch, Kick ou YouTube, gera uma prévia do overlay com o nome e as cores do canal, monta a mensagem de abordagem em português ou inglês e acompanha quem respondeu e comprou. Visual escuro de painel de transmissão, parecido com um CRM simples.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f6,#121318);--card:light-dark(#fff,#1c1e25);--line:light-dark(#dcdce2,#2c2f39);--ink:light-dark(#15161b,#eceef3);--mute:light-dark(#5d6070,#9a9eae);--acc:#ff5a4e;--ok:light-dark(#0f8a5f,#3ad29a);--hero:#15161b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,5vw,46px);font-weight:800}
+h2{font-size:22px;font-weight:700;margin-bottom:12px}
+h3{font-size:17px;font-weight:700}
+a{color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--hero);color:#f2f3f7;padding:24px 0 0}
+header p{color:#b7bac8;max-width:68ch;margin:8px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#2c2f39;border-top:1px solid #2c2f39}
+.stat{background:var(--hero);padding:14px 16px}
+.stat b{display:block;font:800 30px/1 "Inter Tight",sans-serif;color:#fff}
+.stat span{font-size:13px;color:#9a9eae}
+.stat.hot b{color:var(--acc)}
+nav{position:sticky;top:0;z-index:5;background:var(--hero);border-bottom:1px solid #2c2f39}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;color:#b7bac8;font:600 15px Inter,sans-serif;padding:14px 14px;min-height:48px;border-bottom:3px solid transparent;cursor:pointer;flex:none}
+nav button[aria-selected=true]{color:#fff;border-color:var(--acc)}
+main{padding:20px 0 60px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:200px;resize:vertical;line-height:1.5}
+input[type=color]{padding:4px;height:44px}
+input[type=range]{padding:0;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td select{min-height:38px;padding:6px 8px;font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
+.tag.top{background:var(--acc);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.tools>*{flex:1 1 160px}
+.preview{background:#000;border-radius:8px;overflow:hidden;aspect-ratio:16/9}
+.preview canvas,.preview img{width:100%;height:100%;display:block}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15161b;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.empty{color:var(--mute);padding:24px 8px;text-align:center}
+ol.steps{padding-left:20px;margin:0}ol.steps li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Caçador de clientes</h1>
+    <p>Ache streamers pequenos, mostre o Kit Streamer Pro com o nome do canal deles e mande a mensagem certa. No máximo 10 por dia.</p>
+  </div>
+  <div class="wrap"><div class="stats" id="stats"></div></div>
+</header>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-t="achar" aria-selected="true">1. Achar canais</button>
+  <button role="tab" data-t="lista">2. Lista</button>
+  <button role="tab" data-t="previa">3. Prévia</button>
+  <button role="tab" data-t="msg">4. Mensagem</button>
+  <button role="tab" data-t="config">Ajustes</button>
+</div></nav>
+
+<main class="wrap">
+
+<section id="achar">
+  <div class="grid">
+    <div class="card">
+      <h2>Onde procurar</h2>
+      <label for="jogo">Jogo ou categoria</label>
+      <input id="jogo" placeholder="Ex.: Valorant, Minecraft, Just Chatting">
+      <div class="links" id="buscas"></div>
+      <p class="note">Os links abrem a categoria com os canais de menos espectadores primeiro. Procure canais com 5 a 50 espectadores e overlay fraco ou sem overlay.</p>
+    </div>
+    <div class="card">
+      <h2>Anotar canal</h2>
+      <form id="fNovo">
+        <div class="row">
+          <div><label for="nNome">Nome do canal</label><input id="nNome" required></div>
+          <div><label for="nPlat">Plataforma</label><select id="nPlat"><option>Twitch</option><option>Kick</option><option>YouTube</option><option>TikTok</option></select></div>
+        </div>
+        <div class="row">
+          <div><label for="nView">Espectadores</label><input id="nView" type="number" min="0" inputmode="numeric"></div>
+          <div><label for="nOver">Overlay atual</label><select id="nOver"><option value="0">Não tem</option><option value="1">Fraco</option><option value="2">Bom</option></select></div>
+          <div><label for="nLang">Idioma</label><select id="nLang"><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></div>
+        </div>
+        <label for="nCont">Contato (Discord, X, Instagram ou e-mail)</label>
+        <input id="nCont" placeholder="Ex.: discord.gg/canal ou @canal">
+        <label for="nElog">Algo real que você gostou no canal</label>
+        <input id="nElog" placeholder="Ex.: as jogadas de clutch e o papo com o chat">
+        <div class="btns"><button class="b p" type="submit">Salvar canal</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Como usar</h2>
+    <ol class="steps">
+      <li>Abra a categoria, ache canais pequenos sem overlay e anote aqui.</li>
+      <li>Na aba Prévia, gere a imagem com o nome e as cores do canal.</li>
+      <li>Na aba Mensagem, copie o texto, cole no Discord, X ou Instagram do streamer e anexe a prévia.</li>
+      <li>Marque como enviada. Quando responder ou comprar, mude o status na Lista.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="lista" hidden>
+  <div class="card">
+    <div class="tools">
+      <div><label for="busca">Buscar</label><input id="busca" placeholder="Nome ou contato"></div>
+      <div><label for="filtro">Status</label><select id="filtro"><option value="">Todos</option></select></div>
+    </div>
+    <div id="tabela"></div>
+    <div class="btns">
+      <button class="b" id="btnCsv">Copiar como planilha (CSV)</button>
+      <button class="b" id="btnBackup">Copiar backup</button>
+      <button class="b" id="btnImport">Restaurar backup</button>
+    </div>
+    <div id="importBox" hidden>
+      <label for="importTxt">Cole o backup aqui</label>
+      <textarea id="importTxt" style="min-height:120px"></textarea>
+      <div class="btns"><button class="b p" id="btnImportOk">Restaurar</button></div>
+    </div>
+    <p class="note">Os dados ficam só neste navegador. Copie o backup de vez em quando.</p>
+  </div>
+</section>
+
+<section id="previa" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>Prévia do overlay</h2>
+      <label for="pCanal">Canal</label>
+      <select id="pCanal"></select>
+      <label for="pNome">Nome que aparece</label>
+      <input id="pNome">
+      <div class="row">
+        <div><label for="pCor1">Cor principal</label><input id="pCor1" type="color" value="#ff5a4e"></div>
+        <div><label for="pCor2">Cor de fundo</label><input id="pCor2" type="color" value="#15161b"></div>
+        <div><label for="pEst">Tela</label><select id="pEst"><option value="live">Ao vivo (webcam + chat)</option><option value="soon">Começando já</option><option value="pause">Pausa</option></select></div>
+      </div>
+      <label for="pLogo">Logo do canal (opcional)</label>
+      <input id="pLogo" type="file" accept="image/*">
+      <label for="pBase">Imagem do seu Kit como fundo (opcional)</label>
+      <input id="pBase" type="file" accept="image/*">
+      <p class="note">Com o fundo do Kit, o nome do canal é escrito por cima. Ajuste a posição abaixo.</p>
+      <div class="row">
+        <div><label for="pX">Posição horizontal</label><input id="pX" type="range" min="0" max="100" value="50"></div>
+        <div><label for="pY">Posição vertical</label><input id="pY" type="range" min="0" max="100" value="50"></div>
+        <div><label for="pT">Tamanho do nome</label><input id="pT" type="range" min="40" max="220" value="120"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="preview"><canvas id="cv" width="1920" height="1080"></canvas></div>
+      <div class="btns">
+        <button class="b p" id="btnCopyImg">Copiar imagem</button>
+        <button class="b" id="btnDown" hidden>Baixar PNG</button>
+        <button class="b" id="btnShow">Abrir imagem para salvar</button>
+      </div>
+      <div id="imgOut" hidden style="margin-top:12px"><p class="note">Clique com o botão direito (ou segure no celular) e salve a imagem.</p><img id="imgEl" alt="Prévia do overlay" style="width:100%;border-radius:8px"></div>
+      <p class="note">Prévia com marca d'água "PRÉVIA" para ninguém usar sem pagar.</p>
+    </div>
+  </div>
+</section>
+
+<section id="msg" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>Mensagem de abordagem</h2>
+      <label for="mCanal">Canal</label>
+      <select id="mCanal"></select>
+      <div class="row">
+        <div><label for="mLang">Idioma</label><select id="mLang"><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></div>
+        <div><label for="mTom">Versão</label><select id="mTom"><option value="0">Curta</option><option value="1">Com detalhes</option><option value="2">Seguimento (3 dias depois)</option></select></div>
+      </div>
+      <label for="mTxt">Texto (pode editar)</label>
+      <textarea id="mTxt"></textarea>
+      <div class="btns">
+        <button class="b p" id="btnCopyMsg">Copiar mensagem</button>
+        <button class="b" id="btnSent">Marcar como enviada</button>
+      </div>
+      <p class="note" id="limiteNota"></p>
+    </div>
+    <div class="card">
+      <h2>Hoje</h2>
+      <div id="hoje"></div>
+      <h3 style="margin-top:20px">Antes de enviar</h3>
+      <ol class="steps">
+        <li>O elogio é verdadeiro e fala de algo do canal?</li>
+        <li>A prévia está anexada?</li>
+        <li>Uma mensagem por pessoa. Se não responder, só um seguimento depois de 3 dias.</li>
+        <li>Se disser não, agradeça e marque como recusou.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="config" hidden>
+  <div class="card" style="max-width:720px">
+    <h2>Ajustes</h2>
+    <label for="cNome">Seu nome ou marca</label><input id="cNome">
+    <div class="row">
+      <div><label for="cP1">Preço das 3 primeiras vendas (R$)</label><input id="cP1" type="number" min="0"></div>
+      <div><label for="cP2">Preço depois (R$)</label><input id="cP2" type="number" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="cU1">Preço das 3 primeiras (US$)</label><input id="cU1" type="number" min="0"></div>
+      <div><label for="cU2">Preço depois (US$)</label><input id="cU2" type="number" min="0"></div>
+    </div>
+    <label for="cPag">Como recebe</label><input id="cPag" placeholder="Pix ou link da Kiwify">
+    <label for="cPrazo">Prazo de entrega (dias)</label><input id="cPrazo" type="number" min="1">
+    <label for="cLim">Limite de mensagens por dia</label><input id="cLim" type="number" min="1" max="30">
+    <p class="note">O preço das 3 primeiras vale até você marcar 3 vendas. Depois a mensagem usa o preço normal sozinha.</p>
+  </div>
+</section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='kitStreamerLeads.v1';
+const STATUS=['Novo','Prévia pronta','Mensagem enviada','Seguimento enviado','Respondeu','Vendido','Recusou'];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const defCfg={nome:'',p1:47,p2:97,u1:15,u2:29,pag:'Pix ou Kiwify',prazo:2,lim:10};
+let db={leads:[],cfg:{...defCfg},envios:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)db={leads:s.leads||[],cfg:{...defCfg,...s.cfg},envios:s.envios||{}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
+const vendas=()=>db.leads.filter(l=>l.status==='Vendido').length;
+const enviadosHoje=()=>db.envios[today()]||0;
+const score=l=>{let s=0;const v=+l.view||0;if(v>=5&&v<=50)s+=2;else if(v>0&&v<5)s+=1;s+=2-(+l.over||0);if(l.cont)s+=1;return s};
+
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Não deu para copiar. Selecione e copie à mão.')}}
+
+/* tabs */
+const tabs=[...document.querySelectorAll('nav button')];
+function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);if(t==='previa'){if($('#pCanal').value!==prevId)loadPrev();else draw()}if(t==='msg')fillMsg();if(t==='lista')renderList()}
+tabs.forEach(b=>b.addEventListener('click',()=>{show(b.dataset.t);if(location.hash!=='#'+b.dataset.t)history.replaceState(null,'','#'+b.dataset.t)}));
+
+/* stats */
+function renderStats(){
+  const L=db.leads,env=L.filter(l=>['Mensagem enviada','Seguimento enviado','Respondeu','Vendido','Recusou'].includes(l.status)).length;
+  const resp=L.filter(l=>['Respondeu','Vendido','Recusou'].includes(l.status)).length,v=vendas();
+  const taxa=env?Math.round(resp/env*100)+'%':'–';
+  $('#stats').innerHTML=[['Canais anotados',L.length],['Mensagens hoje',enviadosHoje()+' / '+db.cfg.lim,enviadosHoje()>=db.cfg.lim],['Abordados',env],['Responderam',resp+' ('+taxa+')'],['Vendas',v,v>0]].map(([n,b,h])=>`<div class="stat${h?' hot':''}"><b>${esc(b)}</b><span>${n}</span></div>`).join('');
+}
+
+/* achar */
+function slug(s){return s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function renderBuscas(){
+  const j=$('#jogo').value.trim(),s=slug(j),q=encodeURIComponent(j);
+  const L=j?[['Twitch',`https://www.twitch.tv/directory/category/${s}?sort=VIEWER_COUNT_ASC`],['Kick',`https://kick.com/category/${s}`],['YouTube ao vivo',`https://www.youtube.com/results?search_query=${q}+ao+vivo&sp=EgJAAQ%253D%253D`],['TikTok Live',`https://www.tiktok.com/search/live?q=${q}`]]:[['Twitch: todas as categorias','https://www.twitch.tv/directory'],['Kick: categorias','https://kick.com/categories']];
+  $('#buscas').innerHTML=L.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('');
+}
+$('#jogo').addEventListener('input',renderBuscas);
+$('#fNovo').addEventListener('submit',e=>{
+  e.preventDefault();
+  const nome=$('#nNome').value.trim();if(!nome)return;
+  if(db.leads.some(l=>l.nome.toLowerCase()===nome.toLowerCase()&&l.plat===$('#nPlat').value)){toast('Esse canal já está na lista');return}
+  db.leads.unshift({id:Date.now().toString(36),nome,plat:$('#nPlat').value,view:$('#nView').value,over:$('#nOver').value,lang:$('#nLang').value,cont:$('#nCont').value.trim(),elog:$('#nElog').value.trim(),status:'Novo',criado:today(),enviado:'',cor1:'#ff5a4e',cor2:'#15161b'});
+  save();e.target.reset();renderAll();toast('Canal salvo');
+});
+
+/* lista */
+$('#filtro').innerHTML+=STATUS.map(s=>`<option>${s}</option>`).join('');
+function link(l){const n=encodeURIComponent(l.nome.replace(/\s+/g,''));return{Twitch:'https://www.twitch.tv/'+n,Kick:'https://kick.com/'+n,YouTube:'https://www.youtube.com/@'+n,TikTok:'https://www.tiktok.com/@'+n}[l.plat]}
+function renderList(){
+  const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
+  const L=db.leads.filter(l=>(!f||l.status===f)&&(!q||(l.nome+' '+l.cont).toLowerCase().includes(q))).sort((a,b)=>score(b)-score(a));
+  if(!L.length){$('#tabela').innerHTML='<p class="empty">Nenhum canal ainda. Anote o primeiro na aba Achar canais.</p>';return}
+  const ov=['Não tem','Fraco','Bom'];
+  $('#tabela').innerHTML=`<table class="stack"><thead><tr><th>Canal</th><th>Espect.</th><th>Overlay</th><th>Contato</th><th>Status</th><th>Ações</th></tr></thead><tbody>${L.map(l=>`<tr data-id="${esc(l.id)}">
+    <td><a href="${esc(link(l))}" target="_blank" rel="noopener">${esc(l.nome)}</a> <span class="tag">${esc(l.plat)}</span> ${score(l)>=4?'<span class="tag top">Prioridade</span>':''}</td>
+    <td>${esc(l.view||'–')}</td><td>${ov[+l.over]||'–'}</td><td>${esc(l.cont||'–')}</td>
+    <td><select data-a="st" aria-label="Status de ${esc(l.nome)}">${STATUS.map(s=>`<option${s===l.status?' selected':''}>${s}</option>`).join('')}</select></td>
+    <td><button class="b" data-a="pv">Prévia</button> <button class="b" data-a="mg">Mensagem</button> <button class="b" data-a="del" aria-label="Apagar ${esc(l.nome)}">Apagar</button></td></tr>`).join('')}</tbody></table>`;
+}
+$('#busca').addEventListener('input',renderList);$('#filtro').addEventListener('change',renderList);
+let lastDel=null;
+$('#tabela').addEventListener('change',e=>{if(e.target.dataset.a!=='st')return;const l=db.leads.find(x=>x.id===e.target.closest('tr').dataset.id);l.status=e.target.value;save();renderStats()});
+$('#tabela').addEventListener('click',e=>{
+  const a=e.target.dataset.a;if(!a||a==='st')return;
+  const id=e.target.closest('tr').dataset.id;
+  if(a==='pv'){$('#pCanal').value=id;loadPrev();show('previa')}
+  if(a==='mg'){$('#mCanal').value=id;show('msg')}
+  if(a==='del'){
+    if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='Confirmar';setTimeout(()=>{if(e.target.isConnected){e.target.dataset.c='';e.target.textContent='Apagar'}},3000);return}
+    const i=db.leads.findIndex(x=>x.id===id);lastDel=[i,db.leads[i]];db.leads.splice(i,1);save();renderAll();toast('Canal apagado. Ctrl+Z desfaz.');
+  }
+});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&lastDel&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){db.leads.splice(lastDel[0],0,lastDel[1]);lastDel=null;save();renderAll();toast('Desfeito')}});
+const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+$('#btnCsv').addEventListener('click',()=>copy([['Canal','Plataforma','Espectadores','Overlay','Idioma','Contato','Status','Anotado em','Enviado em'].map(csvCell).join(','),...db.leads.map(l=>[l.nome,l.plat,l.view,['Não tem','Fraco','Bom'][+l.over],l.lang,l.cont,l.status,l.criado,l.enviado].map(csvCell).join(','))].join('\n')));
+$('#btnBackup').addEventListener('click',()=>copy(JSON.stringify(db)));
+$('#btnImport').addEventListener('click',()=>{$('#importBox').hidden=!$('#importBox').hidden});
+$('#btnImportOk').addEventListener('click',()=>{try{const s=JSON.parse($('#importTxt').value);if(!Array.isArray(s.leads))throw 0;db={leads:s.leads,cfg:{...defCfg,...s.cfg},envios:s.envios||{}};save();renderAll();$('#importBox').hidden=true;toast('Backup restaurado')}catch(e){toast('Backup inválido')}});
+
+/* prévia */
+const cv=$('#cv'),cx=cv.getContext('2d');let logo=null,base=null;
+function opts(sel){sel.innerHTML=db.leads.length?db.leads.map(l=>`<option value="${esc(l.id)}">${esc(l.nome)} (${esc(l.plat)})</option>`).join(''):'<option value="">Nenhum canal anotado</option>'}
+const cur=sel=>db.leads.find(l=>l.id===sel.value);
+let prevId=null;
+function loadPrev(){const l=cur($('#pCanal'));prevId=$('#pCanal').value;$('#pNome').value=l?l.nome:'SeuCanal';$('#pCor1').value=l?.cor1||'#ff5a4e';$('#pCor2').value=l?.cor2||'#15161b';logo=null;$('#pLogo').value='';draw()}
+function readImg(inp,cb){const f=inp.files[0];if(!f)return cb(null);const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>cb(i);i.src=r.result};r.readAsDataURL(f)}
+$('#pLogo').addEventListener('change',e=>readImg(e.target,i=>{logo=i;draw()}));
+$('#pBase').addEventListener('change',e=>readImg(e.target,i=>{base=i;draw()}));
+['#pNome','#pCor1','#pCor2','#pEst','#pX','#pY','#pT'].forEach(s=>$(s).addEventListener('input',()=>{const l=cur($('#pCanal'));if(l){l.cor1=$('#pCor1').value;l.cor2=$('#pCor2').value;save()}draw()}));
+$('#pCanal').addEventListener('change',loadPrev);
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function fitText(t,max,size,weight){do{cx.font=`${weight} ${size}px "Inter Tight",Inter,sans-serif`;size-=4}while(cx.measureText(t).width>max&&size>20)}
+function draw(){
+  const W=1920,H=1080,c1=$('#pCor1').value,c2=$('#pCor2').value,nome=$('#pNome').value||'SeuCanal',est=$('#pEst').value;
+  cx.clearRect(0,0,W,H);cx.textBaseline='middle';cx.textAlign='left';
+  if(base){
+    const s=Math.max(W/base.width,H/base.height);cx.drawImage(base,(W-base.width*s)/2,(H-base.height*s)/2,base.width*s,base.height*s);
+    cx.textAlign='center';fitText(nome,W*.8,+$('#pT').value,800);cx.fillStyle=c1;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=16;
+    cx.fillText(nome,W*$('#pX').value/100,H*$('#pY').value/100);cx.shadowBlur=0;
+  }else{
+    cx.fillStyle=c2;cx.fillRect(0,0,W,H);
+    cx.globalAlpha=.08;cx.fillStyle=c1;for(let i=-H;i<W;i+=80){cx.beginPath();cx.moveTo(i,H);cx.lineTo(i+H,0);cx.lineTo(i+H+24,0);cx.lineTo(i+24,H);cx.fill()}cx.globalAlpha=1;
+    if(est==='live'){
+      cx.fillStyle='#0b0c10';rr(40,40,1400,788,18);cx.fill();
+      cx.fillStyle='#8a8f9e';cx.font='500 40px Inter,sans-serif';cx.textAlign='center';cx.fillText('Tela do jogo',740,434);cx.textAlign='left';
+      cx.strokeStyle=c1;cx.lineWidth=8;rr(1480,40,400,300,18);cx.stroke();cx.fillStyle='#0b0c10';rr(1484,44,392,292,14);cx.fill();
+      cx.fillStyle='#8a8f9e';cx.font='500 30px Inter,sans-serif';cx.textAlign='center';cx.fillText('Webcam',1680,190);cx.textAlign='left';
+      cx.fillStyle='rgba(0,0,0,.35)';rr(1480,370,400,458,18);cx.fill();
+      ['Chat','gg demais','kkkkk','que jogada','bora!'].forEach((t,i)=>{cx.fillStyle=i?'#d9dbe3':c1;cx.font=(i?'500 28px ':'700 30px ')+'Inter,sans-serif';cx.fillText(t,1510,410+i*64)});
+      cx.fillStyle=c1;rr(40,868,1840,172,18);cx.fill();
+      const lx=logo?250:90;if(logo){cx.save();cx.beginPath();cx.arc(160,954,70,0,7);cx.clip();cx.drawImage(logo,90,884,140,140);cx.restore()}
+      cx.fillStyle=c2;fitText(nome,1100,96,800);cx.fillText(nome,lx,954);
+      cx.font='700 34px Inter,sans-serif';cx.textAlign='right';cx.fillText('● AO VIVO',1840,920);cx.font='500 30px Inter,sans-serif';cx.fillText('Último seguidor: você',1840,990);cx.textAlign='left';
+    }else{
+      cx.textAlign='center';
+      if(logo){cx.save();cx.beginPath();cx.arc(W/2,330,150,0,7);cx.clip();cx.drawImage(logo,W/2-150,180,300,300);cx.restore();cx.strokeStyle=c1;cx.lineWidth=10;cx.beginPath();cx.arc(W/2,330,155,0,7);cx.stroke()}
+      const y=logo?600:440;cx.fillStyle='#fff';fitText(nome,W*.8,150,800);cx.fillText(nome,W/2,y);
+      cx.fillStyle=c1;rr(W/2-380,y+120,760,110,55);cx.fill();cx.fillStyle=c2;cx.font='800 56px "Inter Tight",Inter,sans-serif';cx.fillText(est==='soon'?'COMEÇANDO JÁ':'VOLTO JÁ',W/2,y+176);
+      cx.textAlign='left';
+    }
+  }
+  cx.save();cx.translate(W/2,H/2);cx.rotate(-.35);cx.globalAlpha=.13;cx.fillStyle='#fff';cx.font='900 260px "Inter Tight",sans-serif';cx.textAlign='center';cx.fillText('PRÉVIA',0,0);cx.restore();
+}
+const blob=()=>new Promise(r=>cv.toBlob(r,'image/png'));
+$('#btnCopyImg').addEventListener('click',async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]);toast('Imagem copiada. Cole na conversa.');markPrev()}catch(e){toast('Este navegador não deixou copiar. Use "Abrir imagem para salvar".')}});
+$('#btnShow').addEventListener('click',()=>{$('#imgEl').src=cv.toDataURL('image/png');$('#imgOut').hidden=false;markPrev()});
+let framed=true;try{framed=window.self!==window.top}catch(e){}
+$('#btnDown').hidden=framed;
+$('#btnDown').addEventListener('click',async()=>{const u=URL.createObjectURL(await blob()),a=document.createElement('a');a.href=u;a.download='previa-'+slug($('#pNome').value||'canal')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);markPrev()});
+function markPrev(){const l=cur($('#pCanal'));if(l&&l.status==='Novo'){l.status='Prévia pronta';save();renderStats()}}
+
+/* mensagem */
+const T={
+pt:[
+`Oi, {nome}! Assisti sua live e curti muito {elog}.
+
+Fiz uma prévia de overlay com o nome do seu canal (vai em anexo). É o Kit Streamer Pro personalizado com seu nome, suas cores e sua logo.
+
+Sai por {preco}, entrego em até {prazo} dias e ajusto até você gostar. Se não curtir, sem problema nenhum. 🙂
+{assina}`,
+`Oi, {nome}! Tudo bem? Vi sua live de {plat} e gostei muito de {elog}.
+
+Eu faço overlays para streamers e montei uma prévia com o nome do seu canal (em anexo), só para você ver como ficaria.
+
+O Kit Streamer Pro personalizado vem com:
+- Tela ao vivo com moldura de webcam e chat
+- Telas de "começando já", "volto já" e encerramento
+- Seu nome, suas cores e sua logo
+
+Preço: {preco}{promo}. Pagamento por {pag}. Entrego em até {prazo} dias e faço ajustes até ficar do seu jeito.
+
+Se não for o momento, tranquilo. Sucesso com o canal!
+{assina}`,
+`Oi, {nome}! Passando só para saber se você chegou a ver a prévia do overlay que mandei. Se quiser, mudo as cores ou o estilo sem custo para você ver antes de decidir. Se não tiver interesse, sem problema, não mando mais mensagem. 🙂
+{assina}`],
+en:[
+`Hey {nome}! Caught your stream and really liked {elog}.
+
+I made an overlay preview with your channel name (attached). It's my Streamer Pro Kit customized with your name, colors and logo.
+
+It's {preco}, delivered within {prazo} days, with tweaks until you're happy. No pressure if it's not for you. 🙂
+{assina}`,
+`Hey {nome}! Watched your {plat} stream and really enjoyed {elog}.
+
+I design stream overlays and put together a quick preview with your channel name (attached) so you can see how it would look.
+
+The custom Streamer Pro Kit includes:
+- Live screen with webcam frame and chat box
+- Starting soon, be right back and ending screens
+- Your name, colors and logo
+
+Price: {preco}{promo}. Delivered within {prazo} days, with revisions until it feels right.
+
+If now isn't the time, all good. Good luck with the channel!
+{assina}`,
+`Hey {nome}! Just checking if you saw the overlay preview I sent. Happy to change the colors or style for free so you can see it before deciding. If you're not interested, no worries, I won't message again. 🙂
+{assina}`],
+es:[
+`¡Hola, {nome}! Vi tu directo y me gustó mucho {elog}.
+
+Hice una vista previa de overlay con el nombre de tu canal (va adjunta). Es mi Kit Streamer Pro personalizado con tu nombre, tus colores y tu logo.
+
+Cuesta {preco}, lo entrego en {prazo} días y lo ajusto hasta que te guste. Si no te interesa, ningún problema. 🙂
+{assina}`,
+`¡Hola, {nome}! Vi tu directo en {plat} y me gustó mucho {elog}.
+
+Diseño overlays para streamers y armé una vista previa con el nombre de tu canal (adjunta) para que veas cómo quedaría.
+
+El Kit Streamer Pro personalizado incluye:
+- Pantalla en vivo con marco de webcam y chat
+- Pantallas de "empezando", "vuelvo enseguida" y cierre
+- Tu nombre, tus colores y tu logo
+
+Precio: {preco}{promo}. Lo entrego en {prazo} días, con cambios hasta que quede a tu gusto.
+
+Si no es el momento, tranquilo. ¡Éxitos con el canal!
+{assina}`,
+`¡Hola, {nome}! Solo quería saber si viste la vista previa del overlay que te mandé. Puedo cambiar colores o estilo gratis para que lo veas antes de decidir. Si no te interesa, sin problema, no te escribo más. 🙂
+{assina}`]};
+const ELOG={pt:'o seu jeito com o chat',en:'the way you talk with chat',es:'tu forma de hablar con el chat'};
+function fillMsg(){
+  const l=cur($('#mCanal')),lang=$('#mLang').value,c=db.cfg,early=vendas()<3;
+  const preco=lang==='pt'?'R$ '+(early?c.p1:c.p2):'US$ '+(early?c.u1:c.u2);
+  const promo=early?{pt:' (preço de lançamento, só para os 3 primeiros)',en:' (launch price, first 3 clients only)',es:' (precio de lanzamiento, solo los 3 primeros)'}[lang]:'';
+  const map={nome:l?.nome||'streamer',elog:l?.elog||ELOG[lang],plat:l?.plat||'Twitch',preco,promo,prazo:c.prazo,pag:c.pag,assina:c.nome?'— '+c.nome:''};
+  $('#mTxt').value=T[lang][+$('#mTom').value].replace(/\{(\w+)\}/g,(m,k)=>map[k]??'').replace(/\n+$/,'');
+  renderHoje();
+}
+$('#mCanal').addEventListener('change',()=>{const l=cur($('#mCanal'));if(l){$('#mLang').value=l.lang||'pt';$('#mTom').value=['Mensagem enviada'].includes(l.status)?'2':'0'}fillMsg()});
+$('#mLang').addEventListener('change',fillMsg);$('#mTom').addEventListener('change',fillMsg);
+$('#btnCopyMsg').addEventListener('click',()=>copy($('#mTxt').value));
+$('#btnSent').addEventListener('click',()=>{
+  const l=cur($('#mCanal'));if(!l){toast('Escolha um canal');return}
+  if(enviadosHoje()>=db.cfg.lim){toast('Limite de hoje atingido. Continue amanhã.');return}
+  const seg=$('#mTom').value==='2';l.status=seg?'Seguimento enviado':'Mensagem enviada';l.enviado=today();
+  db.envios[today()]=enviadosHoje()+1;save();renderAll();toast(seg?'Seguimento registrado':'Envio registrado');
+  const prox=db.leads.find(x=>x.status==='Novo'||x.status==='Prévia pronta');if(prox){$('#mCanal').value=prox.id;$('#mCanal').dispatchEvent(new Event('change'))}
+});
+function daysSince(d){if(!d)return 0;const [y,m,dd]=d.split('-').map(Number);return Math.floor((new Date().setHours(0,0,0,0)-new Date(y,m-1,dd))/864e5)}
+function renderHoje(){
+  const n=enviadosHoje(),lim=db.cfg.lim,seg=db.leads.filter(l=>l.status==='Mensagem enviada'&&daysSince(l.enviado)>=3);
+  const fila=db.leads.filter(l=>l.status==='Novo'||l.status==='Prévia pronta').sort((a,b)=>score(b)-score(a)).slice(0,5);
+  $('#hoje').innerHTML=`<p><b>${n} de ${lim}</b> mensagens enviadas hoje.</p><div class="bar"><i style="width:${Math.min(100,n/lim*100)}%"></i></div>
+  <h3 style="margin-top:16px">Próximos da fila</h3>${fila.length?'<ul>'+fila.map(l=>`<li>${esc(l.nome)} <span class="tag">${esc(l.plat)}</span></li>`).join('')+'</ul>':'<p class="note">Fila vazia. Anote mais canais.</p>'}
+  <h3 style="margin-top:16px">Pedem seguimento</h3>${seg.length?'<ul>'+seg.map(l=>`<li>${esc(l.nome)}, enviado há ${daysSince(l.enviado)} dias</li>`).join('')+'</ul>':'<p class="note">Ninguém por enquanto.</p>'}`;
+  $('#limiteNota').textContent=n>=lim?'Limite de hoje atingido. Mandar mais pode ser visto como spam.':`Faltam ${lim-n} mensagens hoje.`;
+  $('#btnSent').disabled=n>=lim;
+}
+
+/* ajustes */
+const CF={cNome:'nome',cP1:'p1',cP2:'p2',cU1:'u1',cU2:'u2',cPag:'pag',cPrazo:'prazo',cLim:'lim'};
+Object.entries(CF).forEach(([id,k])=>{const el=$('#'+id);el.value=db.cfg[k];el.addEventListener('input',()=>{db.cfg[k]=el.type==='number'?(+el.value||defCfg[k]):el.value;save();renderStats()})});
+
+function renderAll(){const p=$('#pCanal').value,m=$('#mCanal').value;opts($('#pCanal'));opts($('#mCanal'));if(p&&cur({value:p}))$('#pCanal').value=p;if(m&&cur({value:m}))$('#mCanal').value=m;renderStats();renderList();renderHoje()}
+renderBuscas();renderAll();loadPrev();fillMsg();
+const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.t===h))show(h);
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(tabs.some(b=>b.dataset.t===t))show(t)});
+document.fonts&&document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
