@@ -113,3 +113,18 @@ test('listar vozes de espanhol, da mais natural para a menos, e falar com a esco
     assert.deepStrictEqual(await p.vozesDoNavegador({ vozEs: 'Microsoft Helena - Spanish (Spain)' }), { pt: 'Microsoft Maria - Portuguese (Brazil)', es: 'Microsoft Helena - Spanish (Spain)' });
   } finally { delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; }
 });
+test('voz do Claude que chega depois do prazo ainda é usada, e o tempo fica anotado', async () => {
+  const ditas = []; const tts = { speak: async (l) => { ditas.push(l); }, add: async (l) => { ditas.push(l); }, stop() {}, onState() {} };
+  const atraso = (v, ms) => new Promise((r) => setTimeout(() => r(v), ms));
+  const p = await Pl.criarPlataforma({ use: (n) => (n === 'tts' ? atraso(tts, 60) : Promise.resolve(null)) }, { prazoUse: 20 });
+  assert.strictEqual(p.tem.vozClaude, false);
+  assert.strictEqual(p.estadoVozClaude().resultado, 'esperando');
+  await atraso(null, 80);
+  assert.strictEqual(p.tem.vozClaude, true);
+  assert.strictEqual(p.estadoVozClaude().resultado, 'chegou depois');
+  assert.ok(p.estadoVozClaude().ms >= 50);
+  await p.falar([{ idioma: 'es', texto: 'Hola.' }], { voz: 'buttery' });
+  assert.strictEqual(ditas.length, 1);
+  const q = await Pl.criarPlataforma({ use: (n) => Promise.resolve(n === 'tts' ? null : null) }, { prazoUse: 20 });
+  assert.strictEqual(q.estadoVozClaude().resultado, 'indisponível');
+});

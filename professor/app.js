@@ -130,7 +130,7 @@
       if (!plat.listaDeVozes || !dados.salvarDiagnostico) return;
       plat.listaDeVozes().then((vozes) => dados.salvarDiagnostico({
         quando: new Date().toISOString(), navegador: navigator.userAgent, vozClaude: !!plat.tem.vozClaude,
-        erroDaVoz: plat.erroDaVoz ? plat.erroDaVoz() : null, vozes, teste: teste || null
+        erroDaVoz: plat.erroDaVoz ? plat.erroDaVoz() : null, estadoVozClaude: plat.estadoVozClaude ? plat.estadoVozClaude() : null, vozes, teste: teste || null
       })).catch(() => {});
     };
     anotarVozes();

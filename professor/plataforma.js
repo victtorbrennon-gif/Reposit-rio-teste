@@ -99,11 +99,24 @@
     return { ...f, texto: String(f.texto).replace(/(^|[^\p{L}\p{N}])([yY])(?![\p{L}\p{N}])/gu, (m, antes, y) => antes + (y === 'Y' ? 'I' : 'i')) };
   }
 
-  async function criarPlataforma(claude = (typeof window !== 'undefined' ? window.claude : null)) {
-    const usar = (nome) => (claude && typeof claude.use === 'function' ? comPrazo(claude.use(nome), PRAZO_USE) : Promise.resolve(null));
-    const [sample, tts, dictation, db, desktop] = await Promise.all(['sample', 'tts', 'dictation', 'db', 'desktop'].map(usar));
+  async function criarPlataforma(claude = (typeof window !== 'undefined' ? window.claude : null), { prazoUse = PRAZO_USE } = {}) {
+    const pode = claude && typeof claude.use === 'function';
+    const inicio = Date.now();
+    const pedidos = ['sample', 'tts', 'dictation', 'db', 'desktop'].map((nome) => (pode ? Promise.resolve(claude.use(nome)).catch(() => null) : Promise.resolve(null)));
+    const [sample, ttsNaHora, dictation, db, desktop] = await Promise.all(pedidos.map((p) => comPrazo(p, prazoUse)));
+    let tts = ttsNaHora;
     const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
     const tem = { professor: !!sample, vozClaude: !!tts, microfone: !!dictation, dados: !!db };
+    // A voz do Claude pode demorar mais que o prazo (no app de computador, por exemplo): se chegar depois, passa a ser usada.
+    const vozClaude = { resultado: tts ? 'na hora' : (pode ? 'esperando' : 'indisponível'), ms: tts ? Date.now() - inicio : null };
+    if (pode) {
+      pedidos[1].then((t) => {
+        if (tts) return;
+        vozClaude.ms = Date.now() - inicio;
+        if (t) { tts = t; tem.vozClaude = true; vozClaude.resultado = 'chegou depois'; } else vozClaude.resultado = 'indisponível';
+      });
+      if (!tts) await Promise.race([pedidos[1], Promise.resolve()]).then(() => new Promise((r) => setTimeout(r, 0)));
+    }
 
     async function perguntar(mensagens, { aoTexto, tier } = {}) {
       if (!sample) throw Object.assign(new Error('Sem professor'), { code: 'not_granted' });
@@ -262,7 +275,7 @@
       return desktop.install.request();
     }
 
-    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, vozesDeEspanhol, listaDeVozes, erroDaVoz: () => ultimoErroVoz, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
+    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, vozesDeEspanhol, listaDeVozes, erroDaVoz: () => ultimoErroVoz, estadoVozClaude: () => ({ ...vozClaude }), ouvir, pararOuvir, desktop: estadoDesktop, instalar };
   }
 
   const Plataforma = { dividirFala, melhorVoz, criarPlataforma };

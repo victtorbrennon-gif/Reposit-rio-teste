@@ -296,7 +296,7 @@ const esperarServidor = () => new Promise((resolve, reject) => {
     ok(faladas22.includes('Microsoft Helena - Spanish (Spain)') && faladas22.includes('Microsoft Maria - Portuguese (Brazil)'), '22c. o teste fala com a voz escolhida', faladas22.join(' | '));
     await page.waitForTimeout(300);
     const diag = (await dump())['professor/diagnostico'] || null;
-    ok(diag && diag.vozes.length === 5 && diag.vozes.some((v) => v.nome === 'Google español' && v.lang === 'es-ES') && diag.vozClaude === true && diag.teste.voz === 'navegador:Microsoft Helena - Spanish (Spain)' && typeof diag.navegador === 'string',
+    ok(diag && diag.vozes.length === 5 && diag.vozes.some((v) => v.nome === 'Google español' && v.lang === 'es-ES') && diag.vozClaude === true && diag.estadoVozClaude && diag.estadoVozClaude.resultado === 'na hora' && diag.teste.voz === 'navegador:Microsoft Helena - Spanish (Spain)' && typeof diag.navegador === 'string',
       '22f. Ajustes anota no db as vozes do computador e o resultado do teste de voz', JSON.stringify(diag));
     await page.click('#salvar');
     await tela('inicio');
