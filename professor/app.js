@@ -115,7 +115,7 @@
     const dicaVoz = h('p', { class: 'muted peq' });
     const explicarVoz = () => {
       dicaVoz.textContent = voz.value === 'navegador'
-        ? 'A voz do navegador usa uma voz para o português e outra para o espanhol. O teste toca as duas.'
+        ? 'A voz do navegador usa uma voz para o português e outra para o espanhol (o teste toca as duas). O professor escolhe a mais natural e feminina que houver; no Microsoft Edge ela fica bem parecida com gente de verdade.'
         : !plat.tem.vozClaude
           ? 'A voz do Claude não está disponível agora. A escolha fica guardada; enquanto isso, o professor usa a voz do navegador. Recarregue a página para tentar de novo.'
           : 'O teste toca uma frase em português e uma em espanhol, como na aula.';

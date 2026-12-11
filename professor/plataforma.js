@@ -52,6 +52,33 @@
     Promise.resolve(p).then((v) => { clearTimeout(t); resolve(v || null); }, () => { clearTimeout(t); resolve(null); });
   });
 
+  // Entre as vozes do navegador da língua pedida, a mais natural e feminina: as vozes "Natural"/"Online" do Edge
+  // (Elvira, Francisca), as do Google no Chrome e as femininas do Mac (Mónica, Luciana) passam na frente das robóticas.
+  const NATURAL = /natural|neural|online|premium|enhanced|aprimorad|mejorad/i;
+  const FEMININA = /elvira|ximena|luc[ií]a|m[óo]nica|marisol|paloma|laura|helena|abril|elena|esperanza|irene|sara|estrella|vera|francisca|thalita|luciana|maria|vit[óo]ria|leila|yara|brenda|giovanna|fernanda|manuela|raquel|camila|paulina|female|mujer|feminina/i;
+  const MASCULINA = /pablo|alvaro|álvaro|jorge|antonio|daniel|diego|ra[uú]l|felipe|f[áa]bio|ricardo|julio|arnau|dar[ií]o|elias|nicolau|valerio|donato|humberto|leonardo|juan|carlos|(?<!fe)male\b|hombre|masculina/i;
+  function melhorVoz(vozes, lang) {
+    const alvo = String(lang).toLowerCase();
+    const base = alvo.slice(0, 2);
+    const nota = (v) => {
+      const nome = v.name || '';
+      let n = String(v.lang).toLowerCase().replace('_', '-') === alvo ? 1 : 0;
+      if (NATURAL.test(nome)) n += 4;
+      if (/google/i.test(nome)) n += 3;
+      if (FEMININA.test(nome)) n += 2;
+      if (MASCULINA.test(nome)) n -= 2;
+      if (/espeak/i.test(nome)) n -= 5;
+      return n;
+    };
+    let melhor = null; let melhorNota = -Infinity;
+    for (const v of vozes || []) {
+      if (!String(v.lang || '').toLowerCase().startsWith(base)) continue;
+      const n = nota(v);
+      if (n > melhorNota) { melhor = v; melhorNota = n; }
+    }
+    return melhor;
+  }
+
   async function criarPlataforma(claude = (typeof window !== 'undefined' ? window.claude : null)) {
     const usar = (nome) => (claude && typeof claude.use === 'function' ? comPrazo(claude.use(nome), PRAZO_USE) : Promise.resolve(null));
     const [sample, tts, dictation, db, desktop] = await Promise.all(['sample', 'tts', 'dictation', 'db', 'desktop'].map(usar));
@@ -82,11 +109,7 @@
       }));
     }
 
-    function vozDoNavegador(lang) {
-      const vozes = synth ? synth.getVoices() : [];
-      const alvo = lang.toLowerCase();
-      return vozes.find((v) => v.lang.toLowerCase() === alvo) || vozes.find((v) => v.lang.toLowerCase().startsWith(alvo.slice(0, 2))) || null;
-    }
+    const vozDoNavegador = (lang) => melhorVoz(synth ? synth.getVoices() : [], lang);
 
     function enfileirarNavegador(falas, { velocidade } = {}) {
       if (!synth) return Promise.resolve();
@@ -174,6 +197,6 @@
     return { tem, db, perguntar, falar, adicionarFala, pararFala, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
   }
 
-  const Plataforma = { dividirFala, criarPlataforma };
+  const Plataforma = { dividirFala, melhorVoz, criarPlataforma };
   if (typeof module === 'object' && module.exports) module.exports = Plataforma; else window.Plataforma = Plataforma;
 })();

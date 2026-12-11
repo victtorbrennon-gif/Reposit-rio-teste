@@ -32,3 +32,18 @@ test('espanhol entre «» numa fala em português é lido em espanhol', async ()
   await p.falar([{ idioma: 'es', texto: '«Me llamo Ana», dice ella.' }], {});
   assert.deepStrictEqual(ditas[1].map((l) => [l.language, l.text]), [['es', '«Me llamo Ana», dice ella.']]);
 });
+test('melhorVoz escolhe a voz mais natural e feminina da língua', () => {
+  const v = (name, lang, localService = true) => ({ name, lang, localService });
+  const edge = [v('Microsoft Pablo - Spanish (Spain)', 'es-ES'), v('Microsoft Helena - Spanish (Spain)', 'es-ES'),
+    v('Microsoft Alvaro Online (Natural) - Spanish (Spain)', 'es-ES', false), v('Microsoft Elvira Online (Natural) - Spanish (Spain)', 'es-ES', false),
+    v('Microsoft Daniel - Portuguese (Brazil)', 'pt-BR'), v('Microsoft Maria - Portuguese (Brazil)', 'pt-BR'),
+    v('Microsoft Antonio Online (Natural) - Portuguese (Brazil)', 'pt-BR', false), v('Microsoft Francisca Online (Natural) - Portuguese (Brazil)', 'pt-BR', false)];
+  assert.match(Pl.melhorVoz(edge, 'es-ES').name, /Elvira/);
+  assert.match(Pl.melhorVoz(edge, 'pt-BR').name, /Francisca/);
+  const chrome = [v('Google español de Estados Unidos', 'es-US', false), v('Google español', 'es-ES', false), v('Google português do Brasil', 'pt-BR', false)];
+  assert.strictEqual(Pl.melhorVoz(chrome, 'es-ES').name, 'Google español');
+  assert.strictEqual(Pl.melhorVoz([v('Jorge', 'es-ES'), v('Mónica', 'es-ES')], 'es-ES').name, 'Mónica');
+  assert.strictEqual(Pl.melhorVoz([v('eSpeak Spanish', 'es'), v('Paulina', 'es-MX')], 'es-ES').name, 'Paulina');
+  assert.strictEqual(Pl.melhorVoz([v('Google US English', 'en-US')], 'es-ES'), null);
+  assert.strictEqual(Pl.melhorVoz([], 'pt-BR'), null);
+});
