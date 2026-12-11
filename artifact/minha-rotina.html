@@ -1,4 +1,5 @@
 <title>Minha Rotina</title>
+<meta name="claude:search" content="App de rotina diária em português: checklist do dia separado em manhã, tarde e noite, treino com séries e cargas, trilhas de estudo, plano mês a mês para morar na Espanha, finanças e dicas. Tema escuro com cartões, anéis de progresso e abas na parte de baixo. Parecido com um planner, um app de hábitos ou um diário de treino.">
 <style>
 :root {
   --bg: #f5f6fb;
@@ -701,6 +702,15 @@ html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-f
   html[data-glass] .tabs, html[data-glass] .toast, html[data-glass] .ask { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
+/* espanha */
+.esp-hero .esp-count { display: block; font-size: 1.6rem; margin: 4px 0 6px; }
+.esp-who, .shop-item.starter .esp-who { display: inline-block; font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.esp-who-v, .shop-item.starter .esp-who-v { color: var(--accent); border-color: var(--accent); }
+.esp-who-e, .shop-item.starter .esp-who-e { color: #c084fc; border-color: #c084fc; }
+.esp-habits li span { line-height: 1.5; }
+@media (max-width: 380px) { .tabs button { font-size: .6rem; letter-spacing: -.01em; } }
+.study-switch { margin: 0 0 12px; }
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -805,11 +815,12 @@ html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-f
 
     <!-- ESTUDO: trilha Mestre no Claude -->
     <section class="view" id="view-estudo" hidden>
-      <div class="card-head plan-head">
-        <h2>Estudo: Mestre no Claude</h2>
-        <span class="muted small">grátis, sem precisar programar</span>
-      </div>
       <div id="study"></div>
+    </section>
+
+    <!-- ESPANHA: calendário mês a mês do plano -->
+    <section class="view" id="view-espanha" hidden>
+      <div id="esp"></div>
     </section>
 
     <!-- FINANÇAS -->
@@ -960,6 +971,7 @@ html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-f
     <button data-view="hoje" class="active"><span>✅</span>Hoje</button>
     <button data-view="plano"><span>🏋️</span>Plano</button>
     <button data-view="estudo"><span>📚</span>Estudo</button>
+    <button data-view="espanha"><span>🇪🇸</span>Espanha</button>
     <button data-view="financas"><span>💰</span>Finanças</button>
     <button data-view="dicas"><span>💡</span>Dicas</button>
     <button data-view="progresso"><span>📊</span>Mais</button>
@@ -970,7 +982,7 @@ html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-f
 // Plano personalizado: rotina da semana, treinos e guias.
 // Ao mudar a rotina sugerida, aumente PRESET_VERSION para o app oferecer a atualização.
 
-const PRESET_VERSION = 3;
+const PRESET_VERSION = 4;
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
 // [horário, período, título, dias]
@@ -982,7 +994,8 @@ const PRESET_ITEMS = [
   ['07:45', 'manha', 'Treino na Live Academia (aba Plano)', WEEKDAYS],
   ['09:00', 'manha', 'Pós-treino: whey ou refeição com proteína', WEEKDAYS],
   ['09:20', 'manha', 'Banho + rosto + protetor solar', WEEKDAYS],
-  ['09:45', 'manha', 'Renda extra: bloco de foco (1h30)', WEEKDAYS],
+  ['09:45', 'manha', 'Tráfego pago: 1h (aba Estudo)', WEEKDAYS],
+  ['10:45', 'manha', 'Espanhol: 30 min', WEEKDAYS],
   ['11:30', 'manha', 'Almoço', WEEKDAYS],
   ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa, protetor', WEEKDAYS],
   ['12:35', 'tarde', 'Sair pro trabalho (Coroado)', WEEKDAYS],
@@ -1412,8 +1425,9 @@ const GUIDES = [
 </ul>`],
 
   ['💰 Renda extra', `
-<p>Reservei <b>1h30 de segunda a sexta (09:45–11:15)</b>, ou seja, 7h30 por semana de foco, e o domingo à noite para planejar.</p>
-<p>O ponto de partida são as suas lives de games no TikTok (sábado, e às vezes domingo, às 20h). Use o bloco para preparar as lives, editar cortes dos melhores momentos e postar durante a semana. Quando o projeto das lives estiver no GitHub, o Claude monta um plano para elas virarem renda.</p>`],
+<p>De segunda a sexta, o bloco da manhã tem duas partes: <b>09:45–10:45, tráfego pago</b> (a trilha está na aba Estudo) e <b>10:45–11:15, espanhol</b>.</p>
+<p>O tráfego pago é a renda extra do plano Espanha. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha".</p>
+<p>As lives de games no TikTok continuam no fim de semana, como hoje.</p>`],
 ];
 
 // ---------- Estudo: trilha "Mestre no Claude" ----------
@@ -1544,6 +1558,400 @@ const STUDY_LINKS = [
   ['Documentação do Claude Code', 'Para o nível 3', 'https://code.claude.com/docs/en/overview'],
 ];
 
+// ---------- Trilha "Tráfego pago" (aba Estudo) ----------
+// O progresso fica em state.study, com a chave 't' + 'semana-tarefa' (ex.: 't0-2'), para não misturar com a trilha do Claude.
+// Não mude a ordem das tarefas já existentes: a chave é a posição. Para acrescentar, ponha no fim da semana.
+const CANVA = 'https://www.canva.com';
+const TRAF_LEVELS = [
+  ['Aprender', 'Os cursos gratuitos da Meta e do Google, 1 hora por dia.'],
+  ['Primeiro cliente', 'A loja onde você trabalha, sempre conversando com o dono antes.'],
+  ['3 clientes', 'Negócios de Manaus, com contrato e nota.'],
+  ['Levar para a Espanha', 'Atender tudo online e continuar lá como autônomo.'],
+];
+const TRAFEGO = [
+  // Nível 1: aprender
+  { lv: 0, n: 'Primeiros passos', h: '5 h', why: 'Entender como funciona um anúncio no Instagram e no Facebook.', k: [
+    ['c', 'Fazer o curso de introdução a anúncios do Meta Blueprint', 'https://www.facebook.com/business/learn'],
+    ['p', 'Criar a sua conta no Meta Business e abrir o Gerenciador de Anúncios'],
+    ['c', 'Aprender a diferença entre campanha, conjunto de anúncios e anúncio'],
+    ['p', 'Anotar 3 anúncios que te fizeram parar no Instagram e o que cada um fez certo'],
+  ] },
+  { lv: 0, n: 'Públicos e criativos', h: '5 h', why: 'Quem vê o anúncio e o que faz a pessoa parar de rolar a tela.', k: [
+    ['c', 'Fazer o curso de públicos (segmentação) do Meta Blueprint', 'https://www.facebook.com/business/learn'],
+    ['p', 'Fazer com o Claude 5 textos de anúncio para a loja, com um começo forte'],
+    ['p', 'Montar 3 artes no Canva para esses textos', CANVA],
+    ['c', 'Aprender o que é público personalizado e público semelhante'],
+  ] },
+  { lv: 0, n: 'Google', h: '5 h', why: 'Aparecer para quem já está procurando no Google.', k: [
+    ['c', 'Fazer a certificação de Google Ads (Rede de Pesquisa) no Skillshop', 'https://skillshop.withgoogle.com'],
+    ['p', 'Listar 20 palavras que alguém digitaria para achar a loja'],
+    ['c', 'Guardar o certificado e pôr no LinkedIn e no currículo'],
+  ] },
+  { lv: 0, n: 'Medir', h: '5 h', why: 'Saber se o anúncio está dando resultado ou queimando dinheiro.', k: [
+    ['c', 'Aprender o que são CPM, CPC, CTR e custo por conversa'],
+    ['p', 'Montar com o Claude uma planilha de resultados: gasto, conversas, vendas e custo por conversa'],
+    ['p', 'Escrever um modelo de relatório semanal de 5 linhas'],
+  ] },
+  // Nível 2: primeiro cliente
+  { lv: 1, n: 'Proposta para a loja', h: '5 h', why: 'O primeiro cliente, com quem já confia em você.', k: [
+    ['p', 'Conversar com o dono antes e propor um teste de 30 dias com anúncios (a verba é da loja)'],
+    ['p', 'Combinar o objetivo: conversas no WhatsApp da loja'],
+    ['p', 'Combinar a verba por dia e quem paga a fatura dos anúncios'],
+  ] },
+  { lv: 1, n: 'Rodar e relatar', h: '5 h', why: 'Subir a campanha, acompanhar e ajustar toda semana.', k: [
+    ['p', 'Subir a primeira campanha'],
+    ['p', 'Mandar o relatório toda semana, sempre no mesmo dia'],
+    ['p', 'Trocar a arte que estiver pior e anotar o que mudou'],
+  ] },
+  { lv: 1, n: 'Caso de sucesso', h: '4 h', why: 'O resultado da loja vira a sua vitrine.', k: [
+    ['p', 'Fechar os 30 dias com os números e propor continuar como serviço pago'],
+    ['p', 'Pedir um depoimento ao dono e guardar prints dos resultados (com autorização)'],
+    ['p', 'Montar um portfólio simples (PDF ou destaque no Instagram)'],
+  ] },
+  // Nível 3: 3 clientes
+  { lv: 2, n: 'Prospectar', h: '5 h', why: 'Achar os negócios que precisam de você.', k: [
+    ['p', 'Fazer uma lista de 30 negócios de Manaus que anunciam mal (academias, clínicas, lojas, restaurantes)'],
+    ['p', 'Escrever com o Claude uma mensagem de abordagem curta, mostrando o caso da loja'],
+    ['p', 'Mandar para 10 negócios por semana e anotar quem respondeu'],
+  ] },
+  { lv: 2, n: 'Contrato e nota', h: '4 h', why: 'Fazer do jeito certo desde o começo.', k: [
+    ['p', 'Fazer com o Claude um contrato simples: serviço, preço por mês, prazo e quem paga os anúncios'],
+    ['c', 'Conversar com um contador sobre a melhor forma de emitir nota'],
+    ['p', 'Formalizar a emissão de nota'],
+  ] },
+  { lv: 2, n: 'Rotina de entrega', h: '5 h', why: 'Cliente bem atendido continua e indica.', k: [
+    ['p', 'Um relatório por semana para cada cliente, sempre no mesmo dia'],
+    ['p', 'Uma conversa rápida por mês com cada cliente'],
+    ['p', 'Pedir indicação a quem está satisfeito'],
+    ['p', 'Chegar a 3 clientes'],
+  ] },
+  // Nível 4: levar para a Espanha
+  { lv: 3, n: 'Atender de longe', h: '4 h', why: 'Os clientes de Manaus continuam com você na Espanha.', k: [
+    ['p', 'Passar todos os clientes para atendimento online (reunião por vídeo, relatório pelo WhatsApp)'],
+    ['p', 'Avisar os clientes da mudança com antecedência'],
+    ['p', 'Fazer o seu perfil e o portfólio em espanhol'],
+  ] },
+  { lv: 3, n: 'Trabalhar lá', h: '4 h', why: 'Continuar o serviço dentro das regras do visto.', k: [
+    ['c', 'Pesquisar vagas e agências de "gestor de tráfico" e "trafficker" na cidade escolhida'],
+    ['c', 'Ver como se registrar como autônomo na Espanha com visto de estudante (até 30h por semana)'],
+    ['p', 'Conseguir o primeiro cliente espanhol'],
+  ] },
+];
+const trafKey = (w, i) => `t${w}-${i}`;
+// Funções das trilhas (Claude e tráfego): weeks no formato de STUDY, done = state.study, keyFn = (semana, tarefa) => chave
+function trackWeekDone(weeks, done, keyFn, w) {
+  const d = done || {};
+  return weeks[w].k.filter((_, i) => d[keyFn(w, i)]).length;
+}
+function trackNext(weeks, done, keyFn) {
+  const d = done || {};
+  for (let w = 0; w < weeks.length; w++) {
+    for (let i = 0; i < weeks[w].k.length; i++) if (!d[keyFn(w, i)]) return { w, i, t: weeks[w].k[i] };
+  }
+  return null;
+}
+
+// ---------- Metas de dinheiro (Finanças) ----------
+// schedule: [{ from: 'AAAA-MM', monthly }] — o valor do mês vale a partir de 'from'.
+function goalMonthlyAt(g, mk) {
+  const sched = goalSchedule(g, mk);
+  let v = 0;
+  for (const s of sched) if (s.from <= mk) v = +s.monthly || 0;
+  return v;
+}
+function goalSchedule(g, mk) {
+  return (g.schedule && g.schedule.length ? g.schedule : [{ from: mk, monthly: g.monthly }])
+    .slice().sort((x, y) => x.from.localeCompare(y.from));
+}
+// Meses até bater a meta, a partir do mês mk (ou do começo do schedule, se for depois). null se já bateu ou passa de 240.
+function goalMonthsLeft(g, mk) {
+  const saved = +g.saved || 0;
+  if (saved >= g.target) return null;
+  const sched = goalSchedule(g, mk);
+  let total = saved, n = 0;
+  let [y, m] = (mk > sched[0].from ? mk : sched[0].from).split('-').map(Number);
+  while (total < g.target && n < 240) {
+    total += goalMonthlyAt(g, `${y}-${String(m).padStart(2, '0')}`); n++;
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return n < 240 ? n : null;
+}
+
+// ---------- Plano Espanha: calendário mês a mês (aba Espanha) ----------
+// O progresso fica em state.esp, com a chave 'AAAA-MM:posição' e a data em que foi feita.
+// Não mude a ordem das tarefas de um mês: a chave é a posição. Para acrescentar, ponha no fim do mês.
+// Repositório público: nada de valores em reais aqui. Os valores ficam nas Finanças (área privada).
+const ESP_DATES = { move: '2029-09-01', check: '2029-03-01', fallback: '2030-09-01', reserve: '2031-09-01' };
+const ESP_WHO = { v: 'Você', e: 'Ela', d: 'Os dois' };
+const BLUEPRINT = 'https://www.facebook.com/business/learn';
+const SKILLSHOP = 'https://skillshop.withgoogle.com';
+const DELE = 'https://examenes.cervantes.es';
+const SIELE = 'https://siele.org';
+const WISE = 'https://wise.com';
+const PF_PASS = 'https://www.gov.br/pf/pt-br/assuntos/passaporte';
+const ESP_STAGES = [
+  { n: 'Base', from: '2026-12', why: 'Nome limpo, reserva pronta, primeiros clientes de tráfego pago e espanhol todo dia.' },
+  { n: 'Crescer', from: '2028-01', why: 'Mais clientes, espanhol forte, passaportes, cidades escolhidas e documentos encaminhados.' },
+  { n: 'Preparar', from: '2029-01', why: 'Prova de espanhol, ponto de decisão em março, vaga, vistos e passagens.' },
+  { n: 'Mudança', from: '2029-09', why: 'Chegar, se registrar, trabalhar até 30h por semana e achar a casa de vocês.' },
+];
+// [quem, tarefa, link opcional] — quem: v = você, e = ela, d = os dois
+const ESP_MONTHS = [
+  { m: '2026-12', k: [
+    ['e', 'Confirmar que topa terminar a engenharia na Espanha'],
+    ['d', 'Escolher como vão estudar espanhol (app + vídeos) e fazer a primeira semana'],
+    ['e', 'Pedir na faculdade o plano de ensino (ementa) das matérias deste semestre e criar a pasta "Espanha"'],
+  ] },
+  // 2027: base
+  { m: '2027-01', k: [
+    ['v', 'Pagar as dívidas de janeiro pelo app da Serasa e guardar os comprovantes'],
+    ['v', 'Tráfego pago: fazer o curso de introdução do Meta Blueprint', BLUEPRINT],
+    ['v', 'Criar a sua conta no Meta Business e conhecer o Gerenciador de Anúncios'],
+    ['e', 'Fazer a matéria que falta do técnico de segurança do trabalho'],
+  ] },
+  { m: '2027-02', k: [
+    ['v', 'Pagar as últimas dívidas e conferir na Serasa que o seu nome ficou limpo'],
+    ['e', 'Conferir o CPF dela na Serasa e limpar o que tiver pendente'],
+    ['v', 'Tráfego pago: curso de públicos e criativos do Blueprint', BLUEPRINT],
+    ['v', 'Fazer com o Claude 5 textos de anúncio para a loja (para praticar)'],
+  ] },
+  { m: '2027-03', k: [
+    ['d', 'Abrir a Caixinha "Espanha" e fazer o primeiro depósito (valor nas Finanças)'],
+    ['v', 'Fazer a certificação de Google Ads (Rede de Pesquisa) no Skillshop', SKILLSHOP],
+    ['v', 'Conversar com o dono da loja e propor um teste de 30 dias com anúncios (a verba é da loja)'],
+    ['d', 'Espanhol: fechar o A1 (presente dos verbos, rotina, comida, compras)'],
+  ] },
+  { m: '2027-04', k: [
+    ['v', 'Subir a primeira campanha da loja, com o objetivo de gerar conversas no WhatsApp'],
+    ['v', 'Mandar o primeiro relatório semanal para o dono: quanto gastou, quantas conversas e o que vai ajustar'],
+    ['e', 'Montar o currículo de técnica de segurança do trabalho'],
+    ['d', 'Espanhol: assistir a um vídeo por dia em espanhol, com legenda em espanhol'],
+  ] },
+  { m: '2027-05', k: [
+    ['v', 'Fechar o teste de 30 dias com os números e propor continuar como serviço pago'],
+    ['v', 'Pedir um depoimento ao dono e guardar prints dos resultados (com autorização)'],
+    ['e', 'Começar a procurar vagas de técnica de segurança (o estágio continua até achar)'],
+    ['d', 'Espanhol: começar o A2 (passado)'],
+  ] },
+  { m: '2027-06', k: [
+    ['e', 'Guardar na pasta "Espanha" o histórico e as ementas do semestre, assinados pela faculdade'],
+    ['e', 'Com o técnico concluído, pedir o registro profissional de técnica de segurança do trabalho'],
+    ['v', 'Montar um portfólio simples (PDF ou destaque no Instagram) com o caso da loja'],
+    ['d', 'Revisão do semestre com o Claude: dinheiro guardado, clientes e espanhol'],
+  ] },
+  { m: '2027-07', k: [
+    ['v', 'Fazer uma lista de 30 negócios de Manaus que anunciam mal (academias, clínicas, lojas, restaurantes)'],
+    ['v', 'Escrever com o Claude a mensagem de abordagem e mandar para os 10 primeiros da lista'],
+    ['e', 'Mandar currículo para construtoras e indústrias do Distrito Industrial'],
+    ['d', 'Espanhol: 15 minutos de conversa por semana, só em espanhol, entre vocês dois'],
+  ] },
+  { m: '2027-08', k: [
+    ['v', 'Fechar o segundo cliente, com preço por mês e um contrato simples'],
+    ['v', 'Mandar a abordagem para os outros 20 negócios da lista'],
+    ['d', 'Espanhol: futuro e pretérito imperfeito'],
+  ] },
+  { m: '2027-09', k: [
+    ['v', 'Criar a rotina de entrega: um relatório por semana para cada cliente, sempre no mesmo dia'],
+    ['e', 'Se conseguir a vaga de técnica, avisar o Claude para ajustar as Finanças e o depósito da Espanha'],
+    ['d', 'Espanhol: ler uma notícia simples por dia'],
+  ] },
+  { m: '2027-10', k: [
+    ['v', 'Pedir indicação aos clientes atuais'],
+    ['d', 'Assistir a vídeos de brasileiros que moram em cidades médias da Espanha (custo de vida e trabalho)'],
+    ['d', 'Espanhol: fechar o A2'],
+  ] },
+  { m: '2027-11', k: [
+    ['v', 'Fechar o terceiro cliente'],
+    ['d', 'Juntar na pasta "Espanha" os documentos: RG, CPF, certidões de nascimento e de casamento, diploma do ensino médio dele e do técnico dela'],
+  ] },
+  { m: '2027-12', k: [
+    ['e', 'Guardar na pasta "Espanha" o histórico e as ementas do semestre, assinados'],
+    ['d', 'Revisão do ano com o Claude: dinheiro, clientes e espanhol, e ajustar o plano de 2028'],
+    ['d', 'Conferir se a reserva de emergência está quase completa (fecha em fevereiro)'],
+  ] },
+  // 2028: crescer
+  { m: '2028-01', k: [
+    ['d', 'Espanhol: começar o B1 (se der, ela faz aula em grupo para acelerar)'],
+    ['v', 'Conversar com um contador sobre a melhor forma de emitir nota para os clientes'],
+    ['d', 'Pesquisar 5 cidades médias e mais baratas da Espanha que tenham universidade pública com Engenharia Civil'],
+  ] },
+  { m: '2028-02', k: [
+    ['d', 'Reserva de emergência completa: a partir de março, todo o valor do mês vai para a Caixinha "Espanha"'],
+    ['v', 'Formalizar a emissão de nota (MEI ou o que o contador indicar)'],
+    ['e', 'Em cada cidade da lista, ver se a universidade tem Grado en Ingeniería Civil e como pede o reconhecimento de créditos de estrangeiro'],
+  ] },
+  { m: '2028-03', k: [
+    ['v', 'Nas mesmas cidades, ver se tem instituto público com FP de Técnico Superior en Acondicionamiento Físico'],
+    ['d', 'Agendar os passaportes na Polícia Federal', PF_PASS],
+    ['v', 'Quarto cliente, ou subir o preço dos atuais'],
+  ] },
+  { m: '2028-04', k: [
+    ['d', 'Tirar os passaportes'],
+    ['v', 'Pedir na escola o histórico e o certificado de conclusão do ensino médio (originais)'],
+    ['e', 'Espanhol: assistir a aulas de cálculo, física e engenharia em espanhol no YouTube'],
+  ] },
+  { m: '2028-05', k: [
+    ['v', 'Apostilar no cartório o histórico e o certificado do ensino médio'],
+    ['v', 'Ver no site do Ministério de Educação da Espanha os documentos para validar o ensino médio (homologação ao Bachillerato)'],
+    ['d', 'Escolher as 3 cidades finalistas: universidade dela, FP dele e aluguel mais barato'],
+  ] },
+  { m: '2028-06', k: [
+    ['e', 'Guardar na pasta "Espanha" o histórico e as ementas do semestre, assinados'],
+    ['v', 'Fazer a tradução juramentada dos documentos do ensino médio, se o ministério pedir'],
+    ['d', 'Revisão do semestre com o Claude: dinheiro, clientes e espanhol (meta: ela no B1, você no A2)'],
+  ] },
+  { m: '2028-07', k: [
+    ['v', 'Pedir a homologação do ensino médio pela sede eletrônica e guardar o comprovante (o "volante")'],
+    ['e', 'Ver em cada universidade finalista o prazo e os documentos do pedido de reconhecimento de créditos (e se aceita em português)'],
+  ] },
+  { m: '2028-08', k: [
+    ['e', 'Comparar a grade dela com a grade de cada universidade e ver quais matérias podem ser aproveitadas (o Claude ajuda)'],
+    ['d', 'Descobrir qual consulado da Espanha atende o Amazonas e como se agenda o visto de estudante'],
+    ['d', 'Abrir uma conta internacional (Wise ou Nomad)', WISE],
+  ] },
+  { m: '2028-09', k: [
+    ['d', 'Começar a comprar um pouco de euro todo mês'],
+    ['e', 'Pedir na faculdade o histórico completo, a declaração de matrícula e as ementas de todas as matérias já cursadas'],
+    ['d', 'Ver onde fazer a prova oficial de espanhol (DELE ou SIELE), em Manaus ou online, e as datas', DELE],
+  ] },
+  { m: '2028-10', k: [
+    ['e', 'Apostilar o histórico e as ementas no cartório (e traduzir, se a universidade pedir)'],
+    ['d', 'Inscrever-se na prova de espanhol: ela no B2, você no B1', SIELE],
+    ['d', 'Pesquisar seguros de saúde espanhóis para estudante, sem coparticipação'],
+  ] },
+  { m: '2028-11', k: [
+    ['e', 'Enviar o pedido de reconhecimento de créditos para 2 ou 3 universidades, assim que abrir o prazo'],
+    ['d', 'Fazer a prova oficial de espanhol'],
+  ] },
+  { m: '2028-12', k: [
+    ['e', 'Guardar o histórico e as ementas do semestre (e mandar para as universidades, se ainda der tempo)'],
+    ['v', 'Avisar os clientes que, a partir de setembro de 2029, o atendimento vai ser todo online'],
+    ['d', 'Revisão do ano com o Claude: dinheiro perto do piso? Espanhol, documentos e clientes'],
+  ] },
+  // 2029: preparar
+  { m: '2029-01', k: [
+    ['v', 'Escolher uma escola particular de FP como reserva, além do instituto público, e ver o prazo de admissão'],
+    ['e', 'Acompanhar os pedidos de reconhecimento de créditos e responder o que as universidades pedirem'],
+    ['d', 'Conferir com o Claude o dinheiro guardado contra a prova de meios (€ 7.200 por pessoa) e o que falta'],
+  ] },
+  { m: '2029-02', k: [
+    ['d', 'Ver o resultado da prova de espanhol: ela B2 e você B1? Se não, nova prova em maio'],
+    ['v', 'Conferir o andamento da homologação do ensino médio'],
+  ] },
+  { m: '2029-03', k: [
+    ['d', 'Ponto de decisão: dinheiro no piso, espanhol, pedidos de créditos enviados e homologação pedida? Se sim, segue para setembro de 2029; se não, vira setembro de 2030'],
+    ['d', 'Contar a decisão para o Claude, que ajusta o plano'],
+    ['v', 'Pedir admissão na escola particular de FP (reserva)'],
+  ] },
+  { m: '2029-04', k: [
+    ['e', 'Com 30 créditos ou mais reconhecidos, pedir a vaga (traslado) na universidade'],
+    ['v', 'Ver as datas de inscrição do FP público na comunidade escolhida'],
+  ] },
+  { m: '2029-05', k: [
+    ['d', 'Escolher a cidade definitiva'],
+    ['d', 'Deixar o dinheiro da prova de meios na conta de cada um, para os extratos'],
+    ['d', 'Separar a lista de documentos do visto de estudante no site do consulado'],
+  ] },
+  { m: '2029-06', k: [
+    ['v', 'Fazer a inscrição no FP público (e manter a vaga da escola particular como reserva)'],
+    ['e', 'Com a vaga aprovada, pedir a carta de admissão da universidade'],
+    ['d', 'Confirmação final: vaga dela e curso dele garantidos? Se sim, segue; se não, vira setembro de 2030'],
+    ['d', 'Tirar as certidões de antecedentes criminais da Polícia Federal e apostilar (valem 3 meses)'],
+    ['d', 'Fazer o atestado médico do visto e apostilar'],
+  ] },
+  { m: '2029-07', k: [
+    ['d', 'Contratar o seguro de saúde sem coparticipação, começando no dia da viagem'],
+    ['d', 'Pedir os vistos de estudante no consulado, cada um o seu, com todos os documentos'],
+    ['d', 'Reservar moradia temporária para as primeiras semanas (quarto ou residência)'],
+    ['d', 'Com os vistos aprovados, comprar as passagens'],
+  ] },
+  { m: '2029-08', k: [
+    ['v', 'Pedir demissão com o aviso de 30 dias'],
+    ['e', 'Encerrar o trabalho e pedir na faculdade o trancamento ou a transferência'],
+    ['d', 'Deixar combinado com quem os gatos vão ficar'],
+    ['d', 'Despedida da família e dos amigos 🎉'],
+  ] },
+  // Mudança
+  { m: '2029-09', k: [
+    ['d', 'Viajar para a Espanha 🇪🇸'],
+    ['d', 'Fazer o empadronamiento (registro na prefeitura) no endereço onde estiverem'],
+    ['d', 'Pedir a cita do TIE (cartão de estrangeiro) ainda no primeiro mês'],
+    ['d', 'Fazer na Receita Federal a Comunicação de Saída Definitiva do País, com a data da viagem'],
+    ['d', 'Fazer as matrículas e começar as aulas'],
+  ] },
+  { m: '2029-10', k: [
+    ['d', 'Abrir conta num banco espanhol e ter um número de celular de lá'],
+    ['d', 'Pedir o número da Seguridad Social para poder trabalhar'],
+    ['d', 'Procurar trabalho de até 30h por semana'],
+    ['v', 'Ver como se registrar como autônomo para continuar com os clientes de tráfego pago'],
+    ['d', 'Fazer o registro no consulado do Brasil'],
+  ] },
+  { m: '2029-11', k: [
+    ['d', 'Procurar a casa definitiva de vocês 🏠'],
+    ['d', 'Revisão com o Claude: como foram os primeiros meses e o plano do primeiro ano'],
+    ['d', 'Anotar: em abril de 2030, entregar a Declaração de Saída Definitiva do País'],
+  ] },
+];
+// Hábitos de todo mês (cartão fixo da aba Espanha)
+const ESP_HABITS = [
+  ['d', 'No dia do salário, antes de qualquer gasto: depositar na Reserva e na Caixinha "Espanha" o valor do mês (Finanças)'],
+  ['v', 'Todo o dinheiro do tráfego pago vai para a Caixinha "Espanha"'],
+  ['d', 'Depois de cada depósito, atualizar o valor guardado nas Finanças'],
+  ['d', 'Espanhol todo dia: 30 minutos no mínimo'],
+  ['v', 'Tráfego pago: 1 hora de segunda a sexta (bloco das 9h45)'],
+  ['d', 'Nada de dívida nova, empréstimo ou investimento de risco com o dinheiro da mudança'],
+];
+const ESP_MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const espKey = (m, i) => `${m}:${i}`;
+const espMonthName = (m) => `${ESP_MONTH_NAMES[+m.slice(5, 7) - 1]} de ${m.slice(0, 4)}`;
+function espMonthAt(dayKey) {
+  const m = dayKey.slice(0, 7);
+  let idx = 0;
+  ESP_MONTHS.forEach((x, i) => { if (x.m <= m) idx = i; });
+  return idx;
+}
+function espStageOf(m) {
+  let idx = 0;
+  ESP_STAGES.forEach((s, i) => { if (s.from <= m) idx = i; });
+  return idx;
+}
+function espDaysUntil(fromKey, toKey) {
+  const utc = (k) => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
+  return Math.round((utc(toKey) - utc(fromKey)) / 86400000);
+}
+function espCount(done) {
+  const d = done || {};
+  let n = 0, total = 0;
+  for (const x of ESP_MONTHS) x.k.forEach((_, i) => { total++; if (d[espKey(x.m, i)]) n++; });
+  return { done: n, total };
+}
+function espNext(done) {
+  const d = done || {};
+  for (let mi = 0; mi < ESP_MONTHS.length; mi++) {
+    const x = ESP_MONTHS[mi];
+    for (let i = 0; i < x.k.length; i++) if (!d[espKey(x.m, i)]) return { mi, i, t: x.k[i] };
+  }
+  return null;
+}
+function espLate(done, dayKey) {
+  const d = done || {};
+  const m = dayKey.slice(0, 7);
+  let n = 0;
+  for (const x of ESP_MONTHS) if (x.m < m) x.k.forEach((_, i) => { if (!d[espKey(x.m, i)]) n++; });
+  return n;
+}
+// Linhas da revisão de segunda
+function espSummaryLines(done, fromKey, toKey, todayKey) {
+  const d = done || {};
+  const c = espCount(d), days = espDaysUntil(todayKey, ESP_DATES.move), late = espLate(d, todayKey);
+  const week = [];
+  for (const x of ESP_MONTHS) x.k.forEach((t, i) => { const v = d[espKey(x.m, i)]; if (v && v >= fromKey && v <= toKey) week.push(`- ${ESP_WHO[t[0]]}: ${t[1]}`); });
+  const nx = espNext(d);
+  return [`ESPANHA (meta: setembro de 2029): ${c.done}/${c.total} tarefas · ${days > 0 ? `faltam ${days} dias` : 'mês da mudança'}${late ? ` · ${late} atrasadas` : ''}`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da Espanha feita na semana.']),
+    nx ? `Próxima: ${espMonthName(ESP_MONTHS[nx.mi].m)} · ${ESP_WHO[nx.t[0]]}: ${nx.t[1]}` : 'Plano da Espanha completo.'];
+}
+
 // ---------- Mapa de recuperação: músculos, exercícios e o desenho do corpo ----------
 const MUSCLES = {
   peito: 'Peito', ombro: 'Ombro', biceps: 'Bíceps', triceps: 'Tríceps', antebraco: 'Antebraço', abdomen: 'Abdômen',
@@ -1620,7 +2028,7 @@ const APP_VERSION = '5.3';
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study', 'esp'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -1637,6 +2045,7 @@ const DEFAULT_STATE = {
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
+  esp: {},    // { 'AAAA-MM:posição': 'AAAA-MM-DD' em que foi feita } (plano Espanha, plan.js)
   study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita, 'dia-AAAA-MM-DD': prática do dia } (trilha de estudo, plan.js)
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
@@ -1844,6 +2253,7 @@ async function connectFinance() {
     fin = snap.exists ? structuredClone(snap.data()) : null;
     finStatus = fin ? 'ok' : (snap.metadata.fromCache ? 'loading' : 'empty');
     if (currentView === 'financas') renderFinance();
+    if (currentView === 'espanha') renderEspanha();
     if (currentView === 'dicas') renderMarket();
   }, () => { finStatus = 'error'; if (currentView === 'financas') renderFinance(); });
 }
@@ -1869,6 +2279,30 @@ const monthKey = () => todayKey().slice(0, 7);
 // O mês das contas: o atual, ou o mês cadastrado se for mais à frente (contas de dezembro cadastradas em novembro)
 const finMonth = () => (fin && fin.month && fin.month > monthKey() ? fin.month : monthKey());
 const monthName = () => new Date(finMonth() + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long' });
+
+// Cartão de uma meta de dinheiro (Finanças e aba Espanha). Salvar atualiza fin e redesenha a aba atual.
+function goalCard(g) {
+  const saved = +g.saved || 0;
+  const pct = Math.min(100, Math.round((saved / g.target) * 100));
+  const mk = monthKey();
+  const nowMonthly = goalMonthlyAt(g, mk) || +goalSchedule(g, mk)[0].monthly || 0;
+  const monthsLeft = goalMonthsLeft(g, mk);
+  const inp = el('input', { inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': `Quanto já tem guardado: ${g.name || 'meta'}` });
+  inp.value = saved ? String(saved).replace('.', ',') : '';
+  return el('div', { class: 'card fin-goal' },
+    el('h2', {}, `🎯 ${g.name || 'Meta'}`),
+    el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
+    el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
+    el('form', { class: 'row', onsubmit: (e) => {
+      e.preventDefault();
+      const v = parseMoney(inp.value);
+      if (!Number.isFinite(v) || v < 0) { toast('Digite só o valor, por exemplo 500'); return; }
+      g.saved = v; g.savedAt = todayKey();
+      saveFin(); renderAll(); toast(`${g.name || 'Meta'} atualizada ✓`);
+    } }, inp, el('button', { class: 'btn', type: 'submit' }, 'Atualizar')),
+    g.note ? el('p', { class: 'muted small' }, g.note) : null);
+}
 
 function renderFinance() {
   const box = $('#fin');
@@ -1941,43 +2375,9 @@ function renderFinance() {
       xm.note ? el('p', { class: 'muted small' }, xm.note) : null));
   }
 
-  // Meta fixa de reserva
-  const g = fin.goal;
-  if (g && g.target) {
-    const saved = +g.saved || 0;
-    const pct = Math.min(100, Math.round((saved / g.target) * 100));
-    // schedule: [{ from: 'AAAA-MM', monthly }] — o valor do mês vale a partir de 'from'
-    const sched = (g.schedule && g.schedule.length ? g.schedule : [{ from: monthKey(), monthly: g.monthly }])
-      .slice().sort((x, y) => x.from.localeCompare(y.from));
-    const monthlyAt = (mk) => { let v = 0; for (const s of sched) if (s.from <= mk) v = +s.monthly || 0; return v; };
-    const nowMonthly = monthlyAt(monthKey()) || +sched[0].monthly || 0;
-    let monthsLeft = null;
-    if (saved < g.target) {
-      let total = saved, n = 0;
-      let [y, m] = (monthKey() > sched[0].from ? monthKey() : sched[0].from).split('-').map(Number);
-      while (total < g.target && n < 240) {
-        const mk = `${y}-${String(m).padStart(2, '0')}`;
-        total += monthlyAt(mk); n++;
-        m++; if (m > 12) { m = 1; y++; }
-      }
-      monthsLeft = n < 240 ? n : null;
-    }
-    const inp = el('input', { id: 'goal-saved', inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': 'Quanto já tem guardado' });
-    inp.value = saved ? String(saved).replace('.', ',') : '';
-    box.append(el('div', { class: 'card fin-goal' },
-      el('h2', {}, `🎯 ${g.name || 'Meta'}`),
-      el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
-      el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
-      el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
-      el('form', { class: 'row', onsubmit: (e) => {
-        e.preventDefault();
-        const v = parseMoney(inp.value);
-        if (!Number.isFinite(v) || v < 0) { toast('Digite só o valor, por exemplo 500'); return; }
-        g.saved = v; g.savedAt = todayKey();
-        saveFin(); renderFinance(); toast('Reserva atualizada ✓');
-      } }, inp, el('button', { class: 'btn', type: 'submit' }, 'Atualizar')),
-      g.note ? el('p', { class: 'muted small' }, g.note) : null));
-  }
+  // Metas: reserva de emergência e Espanha
+  if (fin.goal && fin.goal.target) box.append(goalCard(fin.goal));
+  if (fin.trip && fin.trip.target) box.append(goalCard(fin.trip));
 
   // Resumo
   box.append(el('div', { class: 'card' },
@@ -3050,16 +3450,12 @@ function renderStarter() {
 // ---------- Estudo (trilha "Mestre no Claude", conteúdo em plan.js) ----------
 const studyKey = (w, i) => `${w}-${i}`;
 const studyCore = () => STUDY.map((w, i) => i).filter((i) => !STUDY[i].opt); // semanas que contam na porcentagem
-const studyWeekDone = (w) => STUDY[w].k.filter((_, i) => (state.study || {})[studyKey(w, i)]).length;
+const studyWeekDone = (w) => trackWeekDone(STUDY, state.study, studyKey, w);
 const studyTotal = () => studyCore().reduce((a, w) => a + STUDY[w].k.length, 0);
 const studyDoneCount = () => studyCore().reduce((a, w) => a + studyWeekDone(w), 0);
 // Próxima tarefa: a primeira não feita, em ordem (o nível opcional vem por último). null quando acabou tudo.
 function studyNext() {
-  const st = state.study || {};
-  for (let w = 0; w < STUDY.length; w++) {
-    for (let i = 0; i < STUDY[w].k.length; i++) if (!st[studyKey(w, i)]) return { w, i, t: STUDY[w].k[i] };
-  }
-  return null;
+  return trackNext(STUDY, state.study, studyKey);
 }
 // Prática do dia: uma por dia, em rodízio; marcada em state.study['dia-AAAA-MM-DD']
 const practiceKey = (k) => 'dia-' + k;
@@ -3092,7 +3488,7 @@ function studyNextCard(compact) {
       el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n}${w.opt ? ' (opcional)' : ` · ${dn} de ${total}`}`),
       el('b', {}, nx.t[1]),
       el('div', { class: 'row' },
-        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
+        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => { studyTrack = 'claude'; show('estudo'); } }, 'Ver trilha') : null,
         !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
         el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
   } else {
@@ -3108,55 +3504,92 @@ function studyNextCard(compact) {
 // Dias com prática nos últimos 7 dias (contando hoje)
 const practiceWeek = () => [0, 1, 2, 3, 4, 5, 6].filter((n) => (state.study || {})[practiceKey(dateKey(daysAgo(n)))]).length;
 
-function renderStudy() {
-  const box = $('#study');
-  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
-  const first = !box.childElementCount;
-  box.innerHTML = '';
-  state.study = state.study || {};
-  const nx = studyNext();
-  const cur = nx ? nx.w : STUDY.length - 1;
-  const total = studyTotal(), dn = studyDoneCount();
+// Trilha mostrada no Estudo: 'trafego' (padrão, é a renda extra do plano Espanha) ou 'claude'
+let studyTrack = 'trafego';
+// Mapa por nível + semanas com checkbox. cfg = { id, title, levels, weeks, keyFn, note }. Semanas com opt não contam na porcentagem.
+function renderTrack(box, cfg, open, first) {
+  const st = state.study || {};
+  const nx = trackNext(cfg.weeks, st, cfg.keyFn);
+  const cur = nx ? nx.w : cfg.weeks.length - 1;
+  const core = cfg.weeks.map((_, i) => i).filter((i) => !cfg.weeks[i].opt);
+  const total = core.reduce((a, w) => a + cfg.weeks[w].k.length, 0);
+  const dn = core.reduce((a, w) => a + trackWeekDone(cfg.weeks, st, cfg.keyFn, w), 0);
+  const wid = (i) => `${cfg.id}-${i}`;
+  const goTo = (i) => { const d = box.querySelector(`details[data-w="${wid(i)}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
 
-  box.append(studyNextCard(false));
-
-  // Mapa: uma linha por nível, uma parada por semana, que enche conforme as tarefas
-  const goTo = (i) => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   box.append(el('div', { class: 'card' },
-    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha Mestre no Claude'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
-    STUDY_LEVELS.map(([name], lv) => el('div', { class: 'study-lv' },
+    el('div', { class: 'card-head' }, el('h2', {}, `🗺️ Trilha ${cfg.title}`), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
+    cfg.levels.map(([name], lv) => el('div', { class: 'study-lv' },
       el('small', {}, `Nível ${lv + 1} · ${name}`),
-      el('div', { class: 'study-map' }, STUDY.map((w, i) => {
+      el('div', { class: 'study-map' }, cfg.weeks.map((w, i) => {
         if (w.lv !== lv) return null;
-        const n = studyWeekDone(i), full = n === w.k.length;
+        const n = trackWeekDone(cfg.weeks, st, cfg.keyFn, i), full = n === w.k.length;
         return el('button', {
           type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : '') + (w.opt ? ' opt' : ''),
           'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`, onclick: () => goTo(i),
         }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, w.opt ? '★' : String(i + 1)), el('small', {}, w.n));
       })))),
-    el('p', { class: 'muted small' }, `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.`)));
+    el('p', { class: 'muted small' }, cfg.note)));
 
-  // Semanas, agrupadas por nível, com a atual aberta
-  STUDY_LEVELS.forEach(([name, desc], lv) => {
+  cfg.levels.forEach(([name, desc], lv) => {
     box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `Nível ${lv + 1}: ${name}`), el('span', { class: 'muted small' }, desc)));
-    STUDY.forEach((w, wi) => {
+    cfg.weeks.forEach((w, wi) => {
       if (w.lv !== lv) return;
-      const n = studyWeekDone(wi);
-      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
+      const n = trackWeekDone(cfg.weeks, st, cfg.keyFn, wi);
+      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': wid(wi) },
         el('summary', {}, w.opt ? `${w.n} ` : `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
-      d.open = open.has(String(wi)) || (first && wi === cur);
+      d.open = open.has(wid(wi)) || (first && wi === cur);
       d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
       w.k.forEach((t, i) => {
-        const key = studyKey(wi, i), id = 'sd-' + key;
-        const on = !!state.study[key];
+        const key = cfg.keyFn(wi, i), id = 'sd-' + key;
         const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
-        cb.checked = on;
+        cb.checked = !!st[key];
         const isNext = nx && nx.w === wi && nx.i === i;
-        d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+        d.append(el('label', { class: 'shop-item starter fin-item' + (cb.checked ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
       });
       box.append(d);
     });
   });
+}
+// Próxima tarefa da trilha de tráfego pago
+function trafNextCard() {
+  const nx = trackNext(TRAFEGO, state.study, trafKey);
+  const total = TRAFEGO.reduce((a, w) => a + w.k.length, 0);
+  const dn = TRAFEGO.reduce((a, _, w) => a + trackWeekDone(TRAFEGO, state.study, trafKey, w), 0);
+  const card = el('div', { class: 'card banner fin-next study-next' });
+  if (nx) {
+    card.append(
+      el('small', {}, `Próxima tarefa · Semana ${nx.w + 1}: ${TRAFEGO[nx.w].n} · ${dn} de ${total}`),
+      el('b', {}, nx.t[1]),
+      el('div', { class: 'row' },
+        nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(trafKey(nx.w, nx.i), true); toast('Tarefa feita ✓'); } }, '✔ Feito')));
+  } else {
+    card.append(el('small', {}, '📣 Trilha completa'), el('b', {}, 'Você terminou a trilha de tráfego pago! 🎉'));
+  }
+  return card;
+}
+function renderStudy() {
+  const box = $('#study');
+  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
+  const first = !box.querySelector(`details[data-w^="${studyTrack}-"]`);
+  box.innerHTML = '';
+  state.study = state.study || {};
+
+  box.append(el('div', { class: 'row study-switch' }, [['trafego', '📣 Tráfego pago'], ['claude', '🤖 Claude']].map(([id, label]) =>
+    el('button', { type: 'button', class: 'btn grow' + (studyTrack === id ? '' : ' ghost'), 'aria-pressed': String(studyTrack === id),
+      onclick: () => { studyTrack = id; renderStudy(); window.scrollTo(0, 0); } }, label))));
+
+  if (studyTrack === 'trafego') {
+    box.append(trafNextCard());
+    renderTrack(box, { id: 'trafego', title: 'Tráfego pago', levels: TRAF_LEVELS, weeks: TRAFEGO, keyFn: trafKey,
+      note: '1 hora por dia, de segunda a sexta (bloco das 9h45). Os cursos são gratuitos. Todo o dinheiro dos clientes vai para a Caixinha "Espanha".' }, open, first);
+    return;
+  }
+
+  box.append(studyNextCard(false));
+  renderTrack(box, { id: 'claude', title: 'Mestre no Claude', levels: STUDY_LEVELS, weeks: STUDY, keyFn: studyKey,
+    note: `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.` }, open, first);
 
   box.append(el('div', { class: 'card' }, el('h2', {}, '🧠 Hábitos de quem domina'),
     el('ul', { class: 'fin-lines study-habits' }, STUDY_HABITS.map(([t, sub]) => el('li', {}, el('span', {}, el('b', {}, t), el('small', {}, sub)))))));
@@ -3177,6 +3610,130 @@ function studySummary(days) {
   return ['', `ESTUDO (trilha Mestre no Claude): ${studyDoneCount()}/${studyTotal()} tarefas · prática do dia em ${practice}/7 dias`,
     ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
     nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
+function trafSummary(days) {
+  const st = state.study || {};
+  const from = dateKey(days[0]), to = dateKey(days[days.length - 1]);
+  const total = TRAFEGO.reduce((n, w) => n + w.k.length, 0);
+  const dn = TRAFEGO.reduce((n, _, w) => n + trackWeekDone(TRAFEGO, st, trafKey, w), 0);
+  const week = [];
+  TRAFEGO.forEach((w, wi) => w.k.forEach((t, i) => { const d = st[trafKey(wi, i)]; if (d && d >= from && d <= to) week.push(`- Semana ${wi + 1}: ${t[1]}`); }));
+  const nx = trackNext(TRAFEGO, st, trafKey);
+  return ['', `TRÁFEGO PAGO (trilha do Estudo): ${dn}/${total} tarefas`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
+    nx ? `Próxima: semana ${nx.w + 1} (${TRAFEGO[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
+
+// ---------- Espanha (calendário mês a mês, conteúdo em plan.js) ----------
+function toggleEsp(key, on) {
+  state.esp = { ...(state.esp || {}) };
+  if (on) state.esp[key] = todayKey(); else delete state.esp[key];
+  save();
+  renderAll();
+}
+const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const espWhoChip = (w) => el('span', { class: 'esp-who esp-who-' + w }, ESP_WHO[w]);
+// Uma tarefa com checkbox. where separa os ids quando a mesma tarefa aparece em dois cartões.
+function espTaskRow(m, i, t, isNext, where) {
+  const key = espKey(m, i), id = `esp-${where}-${m}-${i}`;
+  const on = !!(state.esp || {})[key];
+  const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleEsp(key, e.target.checked) });
+  cb.checked = on;
+  return el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb,
+    el('span', {},
+      el('span', { class: 'nm' }, espWhoChip(t[0]), t[1]),
+      t[2] ? el('a', { class: 'why study-link', href: t[2], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Abrir link ↗') : null));
+}
+function espMoneyCard() {
+  if (finStatus === 'ok' && fin && fin.trip && typeof goalCard === 'function') return goalCard(fin.trip);
+  const msg = {
+    web: 'A meta de dinheiro aparece no app novo, dentro da sua conta do Claude.',
+    loading: 'Carregando a meta de dinheiro…',
+    nodb: 'Entre na sua conta do Claude para ver a meta de dinheiro.',
+    noid: 'Entre na sua conta do Claude para ver a meta de dinheiro.',
+    error: 'Não consegui carregar a meta de dinheiro agora. Tente de novo em instantes.',
+  }[finStatus] || 'A meta da Espanha ainda não está nas Finanças. Peça ao Claude para colocar.';
+  return el('div', { class: 'card' }, el('h2', {}, '🎯 Dinheiro da Espanha'), el('p', { class: 'muted small' }, msg));
+}
+function renderEspanha() {
+  const box = $('#esp');
+  const open = new Set([...box.querySelectorAll('details[data-m]')].filter((x) => x.open).map((x) => x.dataset.m));
+  const first = !box.childElementCount;
+  box.innerHTML = '';
+  const today = todayKey();
+  const d = state.esp || {};
+  const c = espCount(d), days = espDaysUntil(today, ESP_DATES.move), late = espLate(d, today);
+  const cur = espMonthAt(today);
+  const stage = ESP_STAGES[espStageOf(today.slice(0, 7))];
+  const pct = Math.round((c.done / c.total) * 100);
+  const nx = espNext(d);
+  const monthDone = (x) => x.k.filter((_, i) => d[espKey(x.m, i)]).length;
+
+  // Contagem
+  box.append(el('div', { class: 'card esp-hero' },
+    el('small', {}, `🇪🇸 Meta: ${espMonthName(ESP_DATES.move.slice(0, 7))}`),
+    el('b', { class: 'esp-count' }, days > 0 ? `Faltam ${days} dias` : 'Chegou o mês da mudança! 🇪🇸'),
+    el('p', { class: 'small' }, `Etapa: ${stage.n}. ${stage.why}`),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
+    el('p', { class: 'small' }, `${c.done} de ${c.total} tarefas (${pct}%)` + (late ? ` · ${late} atrasada${late > 1 ? 's' : ''}` : ''))));
+
+  // Próxima tarefa
+  const nc = el('div', { class: 'card banner fin-next' });
+  if (nx) {
+    const m = ESP_MONTHS[nx.mi].m;
+    nc.append(
+      el('small', {}, `Próxima tarefa · ${espMonthName(m)}${nx.mi < cur ? ' (atrasada)' : ''}`),
+      el('b', {}, espWhoChip(nx.t[0]), nx.t[1]),
+      el('div', { class: 'row' },
+        nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleEsp(espKey(m, nx.i), true); toast('Tarefa feita ✓'); } }, '✔ Feito')));
+  } else {
+    nc.append(el('small', {}, 'Plano completo'), el('b', {}, 'Vocês fizeram tudo! Bem-vindos à Espanha 🇪🇸'));
+  }
+  box.append(nc);
+
+  // Este mês
+  const cm = ESP_MONTHS[cur];
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, `📅 ${capFirst(espMonthName(cm.m))}`), el('span', { class: 'chip' }, `${monthDone(cm)}/${cm.k.length}`)),
+    cm.k.map((t, i) => espTaskRow(cm.m, i, t, nx && nx.mi === cur && nx.i === i, 'mes'))));
+
+  // Dinheiro
+  box.append(espMoneyCard());
+
+  // Ponto de decisão
+  if (today < ESP_DATES.check) {
+    box.append(el('div', { class: 'card' },
+      el('h2', {}, '🧭 Ponto de decisão: março de 2029'),
+      el('p', { class: 'small' }, 'Em março de 2029 vocês decidem: setembro de 2029 ou setembro de 2030. Para ser 2029, precisa ter:'),
+      el('ul', { class: 'fin-lines' }, ['Dinheiro no piso da meta (Finanças)', 'Espanhol: ela com B2 e você com B1', 'Pedidos de reconhecimento de créditos dela enviados', 'Pedido de validação do seu ensino médio feito']
+        .map((s) => el('li', {}, el('span', {}, s)))),
+      el('p', { class: 'muted small' }, 'Se faltar alguma, a mudança vai para setembro de 2030, pelo mesmo caminho. Reserva: ela se forma aqui e faz mestrado lá em 2031.')));
+  } else if (today < '2029-07-01') {
+    box.append(el('div', { class: 'card' },
+      el('h2', {}, '🧭 Confirmação final: junho de 2029'),
+      el('p', { class: 'small' }, 'Com a vaga dela e o curso dele garantidos, peçam os vistos. Se não, a nova data é setembro de 2030 (reserva: 2031).')));
+  }
+
+  // Todo mês
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🔁 Todo mês'),
+    el('ul', { class: 'fin-lines esp-habits' }, ESP_HABITS.map(([w, s]) => el('li', {}, el('span', {}, espWhoChip(w), s))))));
+
+  // Calendário: etapas e meses
+  ESP_STAGES.forEach((s, si) => {
+    box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `${s.n}`), el('span', { class: 'muted small' }, s.why)));
+    ESP_MONTHS.forEach((x, mi) => {
+      if (espStageOf(x.m) !== si) return;
+      const n = monthDone(x), miss = x.k.length - n;
+      const det = el('details', { class: 'card guide study-week' + (mi === cur ? ' cur' : ''), 'data-m': x.m },
+        el('summary', {}, `${capFirst(espMonthName(x.m))} `,
+          el('span', { class: 'muted small' }, `· ${n}/${x.k.length}` + (mi < cur && miss ? ` · faltou ${miss}` : '') + (mi === cur ? ' · este mês' : ''))));
+      det.open = open.has(x.m) || (first && mi === cur);
+      det.append(el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / x.k.length) * 100}%` })));
+      x.k.forEach((t, i) => det.append(espTaskRow(x.m, i, t, nx && nx.mi === mi && nx.i === i, 'cal')));
+      box.append(det);
+    });
+  });
 }
 
 // ---------- Lista de compras ----------
@@ -3362,6 +3919,8 @@ function weeklySummary() {
   if (notes.length) L.push('', 'NOTAS:', ...notes);
 
   L.push(...studySummary(days));
+  L.push(...trafSummary(days));
+  L.push('', ...espSummaryLines(state.esp, dateKey(days[0]), dateKey(days[days.length - 1]), todayKey()));
 
   L.push('', 'Como me senti na semana (sono, energia, dores, fome): ');
   return L.join('\n');
@@ -3431,6 +3990,7 @@ function renderAll() {
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
   if (currentView === 'estudo') renderStudy();
+  if (currentView === 'espanha') renderEspanha();
   if (currentView === 'rotina') renderManage();
   if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }

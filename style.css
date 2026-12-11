@@ -698,3 +698,12 @@ html[data-glass] .ask { background: var(--glass-fill-strong); -webkit-backdrop-f
   html[data-glass] .card, html[data-glass] .task, html[data-glass] .exc, html[data-glass] .stat,
   html[data-glass] .tabs, html[data-glass] .toast, html[data-glass] .ask { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* espanha */
+.esp-hero .esp-count { display: block; font-size: 1.6rem; margin: 4px 0 6px; }
+.esp-who, .shop-item.starter .esp-who { display: inline-block; font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.esp-who-v, .shop-item.starter .esp-who-v { color: var(--accent); border-color: var(--accent); }
+.esp-who-e, .shop-item.starter .esp-who-e { color: #c084fc; border-color: #c084fc; }
+.esp-habits li span { line-height: 1.5; }
+@media (max-width: 380px) { .tabs button { font-size: .6rem; letter-spacing: -.01em; } }
+.study-switch { margin: 0 0 12px; }
