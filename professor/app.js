@@ -126,6 +126,14 @@
       }).catch(() => {});
     }
     const ehNavegador = () => voz.value.startsWith('navegador');
+    const anotarVozes = (teste) => {
+      if (!plat.listaDeVozes || !dados.salvarDiagnostico) return;
+      plat.listaDeVozes().then((vozes) => dados.salvarDiagnostico({
+        quando: new Date().toISOString(), navegador: navigator.userAgent, vozClaude: !!plat.tem.vozClaude,
+        erroDaVoz: plat.erroDaVoz ? plat.erroDaVoz() : null, vozes, teste: teste || null
+      })).catch(() => {});
+    };
+    anotarVozes();
     const velocidade = h('select', { id: 'velocidade' }, VELOCIDADES.map(([v, r]) => h('option', { value: String(v), selected: v === valores.velocidade, texto: r })));
     const erro = h('p', { class: 'erro-texto', role: 'alert', hidden: true });
     const dicaVoz = h('p', { class: 'muted peq' });
@@ -159,7 +167,8 @@
     const testar = h('button', { id: 'testar-voz', class: 'btn sec', type: 'button', texto: 'Testar voz', onclick: () => {
       const v = ler();
       plat.pararFala();
-      plat.falar(FALAS_TESTE, opcoesVoz({ voz: v.voz, velocidade: v.velocidade })).catch(() => {});
+      plat.falar(FALAS_TESTE, opcoesVoz({ voz: v.voz, velocidade: v.velocidade })).catch(() => {})
+        .then(() => anotarVozes({ voz: v.voz, velocidade: v.velocidade, erro: plat.erroDaVoz ? plat.erroDaVoz() : null }));
     } });
     const form = h('form', { class: 'formulario', onsubmit: async (ev) => {
       ev.preventDefault();

@@ -35,6 +35,8 @@
     return {
       lerTurma: () => lerDoc(base),
       salvarTurma: (t) => escrever(base, t),
+      // As vozes que o computador tem e o último teste de voz: o Claude lê isso para ajustar a voz de longe.
+      salvarDiagnostico: (d) => escrever(`${raiz}/diagnostico`, d),
       lerAluno: (id) => lerDoc(`${base}/alunos/${id}`),
       salvarAluno: (a) => escrever(`${base}/alunos/${a.id}`, a),
       lerItens: (alunoId) => lerLista(db.collection(`${base}/itens`).where('aluno', '==', alunoId)),

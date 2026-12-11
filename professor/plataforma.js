@@ -187,12 +187,21 @@
       return new Promise((resolve) => { ultima.onend = resolve; ultima.onerror = resolve; });
     }
 
+    // O último erro da voz do Claude (código), para o diagnóstico de Ajustes.
+    let ultimoErroVoz = null;
+    const anotarErro = (e) => { ultimoErroVoz = (e && (e.code || e.message)) || 'erro'; };
+    async function listaDeVozes() {
+      await vozesProntas();
+      return todas().map((v) => ({ nome: v.name, lang: v.lang, local: v.localService !== false }));
+    }
+
     const usarClaude = (opcoes) => tts && tem.vozClaude && !(opcoes && opcoes.navegador);
 
     async function falar(falas, opcoes = {}) {
       if (!falas || !falas.length) return;
       if (usarClaude(opcoes)) {
-        try { await tts.speak(linhas(falas, opcoes)); return; } catch (e) {
+        try { await tts.speak(linhas(falas, opcoes)); ultimoErroVoz = null; return; } catch (e) {
+          anotarErro(e);
           if (e && e.code === 'not_granted') { tem.vozClaude = false; return enfileirarNavegador(falas, opcoes); }
           return;
         }
@@ -204,6 +213,7 @@
       if (!fala) return Promise.resolve();
       if (usarClaude(opcoes)) {
         return Promise.resolve(tts.add(linhas([fala], opcoes))).catch((e) => {
+          anotarErro(e);
           if (e && e.code === 'not_granted') { tem.vozClaude = false; return enfileirarNavegador([fala], opcoes); }
         });
       }
@@ -252,7 +262,7 @@
       return desktop.install.request();
     }
 
-    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, vozesDeEspanhol, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
+    return { tem, db, perguntar, falar, adicionarFala, pararFala, vozesDoNavegador, vozesDeEspanhol, listaDeVozes, erroDaVoz: () => ultimoErroVoz, ouvir, pararOuvir, desktop: estadoDesktop, instalar };
   }
 
   const Plataforma = { dividirFala, melhorVoz, criarPlataforma };
