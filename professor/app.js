@@ -141,7 +141,7 @@
       dicaVoz.textContent = ehNavegador()
         ? 'Escolha uma voz, clique em "Testar voz" e compare: fique com a que soar mais humana. O português usa uma voz da mesma família. No Microsoft Edge aparecem vozes "Natural", as mais parecidas com gente de verdade.'
         : !plat.tem.vozClaude
-          ? 'A voz do Claude não está disponível agora. A escolha fica guardada; enquanto isso, o professor usa a voz do navegador. Recarregue a página para tentar de novo.'
+          ? 'A voz do Claude não está disponível agora neste app. A escolha fica guardada; enquanto isso, o professor usa a voz do computador. Para ouvir a voz do Claude ou vozes mais naturais, abra o professor no navegador Microsoft Edge, em claude.ai.'
           : 'O teste toca uma frase em português e uma em espanhol, como na aula.';
     };
     // Com a voz do navegador, mostra quais vozes o professor achou neste computador.
@@ -321,7 +321,7 @@
       avisoMsg: h('span', { class: 'msg' }),
       tentar: botao('tentar', 'Tentar de novo', () => { if (pendente && !pensando) rodar(pendente); }, 'btn peq'),
       salvo: h('span', { class: 'salvo muted peq' }),
-      avisoVoz: h('p', { class: 'aviso-voz peq', hidden: true, texto: 'A voz do Claude não está disponível agora, então o professor está usando a voz do navegador. Recarregue a página para tentar de novo.' }),
+      avisoVoz: h('p', { class: 'aviso-voz peq', hidden: true, texto: 'A voz do Claude não está disponível agora neste app, então o professor está usando a voz do computador. Para uma voz mais natural, abra o professor no navegador Microsoft Edge, em claude.ai.' }),
       vez: h('div', { id: 'vez', class: 'vez' }),
       repete: botao('repete', 'Repete', () => repetir(1)),
       devagar: botao('devagar', 'Mais devagar', () => repetir(0.75)),
