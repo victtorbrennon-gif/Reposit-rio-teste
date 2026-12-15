@@ -2785,7 +2785,7 @@ const BODY_MAP = {
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.5';
+const APP_VERSION = '5.6';
 // Aba Estudo pausada a pedido (15/12/2026). Para voltar: true. Os dados do estudo ficam guardados.
 const STUDY_ON = false;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -3976,6 +3976,9 @@ function levelColors() {
   return { p: hex('--mu-p', '#ff4d12'), s: hex('--mu-s', '#ffa040'), o: 0x8a93a3, ring: hex('--accent', '#38bdf8') };
 }
 
+// Quanto cada grupo cresce no boneco 3D (metros): deixa o modelo anatômico com cara de quem treina.
+const BULK = { peito: 0.011, ombro: 0.012, biceps: 0.009, triceps: 0.009, trapezio: 0.010, costas: 0.010,
+  quadriceps: 0.010, posterior: 0.007, gluteo: 0.007, panturrilha: 0.008, antebraco: 0.005, abdomen: 0.004, outros: 0.002 };
 function createBody3d(THREE, buf) {
   const wrap = el('div', { class: 'body3d' });
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -4012,6 +4015,13 @@ function createBody3d(THREE, buf) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(new THREE.BufferAttribute(g.i32 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
     geo.computeVertexNormals();
+    // versão mais forte: cada músculo cresce para fora (em metros), mais no peito, ombros, braços, costas e coxas
+    const grow = BULK[g.key] || 0;
+    if (grow) {
+      const nr = geo.getAttribute('normal').array;
+      for (let i = 0; i < pos.length; i++) pos[i] += nr[i] * grow;
+      geo.computeVertexNormals();
+    }
     const bone = g.key === 'osso';
     const mat = new THREE.MeshPhongMaterial(bone
       ? { color: 0xc9bfae, emissive: 0x000000, shininess: 15 }
@@ -4023,7 +4033,7 @@ function createBody3d(THREE, buf) {
   });
   // linha alba: a faixa de tendão no meio do abdômen (fecha a fresta entre os dois lados)
   const alba = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.34, 0.03), new THREE.MeshPhongMaterial({ color: 0x9aa2b0, shininess: 20 }));
-  alba.position.set(0, 1.07, 0.084); body.add(alba);
+  alba.position.set(0, 1.07, 0.084 + BULK.abdomen); body.add(alba);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; scene.add(ring);
 
