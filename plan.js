@@ -445,7 +445,7 @@ const GUIDES = [
 </ul>`],
 
   ['💰 Renda extra', `
-<p>De segunda a sexta, o bloco da manhã tem duas partes: <b>09:45–10:45, tráfego pago</b> (a trilha está na aba Estudo) e <b>10:45–11:15, espanhol</b>.</p>
+<p>De segunda a sexta, de manhã: <b>10:45–11:15, espanhol</b>. O bloco de tráfego pago (09:45–10:45) e a aba Estudo estão pausados por enquanto.</p>
 <p>O tráfego pago é a renda extra do plano Espanha. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha".</p>
 <p>As lives de games no TikTok continuam no fim de semana, como hoje.</p>`],
 ];

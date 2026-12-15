@@ -2,7 +2,9 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.3';
+const APP_VERSION = '5.4';
+// Aba Estudo pausada a pedido (15/12/2026). Para voltar: true. Os dados do estudo ficam guardados.
+const STUDY_ON = false;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -777,7 +779,7 @@ function renderToday() {
       ));
     }
   }
-  wrap.append(studyNextCard(true));
+  if (STUDY_ON) wrap.append(studyNextCard(true));
 
   // água
   const n = state.water[todayKey()] || 0;
@@ -2034,8 +2036,7 @@ function weeklySummary() {
   const notes = days.filter((d) => state.notes[dateKey(d)]).map((d) => `- ${fmt(d)}: ${state.notes[dateKey(d)].trim().replace(/\s+/g, ' ')}`);
   if (notes.length) L.push('', 'NOTAS:', ...notes);
 
-  L.push(...studySummary(days));
-  L.push(...trafSummary(days));
+  if (STUDY_ON) { L.push(...studySummary(days)); L.push(...trafSummary(days)); }
   L.push('', ...espSummaryLines(state.esp, dateKey(days[0]), dateKey(days[days.length - 1]), todayKey()));
 
   L.push('', 'Como me senti na semana (sono, energia, dores, fome): ');
@@ -2092,6 +2093,7 @@ async function copyText(text, okMsg, fallbackBox) {
 // ---------- Navegação ----------
 let currentView = 'hoje';
 function show(view) {
+  if (view === 'estudo' && !STUDY_ON) view = 'hoje';
   currentView = view;
   document.body.dataset.view = view;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
@@ -2167,10 +2169,17 @@ $('#water-goal').addEventListener('change', (e) => {
 
 // Atualiza quando o dia vira ou o app volta ao primeiro plano
 let lastDay = todayKey();
-setInterval(() => { if (todayKey() !== lastDay) { lastDay = todayKey(); renderAll(); } }, 60_000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); updateTimer(); if (timer) lockScreen(); } });
+// (o Plano volta para o treino do dia novo, senão ficava no treino de ontem)
+function checkNewDay() {
+  if (todayKey() === lastDay) return false;
+  lastDay = todayKey(); planDay = new Date().getDay(); planFocus = null;
+  return true;
+}
+setInterval(() => { if (checkNewDay()) renderAll(); }, 60_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkNewDay(); renderAll(); updateTimer(); if (timer) lockScreen(); } });
 
 document.body.classList.toggle('in-claude', IN_CLAUDE);
+if (!STUDY_ON) document.querySelectorAll('[data-view=estudo]').forEach((b) => { b.hidden = true; });
 document.body.dataset.view = 'hoje';
 applySkin(state.skin);
 resetForm();
