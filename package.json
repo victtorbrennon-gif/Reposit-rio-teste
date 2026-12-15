@@ -1,0 +1,12 @@
+{
+  "name": "minha-rotina",
+  "private": true,
+  "description": "Ferramentas de build do app. O app em si não precisa de nada instalado.",
+  "scripts": {
+    "build:glass": "node tools/build-glass.mjs",
+    "build": "node tools/build-glass.mjs && node tools/build-artifact.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

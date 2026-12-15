@@ -114,11 +114,12 @@
 
     <!-- ESTUDO: trilha Mestre no Claude -->
     <section class="view" id="view-estudo" hidden>
-      <div class="card-head plan-head">
-        <h2>Estudo: Mestre no Claude</h2>
-        <span class="muted small">grátis, sem precisar programar</span>
-      </div>
       <div id="study"></div>
+    </section>
+
+    <!-- ESPANHA: calendário mês a mês do plano -->
+    <section class="view" id="view-espanha" hidden>
+      <div id="esp"></div>
     </section>
 
     <!-- FINANÇAS -->
@@ -190,6 +191,10 @@
       <div class="card">
         <h2>🎨 Tema</h2>
         <div class="skins" id="skins"></div>
+        <button class="glass-toggle" id="glass-toggle" type="button" aria-pressed="false">
+          <span><b>✨ Modo Vidro</b><small>cartões e abas de vidro, por cima do tema escolhido</small></span>
+          <i class="sw" aria-hidden="true"></i>
+        </button>
       </div>
 
       <div class="card">
@@ -265,11 +270,13 @@
     <button data-view="hoje" class="active"><span>✅</span>Hoje</button>
     <button data-view="plano"><span>🏋️</span>Plano</button>
     <button data-view="estudo"><span>📚</span>Estudo</button>
+    <button data-view="espanha"><span>🇪🇸</span>Espanha</button>
     <button data-view="financas"><span>💰</span>Finanças</button>
     <button data-view="dicas"><span>💡</span>Dicas</button>
     <button data-view="progresso"><span>📊</span>Mais</button>
   </nav>
 
+  <script src="glass.js"></script>
   <script src="plan.js"></script>
   <script src="app.js"></script>
 </body>

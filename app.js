@@ -2,12 +2,12 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.2';
+const APP_VERSION = '5.3';
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'study'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study', 'esp'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -24,12 +24,14 @@ const DEFAULT_STATE = {
   loads: {},  // { 'nome do exercício': 'carga' }
   body: [],   // [{ d: 'AAAA-MM-DD', kg, cm }]
   shop: {},   // { 'item da lista de compras': true }
+  esp: {},    // { 'AAAA-MM:posição': 'AAAA-MM-DD' em que foi feita } (plano Espanha, plan.js)
   study: {},  // { 'semana-tarefa': 'AAAA-MM-DD' em que foi feita, 'dia-AAAA-MM-DD': prática do dia } (trilha de estudo, plan.js)
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 14,
   skin: 'floresta', // tema: floresta | vinho | amanhecer | rubronegro
+  glass: false, // modo Vidro (efeito liquid glass em CSS, por cima de qualquer tema)
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
 
@@ -230,6 +232,7 @@ async function connectFinance() {
     fin = snap.exists ? structuredClone(snap.data()) : null;
     finStatus = fin ? 'ok' : (snap.metadata.fromCache ? 'loading' : 'empty');
     if (currentView === 'financas') renderFinance();
+    if (currentView === 'espanha') renderEspanha();
     if (currentView === 'dicas') renderMarket();
   }, () => { finStatus = 'error'; if (currentView === 'financas') renderFinance(); });
 }
@@ -255,6 +258,30 @@ const monthKey = () => todayKey().slice(0, 7);
 // O mês das contas: o atual, ou o mês cadastrado se for mais à frente (contas de dezembro cadastradas em novembro)
 const finMonth = () => (fin && fin.month && fin.month > monthKey() ? fin.month : monthKey());
 const monthName = () => new Date(finMonth() + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long' });
+
+// Cartão de uma meta de dinheiro (Finanças e aba Espanha). Salvar atualiza fin e redesenha a aba atual.
+function goalCard(g) {
+  const saved = +g.saved || 0;
+  const pct = Math.min(100, Math.round((saved / g.target) * 100));
+  const mk = monthKey();
+  const nowMonthly = goalMonthlyAt(g, mk) || +goalSchedule(g, mk)[0].monthly || 0;
+  const monthsLeft = goalMonthsLeft(g, mk);
+  const inp = el('input', { inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': `Quanto já tem guardado: ${g.name || 'meta'}` });
+  inp.value = saved ? String(saved).replace('.', ',') : '';
+  return el('div', { class: 'card fin-goal' },
+    el('h2', {}, `🎯 ${g.name || 'Meta'}`),
+    el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
+    el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
+    el('form', { class: 'row', onsubmit: (e) => {
+      e.preventDefault();
+      const v = parseMoney(inp.value);
+      if (!Number.isFinite(v) || v < 0) { toast('Digite só o valor, por exemplo 500'); return; }
+      g.saved = v; g.savedAt = todayKey();
+      saveFin(); renderAll(); toast(`${g.name || 'Meta'} atualizada ✓`);
+    } }, inp, el('button', { class: 'btn', type: 'submit' }, 'Atualizar')),
+    g.note ? el('p', { class: 'muted small' }, g.note) : null);
+}
 
 function renderFinance() {
   const box = $('#fin');
@@ -327,43 +354,9 @@ function renderFinance() {
       xm.note ? el('p', { class: 'muted small' }, xm.note) : null));
   }
 
-  // Meta fixa de reserva
-  const g = fin.goal;
-  if (g && g.target) {
-    const saved = +g.saved || 0;
-    const pct = Math.min(100, Math.round((saved / g.target) * 100));
-    // schedule: [{ from: 'AAAA-MM', monthly }] — o valor do mês vale a partir de 'from'
-    const sched = (g.schedule && g.schedule.length ? g.schedule : [{ from: monthKey(), monthly: g.monthly }])
-      .slice().sort((x, y) => x.from.localeCompare(y.from));
-    const monthlyAt = (mk) => { let v = 0; for (const s of sched) if (s.from <= mk) v = +s.monthly || 0; return v; };
-    const nowMonthly = monthlyAt(monthKey()) || +sched[0].monthly || 0;
-    let monthsLeft = null;
-    if (saved < g.target) {
-      let total = saved, n = 0;
-      let [y, m] = (monthKey() > sched[0].from ? monthKey() : sched[0].from).split('-').map(Number);
-      while (total < g.target && n < 240) {
-        const mk = `${y}-${String(m).padStart(2, '0')}`;
-        total += monthlyAt(mk); n++;
-        m++; if (m > 12) { m = 1; y++; }
-      }
-      monthsLeft = n < 240 ? n : null;
-    }
-    const inp = el('input', { id: 'goal-saved', inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': 'Quanto já tem guardado' });
-    inp.value = saved ? String(saved).replace('.', ',') : '';
-    box.append(el('div', { class: 'card fin-goal' },
-      el('h2', {}, `🎯 ${g.name || 'Meta'}`),
-      el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
-      el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
-      el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
-      el('form', { class: 'row', onsubmit: (e) => {
-        e.preventDefault();
-        const v = parseMoney(inp.value);
-        if (!Number.isFinite(v) || v < 0) { toast('Digite só o valor, por exemplo 500'); return; }
-        g.saved = v; g.savedAt = todayKey();
-        saveFin(); renderFinance(); toast('Reserva atualizada ✓');
-      } }, inp, el('button', { class: 'btn', type: 'submit' }, 'Atualizar')),
-      g.note ? el('p', { class: 'muted small' }, g.note) : null));
-  }
+  // Metas: reserva de emergência e Espanha
+  if (fin.goal && fin.goal.target) box.append(goalCard(fin.goal));
+  if (fin.trip && fin.trip.target) box.append(goalCard(fin.trip));
 
   // Resumo
   box.append(el('div', { class: 'card' },
@@ -523,8 +516,143 @@ const SKINS = {
 function applySkin(skin) {
   const s = SKINS[skin] ? skin : 'floresta';
   document.documentElement.dataset.skin = s;
+  document.documentElement.toggleAttribute('data-glass', !!state.glass);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : s === 'floresta' ? '#0d0f0e' : '#4f46e5');
+  syncRealGlass();
+}
+
+// ---------- Vidro de verdade (WebGL2, glass.js) ----------
+// Com o Modo Vidro ligado, a barra de abas vira vidro que entorta o que passa por baixo e a aba
+// escolhida vira uma lente que desliza até a próxima. Sem WebGL2 (ou sem glass.js) fica o visual em CSS.
+let realGlass = null;
+function placeTabHighlight() {
+  const nav = $('.tabs');
+  nav.querySelectorAll('[data-glass-highlight]').forEach((h) => h.remove());
+  nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.classList.contains('active'))));
+  const on = nav.querySelector('button.active');
+  if (on) on.prepend(el('span', { class: 'tab-hl', 'data-glass-highlight': '', 'aria-hidden': 'true' }));
+}
+// Cartões de vidro: cada cartão na tela ganha o vidro do GlassCard, na cor do tema. As listas são
+// redesenhadas a cada toque, então um observador monta o vidro nos cartões novos e solta o dos que
+// saíram. Atrás de tudo fica um fundo de luzes (.glass-bg) que rola com a página: é ele que a borda
+// dos cartões entorta. Rolando junto, o vidro não precisa redesenhar enquanto a página rola.
+const GLASS_CARDS = '.card:not(.ask), .task, .exc, .stat, .skin, .glass-toggle';
+// Vidro leve: se a rolagem ficar lenta neste aparelho, as linhas (tarefas e exercícios) voltam para o
+// vidro em CSS e só os cartões grandes continuam com o vidro de verdade. Fica guardado só neste aparelho.
+const GLASS_LITE_CARDS = '.card:not(.ask), .stat, .skin, .glass-toggle';
+const GLASS_LITE_KEY = 'minha-rotina-vidro-leve';
+let glassLite = (() => { try { return localStorage.getItem(GLASS_LITE_KEY) === '1'; } catch (e) { return false; } })();
+function glassCards() {
+  const mounted = new Map(); // host -> instância
+  const cs = getComputedStyle(document.documentElement);
+  const tintColor = cs.getPropertyValue('--card').trim() || undefined;
+  const dark = cs.colorScheme.includes('dark');
+  const bg = el('div', { class: 'glass-bg', 'aria-hidden': 'true' });
+  document.body.prepend(bg);
+  const ORB_COLORS = ['--hero-dawn', '--accent', '--mu-s', '--hero-sun'];
+  let orbsFor = 0;
+  function layoutOrbs() {
+    const h = Math.max(document.body.scrollHeight, innerHeight);
+    if (Math.abs(h - orbsFor) < 200) return;
+    orbsFor = h;
+    bg.innerHTML = '';
+    // Luzes espalhadas pela página toda, sempre nas mesmas posições (sem sorteio): nas cores do tema.
+    for (let i = 0, y = 40; y < h; i++, y += 260) {
+      const size = 150 + ((i * 53) % 110);
+      const left = [6, 58, 22, 70, 2, 44][i % 6];
+      bg.append(el('i', { style: `top:${y}px;left:${left}%;width:${size}px;height:${size}px;background:radial-gradient(circle, var(${ORB_COLORS[i % ORB_COLORS.length]}) 0%, var(${ORB_COLORS[i % ORB_COLORS.length]}) 52%, transparent 71%)` }));
+    }
+  }
+  function scan() {
+    layoutOrbs();
+    const wanted = glassLite ? GLASS_LITE_CARDS : GLASS_CARDS;
+    for (const [host, inst] of mounted) {
+      if (!host.isConnected || !inst.canvas || inst.canvas.parentElement !== host || !host.matches(wanted)) {
+        inst.destroy(); mounted.delete(host); host.removeAttribute('data-glass-host');
+      }
+    }
+    for (const host of document.querySelectorAll(wanted)) {
+      if (mounted.has(host) || host.closest('.tabs')) continue;
+      // Vidro dentro de vidro não: só o cartão de fora.
+      const outer = host.parentElement && host.parentElement.closest(GLASS_CARDS);
+      if (outer) continue;
+      host.setAttribute('data-glass-host', '');
+      mounted.set(host, window.LiquidGlass.card(host, { tintColor, darkTint: dark ? 0.7 : undefined, tint: dark ? undefined : 0.75 }));
+    }
+  }
+  let queued = 0;
+  const mo = new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; scan(); }); });
+  mo.observe(document.querySelector('main'), { childList: true, subtree: true });
+  const ro = new ResizeObserver(() => layoutOrbs());
+  ro.observe(document.body);
+  // Mede a rolagem: com a mediana dos quadros acima de 25 ms (menos de 40 por segundo), passa para o vidro leve.
+  let lastScroll = 0, watching = false, samples = [], judged = glassLite;
+  const onScroll = () => {
+    lastScroll = performance.now();
+    if (judged || watching) return;
+    watching = true;
+    let prev = 0;
+    const tick = (t) => {
+      if (prev) samples.push(t - prev);
+      prev = t;
+      if (samples.length >= 45) {
+        judged = true; watching = false;
+        const sorted = samples.slice().sort((a, b) => a - b);
+        if (sorted[Math.floor(sorted.length / 2)] > 25) {
+          glassLite = true;
+          try { localStorage.setItem(GLASS_LITE_KEY, '1'); } catch (e) { /* ignora */ }
+          scan();
+          toast('Vidro leve neste aparelho: as tarefas usam o vidro simples para a rolagem não travar');
+        }
+        return;
+      }
+      // Segue medindo até 600 ms depois da última rolagem: num aparelho lento um quadro passa de 200 ms.
+      if (performance.now() - lastScroll < 600) requestAnimationFrame(tick);
+      else watching = false;
+    };
+    requestAnimationFrame(tick);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  scan();
+  return {
+    stop() {
+      removeEventListener('scroll', onScroll);
+      mo.disconnect(); ro.disconnect(); cancelAnimationFrame(queued);
+      for (const [host, inst] of mounted) { inst.destroy(); host.removeAttribute('data-glass-host'); }
+      mounted.clear(); bg.remove();
+    },
+  };
+}
+function syncRealGlass() {
+  const want = !!state.glass && !!window.LiquidGlass;
+  const skin = document.documentElement.dataset.skin;
+  if (realGlass && (!want || realGlass.skin !== skin)) {
+    realGlass.layer.destroy(); realGlass.lens.destroy(); realGlass.cards.stop(); realGlass = null;
+    const nav = $('.tabs');
+    nav.querySelectorAll('[data-glass-highlight]').forEach((h) => h.remove());
+    nav.removeAttribute('data-glass-host');
+    delete document.documentElement.dataset.realGlass;
+  }
+  if (!want || realGlass) return;
+  try {
+    if (!window.LiquidGlass.supported()) return;
+    const nav = $('.tabs');
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('data-glass-host', '');
+    nav.querySelectorAll('button').forEach((b) => b.setAttribute('role', 'tab'));
+    placeTabHighlight();
+    realGlass = {
+      skin,
+      layer: window.LiquidGlass.layer(nav, { material: 'clear', swell: false, pull: false, tint: 0.3, blur: 2, except: 'main canvas' }),
+      lens: window.LiquidGlass.lens(nav, { value: currentView }),
+      cards: glassCards(),
+    };
+    document.documentElement.dataset.realGlass = '';
+  } catch (e) {
+    console.warn('vidro WebGL indisponível', e);
+    realGlass = null;
+  }
 }
 function renderSkins() {
   const box = $('#skins');
@@ -537,6 +665,17 @@ function renderSkins() {
     } },
       el('span', { class: 'skin-dots' }, s.dots.map((c) => el('i', { style: `background:${c}` }))),
       el('b', {}, s.name), el('small', {}, s.sub)));
+  }
+  const g = $('#glass-toggle');
+  if (g) {
+    g.setAttribute('aria-pressed', String(!!state.glass));
+    g.onclick = () => {
+      state.glass = !state.glass;
+      // Religar o vidro mede a rolagem de novo (o vidro leve pode ter sido escolhido num momento ruim).
+      if (state.glass) { glassLite = false; try { localStorage.removeItem(GLASS_LITE_KEY); } catch (e) { /* ignora */ } }
+      applySkin(state.skin); save(); renderSkins();
+      toast(state.glass ? 'Modo Vidro ligado ✓' : 'Modo Vidro desligado');
+    };
   }
 }
 
@@ -1427,16 +1566,12 @@ function renderStarter() {
 // ---------- Estudo (trilha "Mestre no Claude", conteúdo em plan.js) ----------
 const studyKey = (w, i) => `${w}-${i}`;
 const studyCore = () => STUDY.map((w, i) => i).filter((i) => !STUDY[i].opt); // semanas que contam na porcentagem
-const studyWeekDone = (w) => STUDY[w].k.filter((_, i) => (state.study || {})[studyKey(w, i)]).length;
+const studyWeekDone = (w) => trackWeekDone(STUDY, state.study, studyKey, w);
 const studyTotal = () => studyCore().reduce((a, w) => a + STUDY[w].k.length, 0);
 const studyDoneCount = () => studyCore().reduce((a, w) => a + studyWeekDone(w), 0);
 // Próxima tarefa: a primeira não feita, em ordem (o nível opcional vem por último). null quando acabou tudo.
 function studyNext() {
-  const st = state.study || {};
-  for (let w = 0; w < STUDY.length; w++) {
-    for (let i = 0; i < STUDY[w].k.length; i++) if (!st[studyKey(w, i)]) return { w, i, t: STUDY[w].k[i] };
-  }
-  return null;
+  return trackNext(STUDY, state.study, studyKey);
 }
 // Prática do dia: uma por dia, em rodízio; marcada em state.study['dia-AAAA-MM-DD']
 const practiceKey = (k) => 'dia-' + k;
@@ -1469,7 +1604,7 @@ function studyNextCard(compact) {
       el('small', {}, `${compact ? '📚 Estudo · ' : 'Próxima tarefa · '}Semana ${nx.w + 1}: ${w.n}${w.opt ? ' (opcional)' : ` · ${dn} de ${total}`}`),
       el('b', {}, nx.t[1]),
       el('div', { class: 'row' },
-        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => show('estudo') }, 'Ver trilha') : null,
+        compact ? el('button', { class: 'btn ghost grow', type: 'button', onclick: () => { studyTrack = 'claude'; show('estudo'); } }, 'Ver trilha') : null,
         !compact && nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
         el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(studyKey(nx.w, nx.i), true); toast('Tarefa de estudo feita ✓'); } }, '✔ Feito')));
   } else {
@@ -1485,55 +1620,92 @@ function studyNextCard(compact) {
 // Dias com prática nos últimos 7 dias (contando hoje)
 const practiceWeek = () => [0, 1, 2, 3, 4, 5, 6].filter((n) => (state.study || {})[practiceKey(dateKey(daysAgo(n)))]).length;
 
-function renderStudy() {
-  const box = $('#study');
-  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
-  const first = !box.childElementCount;
-  box.innerHTML = '';
-  state.study = state.study || {};
-  const nx = studyNext();
-  const cur = nx ? nx.w : STUDY.length - 1;
-  const total = studyTotal(), dn = studyDoneCount();
+// Trilha mostrada no Estudo: 'trafego' (padrão, é a renda extra do plano Espanha) ou 'claude'
+let studyTrack = 'trafego';
+// Mapa por nível + semanas com checkbox. cfg = { id, title, levels, weeks, keyFn, note }. Semanas com opt não contam na porcentagem.
+function renderTrack(box, cfg, open, first) {
+  const st = state.study || {};
+  const nx = trackNext(cfg.weeks, st, cfg.keyFn);
+  const cur = nx ? nx.w : cfg.weeks.length - 1;
+  const core = cfg.weeks.map((_, i) => i).filter((i) => !cfg.weeks[i].opt);
+  const total = core.reduce((a, w) => a + cfg.weeks[w].k.length, 0);
+  const dn = core.reduce((a, w) => a + trackWeekDone(cfg.weeks, st, cfg.keyFn, w), 0);
+  const wid = (i) => `${cfg.id}-${i}`;
+  const goTo = (i) => { const d = box.querySelector(`details[data-w="${wid(i)}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
 
-  box.append(studyNextCard(false));
-
-  // Mapa: uma linha por nível, uma parada por semana, que enche conforme as tarefas
-  const goTo = (i) => { const d = box.querySelector(`details[data-w="${i}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   box.append(el('div', { class: 'card' },
-    el('div', { class: 'card-head' }, el('h2', {}, '🗺️ Trilha Mestre no Claude'), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
-    STUDY_LEVELS.map(([name], lv) => el('div', { class: 'study-lv' },
+    el('div', { class: 'card-head' }, el('h2', {}, `🗺️ Trilha ${cfg.title}`), el('span', { class: 'chip' }, `${Math.round((dn / total) * 100)}%`)),
+    cfg.levels.map(([name], lv) => el('div', { class: 'study-lv' },
       el('small', {}, `Nível ${lv + 1} · ${name}`),
-      el('div', { class: 'study-map' }, STUDY.map((w, i) => {
+      el('div', { class: 'study-map' }, cfg.weeks.map((w, i) => {
         if (w.lv !== lv) return null;
-        const n = studyWeekDone(i), full = n === w.k.length;
+        const n = trackWeekDone(cfg.weeks, st, cfg.keyFn, i), full = n === w.k.length;
         return el('button', {
           type: 'button', class: 'study-stop' + (full ? ' full' : '') + (i === cur && !full ? ' cur' : '') + (w.opt ? ' opt' : ''),
           'aria-label': `Semana ${i + 1}: ${w.n}, ${n} de ${w.k.length}`, onclick: () => goTo(i),
         }, el('span', { class: 'study-dot', style: `--p:${(n / w.k.length) * 100}%` }, w.opt ? '★' : String(i + 1)), el('small', {}, w.n));
       })))),
-    el('p', { class: 'muted small' }, `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.`)));
+    el('p', { class: 'muted small' }, cfg.note)));
 
-  // Semanas, agrupadas por nível, com a atual aberta
-  STUDY_LEVELS.forEach(([name, desc], lv) => {
+  cfg.levels.forEach(([name, desc], lv) => {
     box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `Nível ${lv + 1}: ${name}`), el('span', { class: 'muted small' }, desc)));
-    STUDY.forEach((w, wi) => {
+    cfg.weeks.forEach((w, wi) => {
       if (w.lv !== lv) return;
-      const n = studyWeekDone(wi);
-      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': String(wi) },
+      const n = trackWeekDone(cfg.weeks, st, cfg.keyFn, wi);
+      const d = el('details', { class: 'card guide study-week' + (wi === cur ? ' cur' : ''), 'data-w': wid(wi) },
         el('summary', {}, w.opt ? `${w.n} ` : `Semana ${wi + 1}: ${w.n} `, el('span', { class: 'muted small' }, `· ${w.h} · ${n}/${w.k.length}`)));
-      d.open = open.has(String(wi)) || (first && wi === cur);
+      d.open = open.has(wid(wi)) || (first && wi === cur);
       d.append(el('p', { class: 'muted small' }, w.why), el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / w.k.length) * 100}%` })));
       w.k.forEach((t, i) => {
-        const key = studyKey(wi, i), id = 'sd-' + key;
-        const on = !!state.study[key];
+        const key = cfg.keyFn(wi, i), id = 'sd-' + key;
         const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleStudy(key, e.target.checked) });
-        cb.checked = on;
+        cb.checked = !!st[key];
         const isNext = nx && nx.w === wi && nx.i === i;
-        d.append(el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
+        d.append(el('label', { class: 'shop-item starter fin-item' + (cb.checked ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb, studyTaskText(t)));
       });
       box.append(d);
     });
   });
+}
+// Próxima tarefa da trilha de tráfego pago
+function trafNextCard() {
+  const nx = trackNext(TRAFEGO, state.study, trafKey);
+  const total = TRAFEGO.reduce((a, w) => a + w.k.length, 0);
+  const dn = TRAFEGO.reduce((a, _, w) => a + trackWeekDone(TRAFEGO, state.study, trafKey, w), 0);
+  const card = el('div', { class: 'card banner fin-next study-next' });
+  if (nx) {
+    card.append(
+      el('small', {}, `Próxima tarefa · Semana ${nx.w + 1}: ${TRAFEGO[nx.w].n} · ${dn} de ${total}`),
+      el('b', {}, nx.t[1]),
+      el('div', { class: 'row' },
+        nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleStudy(trafKey(nx.w, nx.i), true); toast('Tarefa feita ✓'); } }, '✔ Feito')));
+  } else {
+    card.append(el('small', {}, '📣 Trilha completa'), el('b', {}, 'Você terminou a trilha de tráfego pago! 🎉'));
+  }
+  return card;
+}
+function renderStudy() {
+  const box = $('#study');
+  const open = new Set([...box.querySelectorAll('details[data-w]')].filter((d) => d.open).map((d) => d.dataset.w));
+  const first = !box.querySelector(`details[data-w^="${studyTrack}-"]`);
+  box.innerHTML = '';
+  state.study = state.study || {};
+
+  box.append(el('div', { class: 'row study-switch' }, [['trafego', '📣 Tráfego pago'], ['claude', '🤖 Claude']].map(([id, label]) =>
+    el('button', { type: 'button', class: 'btn grow' + (studyTrack === id ? '' : ' ghost'), 'aria-pressed': String(studyTrack === id),
+      onclick: () => { studyTrack = id; renderStudy(); window.scrollTo(0, 0); } }, label))));
+
+  if (studyTrack === 'trafego') {
+    box.append(trafNextCard());
+    renderTrack(box, { id: 'trafego', title: 'Tráfego pago', levels: TRAF_LEVELS, weeks: TRAFEGO, keyFn: trafKey,
+      note: '1 hora por dia, de segunda a sexta (bloco das 9h45). Os cursos são gratuitos. Todo o dinheiro dos clientes vai para a Caixinha "Espanha".' }, open, first);
+    return;
+  }
+
+  box.append(studyNextCard(false));
+  renderTrack(box, { id: 'claude', title: 'Mestre no Claude', levels: STUDY_LEVELS, weeks: STUDY, keyFn: studyKey,
+    note: `Prática do dia feita em ${practiceWeek()} dos últimos 7 dias. Níveis 1 e 2: uns 30 min por dia, sem programação. Nível 3: uns 40 min por dia. Tudo gratuito.` }, open, first);
 
   box.append(el('div', { class: 'card' }, el('h2', {}, '🧠 Hábitos de quem domina'),
     el('ul', { class: 'fin-lines study-habits' }, STUDY_HABITS.map(([t, sub]) => el('li', {}, el('span', {}, el('b', {}, t), el('small', {}, sub)))))));
@@ -1554,6 +1726,130 @@ function studySummary(days) {
   return ['', `ESTUDO (trilha Mestre no Claude): ${studyDoneCount()}/${studyTotal()} tarefas · prática do dia em ${practice}/7 dias`,
     ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
     nx ? `Próxima: semana ${nx.w + 1} (${STUDY[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
+function trafSummary(days) {
+  const st = state.study || {};
+  const from = dateKey(days[0]), to = dateKey(days[days.length - 1]);
+  const total = TRAFEGO.reduce((n, w) => n + w.k.length, 0);
+  const dn = TRAFEGO.reduce((n, _, w) => n + trackWeekDone(TRAFEGO, st, trafKey, w), 0);
+  const week = [];
+  TRAFEGO.forEach((w, wi) => w.k.forEach((t, i) => { const d = st[trafKey(wi, i)]; if (d && d >= from && d <= to) week.push(`- Semana ${wi + 1}: ${t[1]}`); }));
+  const nx = trackNext(TRAFEGO, st, trafKey);
+  return ['', `TRÁFEGO PAGO (trilha do Estudo): ${dn}/${total} tarefas`,
+    ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da trilha feita na semana.']),
+    nx ? `Próxima: semana ${nx.w + 1} (${TRAFEGO[nx.w].n}) · ${nx.t[1]}` : 'Trilha completa.'];
+}
+
+// ---------- Espanha (calendário mês a mês, conteúdo em plan.js) ----------
+function toggleEsp(key, on) {
+  state.esp = { ...(state.esp || {}) };
+  if (on) state.esp[key] = todayKey(); else delete state.esp[key];
+  save();
+  renderAll();
+}
+const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const espWhoChip = (w) => el('span', { class: 'esp-who esp-who-' + w }, ESP_WHO[w]);
+// Uma tarefa com checkbox. where separa os ids quando a mesma tarefa aparece em dois cartões.
+function espTaskRow(m, i, t, isNext, where) {
+  const key = espKey(m, i), id = `esp-${where}-${m}-${i}`;
+  const on = !!(state.esp || {})[key];
+  const cb = el('input', { type: 'checkbox', id, onchange: (e) => toggleEsp(key, e.target.checked) });
+  cb.checked = on;
+  return el('label', { class: 'shop-item starter fin-item' + (on ? ' got' : '') + (isNext ? ' next' : ''), for: id }, cb,
+    el('span', {},
+      el('span', { class: 'nm' }, espWhoChip(t[0]), t[1]),
+      t[2] ? el('a', { class: 'why study-link', href: t[2], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Abrir link ↗') : null));
+}
+function espMoneyCard() {
+  if (finStatus === 'ok' && fin && fin.trip && typeof goalCard === 'function') return goalCard(fin.trip);
+  const msg = {
+    web: 'A meta de dinheiro aparece no app novo, dentro da sua conta do Claude.',
+    loading: 'Carregando a meta de dinheiro…',
+    nodb: 'Entre na sua conta do Claude para ver a meta de dinheiro.',
+    noid: 'Entre na sua conta do Claude para ver a meta de dinheiro.',
+    error: 'Não consegui carregar a meta de dinheiro agora. Tente de novo em instantes.',
+  }[finStatus] || 'A meta da Espanha ainda não está nas Finanças. Peça ao Claude para colocar.';
+  return el('div', { class: 'card' }, el('h2', {}, '🎯 Dinheiro da Espanha'), el('p', { class: 'muted small' }, msg));
+}
+function renderEspanha() {
+  const box = $('#esp');
+  const open = new Set([...box.querySelectorAll('details[data-m]')].filter((x) => x.open).map((x) => x.dataset.m));
+  const first = !box.childElementCount;
+  box.innerHTML = '';
+  const today = todayKey();
+  const d = state.esp || {};
+  const c = espCount(d), days = espDaysUntil(today, ESP_DATES.move), late = espLate(d, today);
+  const cur = espMonthAt(today);
+  const stage = ESP_STAGES[espStageOf(today.slice(0, 7))];
+  const pct = Math.round((c.done / c.total) * 100);
+  const nx = espNext(d);
+  const monthDone = (x) => x.k.filter((_, i) => d[espKey(x.m, i)]).length;
+
+  // Contagem
+  box.append(el('div', { class: 'card esp-hero' },
+    el('small', {}, `🇪🇸 Meta: ${espMonthName(ESP_DATES.move.slice(0, 7))}`),
+    el('b', { class: 'esp-count' }, days > 0 ? `Faltam ${days} dias` : 'Chegou o mês da mudança! 🇪🇸'),
+    el('p', { class: 'small' }, `Etapa: ${stage.n}. ${stage.why}`),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
+    el('p', { class: 'small' }, `${c.done} de ${c.total} tarefas (${pct}%)` + (late ? ` · ${late} atrasada${late > 1 ? 's' : ''}` : ''))));
+
+  // Próxima tarefa
+  const nc = el('div', { class: 'card banner fin-next' });
+  if (nx) {
+    const m = ESP_MONTHS[nx.mi].m;
+    nc.append(
+      el('small', {}, `Próxima tarefa · ${espMonthName(m)}${nx.mi < cur ? ' (atrasada)' : ''}`),
+      el('b', {}, espWhoChip(nx.t[0]), nx.t[1]),
+      el('div', { class: 'row' },
+        nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
+        el('button', { class: 'btn grow', type: 'button', onclick: () => { toggleEsp(espKey(m, nx.i), true); toast('Tarefa feita ✓'); } }, '✔ Feito')));
+  } else {
+    nc.append(el('small', {}, 'Plano completo'), el('b', {}, 'Vocês fizeram tudo! Bem-vindos à Espanha 🇪🇸'));
+  }
+  box.append(nc);
+
+  // Este mês
+  const cm = ESP_MONTHS[cur];
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, `📅 ${capFirst(espMonthName(cm.m))}`), el('span', { class: 'chip' }, `${monthDone(cm)}/${cm.k.length}`)),
+    cm.k.map((t, i) => espTaskRow(cm.m, i, t, nx && nx.mi === cur && nx.i === i, 'mes'))));
+
+  // Dinheiro
+  box.append(espMoneyCard());
+
+  // Ponto de decisão
+  if (today < ESP_DATES.check) {
+    box.append(el('div', { class: 'card' },
+      el('h2', {}, '🧭 Ponto de decisão: março de 2029'),
+      el('p', { class: 'small' }, 'Em março de 2029 vocês decidem: setembro de 2029 ou setembro de 2030. Para ser 2029, precisa ter:'),
+      el('ul', { class: 'fin-lines' }, ['Dinheiro no piso da meta (Finanças)', 'Espanhol: ela com B2 e você com B1', 'Pedidos de reconhecimento de créditos dela enviados', 'Pedido de validação do seu ensino médio feito']
+        .map((s) => el('li', {}, el('span', {}, s)))),
+      el('p', { class: 'muted small' }, 'Se faltar alguma, a mudança vai para setembro de 2030, pelo mesmo caminho. Reserva: ela se forma aqui e faz mestrado lá em 2031.')));
+  } else if (today < '2029-07-01') {
+    box.append(el('div', { class: 'card' },
+      el('h2', {}, '🧭 Confirmação final: junho de 2029'),
+      el('p', { class: 'small' }, 'Com a vaga dela e o curso dele garantidos, peçam os vistos. Se não, a nova data é setembro de 2030 (reserva: 2031).')));
+  }
+
+  // Todo mês
+  box.append(el('div', { class: 'card' }, el('h2', {}, '🔁 Todo mês'),
+    el('ul', { class: 'fin-lines esp-habits' }, ESP_HABITS.map(([w, s]) => el('li', {}, el('span', {}, espWhoChip(w), s))))));
+
+  // Calendário: etapas e meses
+  ESP_STAGES.forEach((s, si) => {
+    box.append(el('div', { class: 'card-head plan-head study-lv-head' }, el('h2', {}, `${s.n}`), el('span', { class: 'muted small' }, s.why)));
+    ESP_MONTHS.forEach((x, mi) => {
+      if (espStageOf(x.m) !== si) return;
+      const n = monthDone(x), miss = x.k.length - n;
+      const det = el('details', { class: 'card guide study-week' + (mi === cur ? ' cur' : ''), 'data-m': x.m },
+        el('summary', {}, `${capFirst(espMonthName(x.m))} `,
+          el('span', { class: 'muted small' }, `· ${n}/${x.k.length}` + (mi < cur && miss ? ` · faltou ${miss}` : '') + (mi === cur ? ' · este mês' : ''))));
+      det.open = open.has(x.m) || (first && mi === cur);
+      det.append(el('div', { class: 'fin-bar' }, el('div', { style: `width:${(n / x.k.length) * 100}%` })));
+      x.k.forEach((t, i) => det.append(espTaskRow(x.m, i, t, nx && nx.mi === mi && nx.i === i, 'cal')));
+      box.append(det);
+    });
+  });
 }
 
 // ---------- Lista de compras ----------
@@ -1739,6 +2035,8 @@ function weeklySummary() {
   if (notes.length) L.push('', 'NOTAS:', ...notes);
 
   L.push(...studySummary(days));
+  L.push(...trafSummary(days));
+  L.push('', ...espSummaryLines(state.esp, dateKey(days[0]), dateKey(days[days.length - 1]), todayKey()));
 
   L.push('', 'Como me senti na semana (sono, energia, dores, fome): ');
   return L.join('\n');
@@ -1798,6 +2096,7 @@ function show(view) {
   document.body.dataset.view = view;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  if (realGlass) { placeTabHighlight(); realGlass.lens.update({ value: view }); }
   renderAll();
   window.scrollTo(0, 0);
 }
@@ -1808,6 +2107,7 @@ function renderAll() {
   if (currentView === 'dicas') renderTips();
   if (currentView === 'financas') renderFinance();
   if (currentView === 'estudo') renderStudy();
+  if (currentView === 'espanha') renderEspanha();
   if (currentView === 'rotina') renderManage();
   if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
 }
