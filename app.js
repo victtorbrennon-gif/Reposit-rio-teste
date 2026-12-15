@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.4';
+const APP_VERSION = '5.5';
 // Aba Estudo pausada a pedido (15/12/2026). Para voltar: true. Os dados do estudo ficam guardados.
 const STUDY_ON = false;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -926,7 +926,10 @@ function markSet(i, ex, name) {
   const k = todayKey();
   const day = (state.sets[k] = state.sets[k] || {});
   const rows = (day[i] = [...(day[i] || [])]);
-  const reps = parseInt(repDraft[i], 10);
+  // Sem número digitado, vale o que o campo mostra: as repetições da série anterior (ou o início da faixa).
+  // Antes gravava sempre o início da faixa, mesmo com o campo mostrando outro número.
+  const shown = repDraft[i] ?? (rows.length ? rows[rows.length - 1].r : ex.reps);
+  const reps = parseInt(shown, 10);
   if (kgDraft[name] != null) { // carga digitada e ainda não confirmada pelo campo
     const v = String(kgDraft[name]).trim();
     if (v) state.loads[name] = v; else delete state.loads[name];

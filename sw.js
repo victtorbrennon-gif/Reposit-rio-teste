@@ -1,5 +1,5 @@
 // Cache simples para o app funcionar offline.
-const CACHE = 'minha-rotina-v39';
+const CACHE = 'minha-rotina-v40';
 const FILES = ['./', 'index.html', 'style.css', 'plan.js', 'app.js', 'glass.js', 'manifest.json', 'icon.svg', 'models/musculos.json'];
 
 self.addEventListener('install', (e) => {
