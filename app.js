@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '6.0';
+const APP_VERSION = '6.1';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -1201,15 +1201,18 @@ function levelColors() {
 // Quanto cada grupo cresce no boneco 3D (metros): deixa o modelo anatômico com cara de quem treina.
 const BULK = { peito: 0.011, ombro: 0.012, biceps: 0.009, triceps: 0.009, trapezio: 0.010, costas: 0.010,
   quadriceps: 0.010, posterior: 0.007, gluteo: 0.007, panturrilha: 0.008, antebraco: 0.005, abdomen: 0.004, outros: 0.002 };
-function createBody3d(THREE, buf) {
+// opts.view: aba onde ele aparece; opts.spin: gira sem parar e sem anel (carta do jogador)
+function createBody3d(THREE, buf, opts = {}) {
+  const VIEW = opts.view || 'plano';
   const wrap = el('div', { class: 'body3d' });
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   wrap.append(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-  camera.position.set(0, 0.92, 3.9);
-  camera.lookAt(0, 0.86, 0);
+  // na carta: enquadra da cabeça até a coxa, como a foto de uma carta FIFA
+  if (opts.spin) { camera.position.set(0, 1.36, 2.35); camera.lookAt(0, 1.3, 0); }
+  else { camera.position.set(0, 0.92, 3.9); camera.lookAt(0, 0.86, 0); }
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1410, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(1.5, 2.5, 3); scene.add(key);
   const back = new THREE.DirectionalLight(0xffffff, 0.55); back.position.set(-1.5, 2, -3); scene.add(back);
@@ -1257,7 +1260,7 @@ function createBody3d(THREE, buf) {
   const alba = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.34, 0.03), new THREE.MeshPhongMaterial({ color: 0x9aa2b0, shininess: 20 }));
   alba.position.set(0, 1.07, 0.084 + BULK.abdomen * bulkScale()); body.add(alba);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; scene.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; if (!opts.spin) scene.add(ring);
 
   // arrastar gira; toque mostra o nome do músculo
   let drag = null, idleUntil = 0, target = 0, levels = {};
@@ -1297,9 +1300,10 @@ function createBody3d(THREE, buf) {
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const loop = (t) => {
     requestAnimationFrame(loop);
-    if (!wrap.isConnected || document.hidden || currentView !== 'plano') return;
+    if (!wrap.isConnected || document.hidden || currentView !== VIEW) return;
     if (!reduce) {
-      if (!drag && t > idleUntil) {
+      if (opts.spin && !drag) body.rotation.y += 0.012;
+      else if (!drag && t > idleUntil) {
         // vira para o lado dos músculos e balança devagar para mostrar o volume
         let d = (target + Math.sin(t / 1600) * 0.45) - body.rotation.y;
         d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -2172,6 +2176,8 @@ function gameStats() {
     .filter((k) => k >= start && k <= today).sort();
   const items = Object.fromEntries((state.items || []).map((i) => [i.id, i]));
   const best = {};
+  const st = { workouts: 0, records: 0, perfect: 0, bestStreak: 0, waterDays: 0, nightDays: 0, maxKg: 0, weekFull: false };
+  const weekWk = {};
   let streak = 0, combo = 1, prev = null;
   for (const k of keys) {
     // dias sem nada quebram o combo
@@ -2191,15 +2197,28 @@ function gameStats() {
       const ex = wo.ex[+i]; if (!ex) continue;
       for (const r of rows) {
         if (r.kg == null) continue;
-        if (best[ex[0]] != null && r.kg > best[ex[0]] && !recDone.has(ex[0])) { d.forca += XP.record; recDone.add(ex[0]); }
+        if (best[ex[0]] != null && r.kg > best[ex[0]] && !recDone.has(ex[0])) { d.forca += XP.record; recDone.add(ex[0]); st.records++; }
+        st.maxKg = Math.max(st.maxKg, r.kg);
         best[ex[0]] = Math.max(best[ex[0]] ?? 0, r.kg);
       }
     }
-    if ((state.wk[k] || []).length >= wo.ex.length) d[cardio ? 'vigor' : 'forca'] += XP.workout;
-    const ratio = dayRatio(new Date(k + 'T12:00:00'));
-    if (ratio === 1) d.disciplina += XP.perfect;
+    const date = new Date(k + 'T12:00:00');
+    if ((state.wk[k] || []).length >= wo.ex.length) {
+      d[cardio ? 'vigor' : 'forca'] += XP.workout; st.workouts++;
+      const mon = new Date(date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+      const wkey = dateKey(mon); weekWk[wkey] = (weekWk[wkey] || 0) + 1;
+      if (weekWk[wkey] >= 6) st.weekFull = true;
+    }
+    const ratio = dayRatio(date);
+    if (ratio === 1) { d.disciplina += XP.perfect; st.perfect++; }
+    if (w >= state.waterGoal) st.waterDays++;
+    const night = itemsFor(date).filter((i) => i.period === 'noite');
+    const dn = state.done[k] || [];
+    if (date.getDay() >= 1 && date.getDay() <= 5 && night.length && night.every((i) => dn.includes(i.id))) st.nightDays++;
     for (const key of Object.keys(d)) a[key] += Math.round(d[key] * combo);
-    if (k !== today) streak = ratio != null && ratio >= 0.8 ? streak + 1 : 0;
+    if (k !== today || (ratio != null && ratio >= 0.8)) streak = ratio != null && ratio >= 0.8 ? streak + 1 : 0;
+    st.bestStreak = Math.max(st.bestStreak, streak);
+    if (k === today && ratio != null && ratio >= 0.8) streak--; // hoje ainda não conta para o combo
     prev = k;
   }
   // combo de hoje: vale a sequência até ontem
@@ -2216,7 +2235,7 @@ function gameStats() {
   }
   for (const k of Object.keys(a)) a[k] = Math.round(a[k]);
   const xp = Object.values(a).reduce((s, v) => s + v, 0);
-  return { xp, lvl: levelOf(xp), attrs: a, combo, streak };
+  return { xp, lvl: levelOf(xp), attrs: a, combo, streak, st, best };
 }
 // boneco 3D cresce com o nível de Força
 const bulkScale = () => { try { return Math.min(1.8, 0.6 + 0.05 * attrLevelOf(gameStats().attrs.forca)); } catch (e) { return 1; } };
@@ -2244,6 +2263,7 @@ function renderGameChip() {
   const seen = gameSeen();
   if (!seen) { gameSaveSeen(g.lvl); showLevelUp(g, null); }
   else if (g.lvl > seen.lvl) { gameSaveSeen(g.lvl); showLevelUp(g, seen.lvl); }
+  checkTrophies(g);
   if (gameLast && g.xp > gameLast.xp) xpPop(g.xp - gameLast.xp);
   gameLast = { xp: g.xp, lvl: g.lvl };
 }
@@ -2289,34 +2309,210 @@ function showLevelUp(g, fromLvl) {
   fanfare();
   try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* sem vibração */ }
 }
+// ---------- Carta do jogador (estilo FIFA) e sala de troféus ----------
+const ATTR_SHORT = { forca: 'FOR', vigor: 'VIG', disciplina: 'DIS', riqueza: 'RIQ', sabedoria: 'SAB' };
+const TIERS = { Recruta: 'madeira', Guerreiro: 'bronze', Veterano: 'prata', Elite: 'ouro', Lenda: 'lenda' };
+// nota de 40 a 99 por atributo, que sobe com o nível dele; o geral é a média
+const attrRating = (xp) => Math.min(99, Math.round(38 + 3 * (Math.sqrt(Math.max(0, xp) / 40) + 1)));
+let cardBody3d = null, cardFlipped = false;
+
+function radarSvg(ratings) {
+  const ns = 'http://www.w3.org/2000/svg', cx = 100, cy = 100, R = 70;
+  const pt = (i, r) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const poly = (f) => ATTRS.map((_, i) => pt(i, f(i)).map((v) => v.toFixed(1)).join(',')).join(' ');
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 200 200'); svg.setAttribute('class', 'radar');
+  const add = (tag, at) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) n.setAttribute(k, v); svg.append(n); return n; };
+  [0.25, 0.5, 0.75, 1].forEach((f) => add('polygon', { points: poly(() => R * f), class: 'radar-grid' }));
+  ATTRS.forEach((_, i) => { const [x, y] = pt(i, R); add('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'radar-grid' }); });
+  add('polygon', { points: poly((i) => (R * ratings[i]) / 99), class: 'radar-val' });
+  ATTRS.forEach(([k], i) => {
+    const [x, y] = pt(i, R + 18);
+    const t = add('text', { x, y, class: 'radar-lbl', 'text-anchor': 'middle', 'dominant-baseline': 'middle' });
+    t.textContent = `${ATTR_SHORT[k]} ${ratings[i]}`;
+  });
+  return svg;
+}
+
+function playerCard(g) {
+  const [, icon, rank] = rankOf(g.lvl);
+  const ratings = ATTRS.map(([k]) => attrRating(g.attrs[k]));
+  const ovr = Math.round(ratings.reduce((s, v) => s + v, 0) / ratings.length);
+  const recs = Object.entries(g.best).filter(([, kg]) => kg > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const slot = el('div', { class: 'fut-3d' });
+  const inner = el('div', { class: 'fut-inner' + (cardFlipped ? ' flipped' : '') },
+    el('div', { class: 'fut-face fut-front' },
+      el('div', { class: 'fut-shine' }),
+      el('div', { class: 'fut-top' },
+        el('b', { class: 'fut-ovr' }, String(ovr)),
+        el('span', { class: 'fut-pos' }, icon),
+        el('span', { class: 'fut-lv' }, `NV ${g.lvl}`)),
+      slot,
+      el('div', { class: 'fut-name' }, rank.toUpperCase()),
+      el('div', { class: 'fut-stats' }, ATTRS.map(([k], i) => el('span', {}, el('b', {}, String(ratings[i])), ` ${ATTR_SHORT[k]}`))),
+      el('small', { class: 'fut-hint' }, 'toque para virar')),
+    el('div', { class: 'fut-face fut-back' },
+      el('div', { class: 'fut-shine' }),
+      el('b', { class: 'fut-back-title' }, 'Atributos'),
+      radarSvg(ratings),
+      el('b', { class: 'fut-back-title' }, '🏆 Recordes'),
+      recs.length
+        ? el('ul', { class: 'fut-recs' }, recs.map(([n, kg]) => el('li', {}, el('span', {}, n.replace(/\s*\(.*\)$/, '')), el('b', {}, `${fmtKg(kg)} kg`))))
+        : el('p', { class: 'small' }, 'Registre as cargas no treino.'),
+      el('small', { class: 'fut-hint' }, 'toque para virar')));
+  const card = el('div', { class: 'fut', 'data-tier': TIERS[rank], role: 'button', tabindex: '0', 'aria-label': `Carta do jogador: geral ${ovr}, ${rank}, nível ${g.lvl}. Toque para virar.` }, inner);
+  // inclina com o dedo e o brilho acompanha; toque rápido vira a carta
+  let down = null;
+  const tilt = (e) => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    card.style.setProperty('--rx', `${(0.5 - y) * 16}deg`); card.style.setProperty('--ry', `${(x - 0.5) * 18}deg`);
+    card.style.setProperty('--sx', `${x * 100}%`); card.style.setProperty('--sy', `${y * 100}%`);
+  };
+  const flat = () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); };
+  card.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; tilt(e); });
+  card.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || down) tilt(e); });
+  card.addEventListener('pointerleave', flat);
+  card.addEventListener('pointercancel', () => { down = null; flat(); });
+  card.addEventListener('pointerup', (e) => {
+    const tap = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10;
+    down = null; flat();
+    if (tap) { cardFlipped = !cardFlipped; inner.classList.toggle('flipped', cardFlipped); }
+  });
+  card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cardFlipped = !cardFlipped; inner.classList.toggle('flipped', cardFlipped); } });
+  // boneco 3D girando dentro da carta (sem 3D, fica o emoji da patente)
+  if (cardBody3d) slot.append(cardBody3d.el);
+  else if (!body3dFailed && prefer3d()) {
+    Promise.all([loadThree(), loadModel()]).then(([THREE, buf]) => {
+      try { cardBody3d = createBody3d(THREE, buf, { view: 'progresso', spin: true }); cardBody3d.update({}, 'front'); } catch (e) { return; }
+      if (slot.isConnected) slot.append(cardBody3d.el);
+    }).catch(() => {});
+  }
+  if (!cardBody3d && (body3dFailed || !prefer3d())) slot.append(el('span', { class: 'fut-emoji' }, icon));
+  return card;
+}
+
+// Conquistas: [id, ícone, nome, como ganhar, nível do troféu, (g) => [atual, meta]]
+const TROPHIES = [
+  ['treino-1', '🏋️', 'Primeiro treino', 'Complete um treino inteiro', 'bronze', (g) => [g.st.workouts, 1]],
+  ['treino-10', '💪', '10 treinos', 'Complete 10 treinos', 'prata', (g) => [g.st.workouts, 10]],
+  ['treino-50', '🦾', '50 treinos', 'Complete 50 treinos', 'ouro', (g) => [g.st.workouts, 50]],
+  ['semana', '📅', 'Semana cheia', 'Complete os treinos dos 6 dias de uma semana', 'ouro', (g) => [g.st.weekFull ? 1 : 0, 1]],
+  ['recorde-1', '🏆', 'Primeiro recorde', 'Passe a sua maior carga num exercício', 'bronze', (g) => [g.st.records, 1]],
+  ['recorde-10', '🥇', '10 recordes', 'Bata 10 recordes de carga', 'prata', (g) => [g.st.records, 10]],
+  ['kg-80', '🔩', 'Clube dos 80', 'Levante 80 kg em algum exercício', 'prata', (g) => [g.st.maxKg, 80]],
+  ['kg-100', '🏗️', 'Clube dos 100', 'Levante 100 kg em algum exercício', 'ouro', (g) => [g.st.maxKg, 100]],
+  ['dia-100', '✅', 'Dia perfeito', 'Feche 100% das tarefas de um dia', 'bronze', (g) => [g.st.perfect, 1]],
+  ['combo-3', '🔥', 'Em chamas', '3 dias seguidos acima de 80%', 'prata', (g) => [g.st.bestStreak, 3]],
+  ['combo-7', '☄️', 'Imparável', '7 dias seguidos acima de 80%', 'ouro', (g) => [g.st.bestStreak, 7]],
+  ['noite', '🌙', 'Noite completa', 'Marque todas as tarefas da noite num dia de semana', 'bronze', (g) => [g.st.nightDays, 1]],
+  ['noite-5', '😴', 'Dorminhoco disciplinado', 'Noite completa em 5 dias', 'prata', (g) => [g.st.nightDays, 5]],
+  ['agua-1', '💧', 'Hidratado', 'Bata a meta de água num dia', 'bronze', (g) => [g.st.waterDays, 1]],
+  ['agua-7', '🌊', 'Camelo ao contrário', 'Meta de água em 7 dias', 'prata', (g) => [g.st.waterDays, 7]],
+  ['medida', '📏', 'Primeira medida', 'Registre peso e cintura', 'bronze', () => [(state.body || []).length, 1]],
+  ['cintura-1', '📉', 'Menos 1 cm', 'Diminua 1 cm de cintura', 'prata', () => [waistDrop(), 1]],
+  ['cintura-94', '🎯', 'Cintura 94', 'Chegue a 94 cm de cintura', 'ouro', () => [waistNow() && waistNow() <= 94 ? 1 : 0, 1]],
+  ['divida-1', '💸', 'Primeira dívida quitada', 'Quite uma dívida', 'bronze', () => [debtsPaid(), 1]],
+  ['mes-em-dia', '🧾', 'Mês em dia', 'Pague todas as contas de um mês', 'prata', () => [monthAllPaid() ? 1 : 0, 1]],
+  ['nome-limpo', '🧼', 'Nome limpo', 'Quite todas as dívidas', 'ouro', () => [debtsPaid(), Math.max(1, ((fin && fin.debts) || []).length)]],
+  ['reserva', '🏦', 'Reserva iniciada', 'Faça o primeiro depósito na Reserva', 'bronze', () => [Number(((fin || {}).goal || {}).saved) > 0 ? 1 : 0, 1]],
+  ['estudo-10', '📚', 'Estudioso', 'Conclua 10 tarefas de estudo', 'prata', () => [Object.keys(state.study || {}).length, 10]],
+  ['espanha-10', '🇪🇸', 'Rumo à Espanha', 'Conclua 10 tarefas do plano Espanha', 'prata', () => [Object.keys(state.esp || {}).length, 10]],
+  ['guerreiro', '🛡️', 'Guerreiro', 'Chegue ao nível 10', 'bronze', (g) => [g.lvl, 10]],
+  ['veterano', '⚔️', 'Veterano', 'Chegue ao nível 20', 'prata', (g) => [g.lvl, 20]],
+  ['elite', '🔥', 'Elite', 'Chegue ao nível 30', 'ouro', (g) => [g.lvl, 30]],
+  ['lenda', '👑', 'Lenda', 'Chegue ao nível 40', 'lenda', (g) => [g.lvl, 40]],
+];
+function waistNow() { const b = [...(state.body || [])].filter((x) => x.cm).sort((x, y) => x.d.localeCompare(y.d)); return b.length ? +b[b.length - 1].cm : null; }
+function waistDrop() { const b = [...(state.body || [])].filter((x) => x.cm).sort((x, y) => x.d.localeCompare(y.d)); return b.length ? Math.max(0, Math.max(...b.map((x) => +x.cm)) - +b[b.length - 1].cm) : 0; }
+function debtsPaid() { return ((fin && fin.debts) || []).filter((x) => x.paid).length; }
+function monthAllPaid() {
+  if (!fin || !(fin.bills || []).length) return false;
+  const ids = fin.bills.map((b) => b.id);
+  return Object.values(fin.paid || {}).some((list) => ids.every((id) => (list || []).includes(id)));
+}
+function trophyList(g) {
+  return TROPHIES.map(([id, icon, name, desc, tier, fn]) => {
+    let cur = 0, max = 1;
+    try { [cur, max] = fn(g); } catch (e) { /* sem dado ainda */ }
+    return { id, icon, name, desc, tier, cur: Math.min(cur, max), max, got: cur >= max };
+  });
+}
+const TROPHY_KEY = 'minha-rotina-trofeus';
+function checkTrophies(g) {
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(TROPHY_KEY) || 'null'); } catch (e) { /* sem armazenamento */ }
+  const got = trophyList(g).filter((t) => t.got);
+  try { localStorage.setItem(TROPHY_KEY, JSON.stringify(got.map((t) => t.id))); } catch (e) { /* sem armazenamento */ }
+  if (!seen) return; // primeira vez: os troféus que já tinha entram sem festa
+  got.filter((t) => !seen.includes(t.id)).forEach((t, n) => setTimeout(() => trophyBanner(t), 600 + n * 3200));
+}
+function trophyBanner(t) {
+  const b = el('div', { class: 'trophy-banner', role: 'status', onclick: () => { b.remove(); show('progresso'); } },
+    el('span', { class: `medal sm t-${t.tier}` }, t.icon),
+    el('span', {}, el('small', {}, 'Troféu desbloqueado!'), el('b', {}, t.name)));
+  document.body.append(b);
+  fanfare();
+  setTimeout(() => b.remove(), 3000);
+}
+let trophyOpen = null;
+function trophyRoom(g) {
+  const list = trophyList(g);
+  const got = list.filter((t) => t.got).length;
+  const detail = el('div', { class: 'trophy-detail', hidden: true });
+  const showDetail = (t) => {
+    trophyOpen = t.id;
+    detail.hidden = false; detail.innerHTML = '';
+    detail.append(
+      el('span', { class: `medal sm t-${t.got ? t.tier : 'locked'}` }, t.got ? t.icon : '🔒'),
+      el('div', {}, el('b', {}, t.got ? t.name : '🔒 Bloqueado'), el('p', { class: 'small' }, t.desc),
+        t.got ? el('small', { class: 'trophy-tier' }, `Troféu de ${t.tier}`) : el('div', {}, xpBar(t.cur, 0, t.max), el('small', { class: 'muted' }, `${fmtKg(t.cur)} de ${fmtKg(t.max)}`))));
+  };
+  const grid = el('div', { class: 'trophies' }, list.map((t) => {
+    const m = el('button', { type: 'button', class: `trophy${t.got ? ' got' : ''}`, 'aria-label': t.got ? t.name : `Bloqueado: ${t.desc}` },
+      el('span', { class: `medal t-${t.got ? t.tier : 'locked'}` }, t.got ? t.icon : '🔒'),
+      el('small', {}, t.got ? t.name : '???'));
+    m.addEventListener('click', () => {
+      const md = m.querySelector('.medal');
+      md.classList.remove('spin'); void md.offsetWidth; md.classList.add('spin');
+      showDetail(t);
+    });
+    return m;
+  }));
+  const open = list.find((t) => t.id === trophyOpen);
+  if (open) showDetail(open);
+  return el('div', { class: 'card trophy-room' },
+    el('div', { class: 'card-head' }, el('h2', {}, '🏅 Sala de troféus'), el('span', { class: 'muted small' }, `${got} de ${list.length}`)),
+    el('div', { class: 'fin-bar' }, el('div', { style: `width:${(got / list.length) * 100}%` })),
+    grid, detail);
+}
+
 function renderGame() {
   const box = $('#game');
   if (!box) return;
   const g = gameStats();
-  const [, icon, rank] = rankOf(g.lvl);
   const next = RANKS.find(([from]) => from > g.lvl);
   box.innerHTML = '';
-  box.append(el('div', { class: 'card game-card' },
-    el('div', { class: 'game-head' },
-      el('div', { class: 'game-lvl' }, el('small', {}, 'Nível'), el('b', {}, String(g.lvl))),
-      el('div', { class: 'grow' },
-        el('h2', {}, `${icon} ${rank}`),
-        el('p', { class: 'muted small' }, `${g.xp.toLocaleString('pt-BR')} XP · faltam ${(levelStart(g.lvl + 1) - g.xp).toLocaleString('pt-BR')} para o nível ${g.lvl + 1}`),
-        xpBar(g.xp, levelStart(g.lvl), levelStart(g.lvl + 1)))),
-    el('p', { class: 'game-combo' }, g.combo > 1
-      ? `🔥 Combo ×${g.combo.toFixed(1)}: ${g.streak} dia(s) seguidos acima de 80%. Todo XP de hoje vale mais. Falhou um dia, volta para ×1.`
-      : '🔥 Combo ×1. Feche 80% do dia para o XP de amanhã valer ×1,1, e vai subindo até ×2.'),
-    next ? el('p', { class: 'muted small' }, `Próxima patente: ${next[1]} ${next[2]} no nível ${next[0]}.`) : '',
-    el('div', { class: 'attrs' }, ATTRS.map(([k, ic, name, sub]) => {
-      const xp = g.attrs[k], lv = attrLevelOf(xp);
-      return el('div', { class: 'attr' },
-        el('div', { class: 'attr-top' }, el('span', {}, `${ic} ${name}`), el('b', {}, `Nv ${lv}`)),
-        xpBar(xp, attrStart(lv), attrStart(lv + 1)),
-        el('small', {}, `${xp.toLocaleString('pt-BR')} XP · ${sub}`));
-    })),
-    el('p', { class: 'muted small' }, `O boneco 3D do treino cresce com o seu nível de Força.`),
-    el('details', { class: 'game-rules' }, el('summary', {}, 'Como ganhar XP'),
-      el('ul', { class: 'fin-lines' }, XP_RULES.map(([t, v]) => el('li', {}, el('span', {}, t), el('b', {}, v)))))));
+  box.append(
+    el('div', { class: 'fut-stage' }, playerCard(g)),
+    el('div', { class: 'card game-card' },
+      el('div', { class: 'attr-top' }, el('b', {}, `Nível ${g.lvl}`), el('span', { class: 'muted small' }, `${g.xp.toLocaleString('pt-BR')} XP`)),
+      xpBar(g.xp, levelStart(g.lvl), levelStart(g.lvl + 1)),
+      el('p', { class: 'muted small' }, `Faltam ${(levelStart(g.lvl + 1) - g.xp).toLocaleString('pt-BR')} XP para o nível ${g.lvl + 1}.` + (next ? ` Próxima patente: ${next[1]} ${next[2]} no nível ${next[0]}.` : '')),
+      el('p', { class: 'game-combo' }, g.combo > 1
+        ? `🔥 Combo ×${g.combo.toFixed(1)}: ${g.streak} dia(s) seguidos acima de 80%. Todo XP de hoje vale mais. Falhou um dia, volta para ×1.`
+        : '🔥 Combo ×1. Feche 80% do dia para o XP de amanhã valer ×1,1, e vai subindo até ×2.'),
+      el('div', { class: 'attrs' }, ATTRS.map(([k, ic, name, sub]) => {
+        const xp = g.attrs[k], lv = attrLevelOf(xp);
+        return el('div', { class: 'attr' },
+          el('div', { class: 'attr-top' }, el('span', {}, `${ic} ${name}`), el('b', {}, `${attrRating(xp)} · Nv ${lv}`)),
+          xpBar(xp, attrStart(lv), attrStart(lv + 1)),
+          el('small', {}, `${xp.toLocaleString('pt-BR')} XP · ${sub}`));
+      })),
+      el('p', { class: 'muted small' }, 'O boneco 3D cresce com o seu nível de Força.'),
+      el('details', { class: 'game-rules' }, el('summary', {}, 'Como ganhar XP'),
+        el('ul', { class: 'fin-lines' }, XP_RULES.map(([t, v]) => el('li', {}, el('span', {}, t), el('b', {}, v)))))),
+    trophyRoom(g));
 }
 
 // ---------- Inicialização ----------
