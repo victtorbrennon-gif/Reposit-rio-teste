@@ -901,9 +901,57 @@ body:not([data-view="hoje"]) .lvl-chip { margin-top: 6px; padding: 5px 9px 6px; 
 .trophy-banner small { display: block; color: var(--accent); font-weight: 800; font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
 @keyframes banner-in { from { transform: translate(-50%, -120%); } }
 @keyframes banner-out { to { transform: translate(-50%, -140%); opacity: 0; } }
+.medal.t-mission { --m1: #065f46; --m2: #a7f3d0; --m3: #10b981; }
+.medal.t-boss { --m1: #7f1d1d; --m2: #fecaca; --m3: #ef4444; }
+
+/* ---------- missões diárias ---------- */
+.missions .card-head .pc { font-size: .72rem; font-weight: 800; background: var(--line); color: var(--muted); border-radius: 999px; padding: 2px 9px; }
+.missions .card-head .pc.full { background: var(--ok); color: #fff; }
+.missions.all { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok), 0 10px 30px -18px var(--ok); }
+.mission-list { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 8px; }
+.mission { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: var(--accent-soft); transition: background .3s; }
+.mission-ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 1.05rem; }
+.mission-txt { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.mission-txt b { font-size: .86rem; line-height: 1.25; }
+.mission-txt small { font-size: .7rem; color: var(--muted); }
+.mission-txt .xp-bar { height: 5px; }
+.mission-xp { flex: none; font-size: .7rem; font-weight: 800; color: var(--accent); }
+.mission.done { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.mission.done .mission-ic { background: var(--ok); color: #fff; font-weight: 900; animation: mission-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.mission.done .mission-txt b { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 45%, transparent); }
+.mission.done .mission-txt small { color: var(--ok); font-weight: 700; }
+.mission.done .mission-xp { color: var(--ok); }
+@keyframes mission-pop { from { transform: scale(.4); } }
+
+/* ---------- chefões ---------- */
+.boss-list { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 14px; }
+.boss { display: flex; gap: 12px; align-items: flex-start; }
+.boss-avatar { position: relative; width: 58px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 16px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--danger) 30%, transparent), transparent 70%), var(--accent-soft); }
+.boss-face { font-size: 2.1rem; line-height: 1; animation: boss-idle 2.4s ease-in-out infinite; }
+.boss-face.hit { animation: boss-hit .6s ease-out, boss-idle 2.4s ease-in-out .6s infinite; }
+@keyframes boss-idle { 50% { transform: translateY(-3px) scale(1.04); } }
+@keyframes boss-hit { 15% { transform: translateX(-7px) rotate(-8deg); filter: brightness(2) saturate(0) drop-shadow(0 0 6px var(--danger)); } 35% { transform: translateX(6px) rotate(6deg); } 55% { transform: translateX(-4px); } 75% { transform: translateX(2px); } }
+.boss-dmg { position: absolute; top: -4px; right: -10px; font-weight: 900; font-size: .78rem; color: var(--danger); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 1px 0 var(--card), 0 0 6px var(--card); animation: dmg-fly 1.6s ease-out forwards; }
+@keyframes dmg-fly { from { transform: translateY(6px) scale(.6); opacity: 0; } 20% { transform: translateY(0) scale(1.25); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
+.boss-info { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.boss-info small { font-size: .72rem; line-height: 1.35; }
+.boss-tag { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.boss-tag.big { color: var(--danger); border-color: var(--danger); }
+.hp-bar { position: relative; height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.hp-bar > div { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.hp-lost { background: #fde68a; transition: width .6s ease-in; }
+.hp-fill { background: linear-gradient(90deg, #b91c1c, var(--danger)); transition: width .35s ease-out; }
+.boss.dead .boss-face { filter: grayscale(1); opacity: .45; animation: none; transform: rotate(-12deg); }
+.boss.dead .boss-info small:first-of-type { color: var(--ok); font-weight: 700; }
+.boss-ko { position: absolute; inset: auto 0 4px; text-align: center; font-weight: 900; font-size: .8rem; color: var(--danger); letter-spacing: .08em; transform: rotate(-8deg); }
+
 @media (prefers-reduced-motion: reduce) {
   .fut, .fut-inner { transition: none; }
-  .fut[data-tier="lenda"] .fut-face, .trophy.got .medal, .medal.spin, .trophy-banner, .fut-inner.flipped .radar-val { animation: none; }
+  .fut[data-tier="lenda"] .fut-face, .trophy.got .medal, .medal.spin, .trophy-banner, .fut-inner.flipped .radar-val,
+  .mission.done .mission-ic, .boss-face, .boss-face.hit, .boss-dmg { animation: none; }
+  .boss-dmg { opacity: 0; }
 }
 
 </style>
@@ -2957,7 +3005,7 @@ const BODY_MAP = {
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '6.1';
+const APP_VERSION = '6.2';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -3715,6 +3763,8 @@ function renderToday() {
   }
   const [tipTitle, tipText] = mealTip(new Date());
   wrap.append(el('div', { class: 'card tip' }, el('b', {}, tipTitle), el('p', {}, tipText)));
+  wrap.append(el('div', { id: 'missions' }));
+  renderMissions();
   const items = itemsFor(new Date());
   const done = state.done[todayKey()] || [];
   if (!items.length) {
@@ -5104,12 +5154,14 @@ const ATTRS = [
 ];
 const RANKS = [[1, '🪵', 'Recruta'], [10, '🛡️', 'Guerreiro'], [20, '⚔️', 'Veterano'], [30, '🔥', 'Elite'], [40, '👑', 'Lenda']];
 const XP = { task: 10, water: 10, study: 40, waterGoal: 20, set: 5, workout: 50, record: 75, perfect: 100, body: 30,
-  bill: 20, plan: 150, debt: 500, esp: 40 };
+  bill: 20, plan: 150, debt: 500, esp: 40, mission: 50, missionsAll: 100, bossWeek: 200, bossBig: 1000 };
 const XP_RULES = [
   ['Tarefa da rotina', `+${XP.task}`], ['Garrafa d’água (1 L)', `+${XP.water}`], ['Meta de água do dia', `+${XP.waterGoal}`],
   ['Série do treino', `+${XP.set}`], ['Treino completo', `+${XP.workout}`], ['Recorde de carga', `+${XP.record}`],
   ['Dia 100%', `+${XP.perfect}`], ['Medir peso e cintura', `+${XP.body}`], ['Conta do mês paga', `+${XP.bill}`],
   ['Passo das finanças', `+${XP.plan}`], ['Dívida quitada', `+${XP.debt}`], ['Tarefa do plano Espanha', `+${XP.esp}`], ['Tarefa da trilha de estudo', `+${XP.study}`],
+  ['Missão diária cumprida', `+${XP.mission}`], ['As 3 missões do dia', `+${XP.missionsAll}`],
+  ['Chefão da semana derrotado', `+${XP.bossWeek}`], ['Chefão grande derrotado', `+${XP.bossBig}`],
 ];
 const levelOf = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1;   // nível N começa em 100·(N−1)² XP
 const levelStart = (n) => 100 * (n - 1) ** 2;
@@ -5127,12 +5179,13 @@ function gameStats() {
   const a = Object.fromEntries(ATTRS.map(([k]) => [k, 0]));
   const today = todayKey();
   const start = state.startDate || today;
-  const keys = [...new Set([...Object.keys(state.done || {}), ...Object.keys(state.water || {}), ...Object.keys(state.sets || {})])]
+  const keys = [...new Set([...Object.keys(state.done || {}), ...Object.keys(state.water || {}), ...Object.keys(state.sets || {}), ...Object.keys(state.notes || {}), today])]
     .filter((k) => k >= start && k <= today).sort();
   const items = Object.fromEntries((state.items || []).map((i) => [i.id, i]));
   const best = {};
-  const st = { workouts: 0, records: 0, perfect: 0, bestStreak: 0, waterDays: 0, nightDays: 0, maxKg: 0, weekFull: false };
-  const weekWk = {};
+  const st = { workouts: 0, records: 0, perfect: 0, bestStreak: 0, waterDays: 0, nightDays: 0, maxKg: 0, weekFull: false, missions: 0, missionDays: 0, bossKills: 0 };
+  const weekWk = {}, weekNight = {};
+  let missions = [];
   let streak = 0, combo = 1, prev = null;
   for (const k of keys) {
     // dias sem nada quebram o combo
@@ -5145,6 +5198,7 @@ function gameStats() {
     const wo = workoutFor(k);
     const cardio = /cardio/i.test(wo.title || '');
     const sets = state.sets[k] || {};
+    const hasBest = wo.ex.some((ex) => best[ex[0]] != null); // antes de contar o dia, para a missão não mudar no meio dele
     const recDone = new Set();
     for (const [i, rows] of Object.entries(sets)) {
       if (String(i).endsWith('w')) continue;
@@ -5158,10 +5212,11 @@ function gameStats() {
       }
     }
     const date = new Date(k + 'T12:00:00');
+    const mon = new Date(date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const wkey = dateKey(mon);
     if ((state.wk[k] || []).length >= wo.ex.length) {
       d[cardio ? 'vigor' : 'forca'] += XP.workout; st.workouts++;
-      const mon = new Date(date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
-      const wkey = dateKey(mon); weekWk[wkey] = (weekWk[wkey] || 0) + 1;
+      weekWk[wkey] = (weekWk[wkey] || 0) + 1;
       if (weekWk[wkey] >= 6) st.weekFull = true;
     }
     const ratio = dayRatio(date);
@@ -5169,7 +5224,14 @@ function gameStats() {
     if (w >= state.waterGoal) st.waterDays++;
     const night = itemsFor(date).filter((i) => i.period === 'noite');
     const dn = state.done[k] || [];
-    if (date.getDay() >= 1 && date.getDay() <= 5 && night.length && night.every((i) => dn.includes(i.id))) st.nightDays++;
+    if (date.getDay() >= 1 && date.getDay() <= 5 && night.length && night.every((i) => dn.includes(i.id))) { st.nightDays++; weekNight[wkey] = (weekNight[wkey] || 0) + 1; }
+    // missões do dia
+    const ms = dayMissions({ k, date, dow: date.getDay(), items: itemsFor(date), dn, w, wo, cardio, hasBest,
+      sets: Object.entries(sets).filter(([i]) => !String(i).endsWith('w')).reduce((s, [, r]) => s + r.length, 0),
+      wkDone: (state.wk[k] || []).length, recs: recDone.size, ratio: ratio || 0, note: (state.notes[k] || '').trim() });
+    for (const m of ms) if (m.done) { d[m.attr] += XP.mission; st.missions++; }
+    if (ms.length && ms.every((m) => m.done)) { d.disciplina += XP.missionsAll; st.missionDays++; }
+    if (k === today) missions = ms;
     for (const key of Object.keys(d)) a[key] += Math.round(d[key] * combo);
     if (k !== today || (ratio != null && ratio >= 0.8)) streak = ratio != null && ratio >= 0.8 ? streak + 1 : 0;
     st.bestStreak = Math.max(st.bestStreak, streak);
@@ -5179,6 +5241,10 @@ function gameStats() {
   // combo de hoje: vale a sequência até ontem
   if (prev && prev !== today) { const gap = Math.round((new Date(today + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 86400000); if (gap > 1) streak = 0; }
   combo = comboOf(streak);
+  // chefões da semana: cada semana vencida vale XP (a atual só quando cair)
+  for (const n of Object.values(weekWk)) if (n >= BOSS_WEEK.preguica) { a.forca += XP.bossWeek; st.bossKills++; }
+  for (const n of Object.values(weekNight)) if (n >= BOSS_WEEK.coruja) { a.vigor += XP.bossWeek; st.bossKills++; }
+  if (waistNow() != null && waistNow() <= WAIST_GOAL && waistTop() > WAIST_GOAL) { a.vigor += XP.bossBig; st.bossKills++; }
   a.vigor += (state.body || []).length * XP.body;
   a.sabedoria += Object.keys(state.esp || {}).length * XP.esp;
   a.sabedoria += Object.keys(state.study || {}).length * XP.study;
@@ -5187,10 +5253,14 @@ function gameStats() {
     a.riqueza += (fin.planDone || []).length * XP.plan;
     a.riqueza += (fin.debts || []).filter((x) => x.paid).length * XP.debt;
     a.riqueza += Math.floor(Number((fin.goal || {}).saved) || 0) / 10;
+    if ((fin.debts || []).length && fin.debts.every((x) => x.paid)) { a.riqueza += XP.bossBig; st.bossKills++; }
+    const goal = fin.goal || {};
+    if (Number(goal.target) > 0 && Number(goal.saved) >= Number(goal.target)) { a.riqueza += XP.bossBig; st.bossKills++; }
   }
   for (const k of Object.keys(a)) a[k] = Math.round(a[k]);
   const xp = Object.values(a).reduce((s, v) => s + v, 0);
-  return { xp, lvl: levelOf(xp), attrs: a, combo, streak, st, best };
+  const thisWeek = (() => { const m = new Date(today + 'T12:00:00'); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return dateKey(m); })();
+  return { xp, lvl: levelOf(xp), attrs: a, combo, streak, st, best, missions, week: { key: thisWeek, wk: weekWk[thisWeek] || 0, night: weekNight[thisWeek] || 0 } };
 }
 // boneco 3D cresce com o nível de Força
 const bulkScale = () => { try { return Math.min(1.8, 0.6 + 0.05 * attrLevelOf(gameStats().attrs.forca)); } catch (e) { return 1; } };
@@ -5209,6 +5279,7 @@ function renderGameChip() {
   const box = $('#lvl-chip');
   if (!box) return;
   const g = gameStats();
+  renderMissions(g);
   const [, icon, rank] = rankOf(g.lvl);
   [...box.children].forEach((c) => { if (!c.classList.contains('xp-pop')) c.remove(); }); // o +XP voando continua
   box.prepend(
@@ -5219,6 +5290,8 @@ function renderGameChip() {
   if (!seen) { gameSaveSeen(g.lvl); showLevelUp(g, null); }
   else if (g.lvl > seen.lvl) { gameSaveSeen(g.lvl); showLevelUp(g, seen.lvl); }
   checkTrophies(g);
+  checkMissions(g);
+  checkBosses(g);
   if (gameLast && g.xp > gameLast.xp) xpPop(g.xp - gameLast.xp);
   gameLast = { xp: g.xp, lvl: g.lvl };
 }
@@ -5373,6 +5446,10 @@ const TROPHIES = [
   ['reserva', '🏦', 'Reserva iniciada', 'Faça o primeiro depósito na Reserva', 'bronze', () => [Number(((fin || {}).goal || {}).saved) > 0 ? 1 : 0, 1]],
   ['estudo-10', '📚', 'Estudioso', 'Conclua 10 tarefas de estudo', 'prata', () => [Object.keys(state.study || {}).length, 10]],
   ['espanha-10', '🇪🇸', 'Rumo à Espanha', 'Conclua 10 tarefas do plano Espanha', 'prata', () => [Object.keys(state.esp || {}).length, 10]],
+  ['missao-dia', '🎯', 'Dia de herói', 'Cumpra as 3 missões de um dia', 'bronze', (g) => [g.st.missionDays, 1]],
+  ['missao-50', '🗡️', 'Caçador de missões', 'Cumpra 50 missões', 'prata', (g) => [g.st.missions, 50]],
+  ['chefe-1', '💀', 'Matador de chefão', 'Derrote um chefão', 'bronze', (g) => [g.st.bossKills, 1]],
+  ['chefe-10', '⚰️', 'Exterminador', 'Derrote 10 chefões', 'ouro', (g) => [g.st.bossKills, 10]],
   ['guerreiro', '🛡️', 'Guerreiro', 'Chegue ao nível 10', 'bronze', (g) => [g.lvl, 10]],
   ['veterano', '⚔️', 'Veterano', 'Chegue ao nível 20', 'prata', (g) => [g.lvl, 20]],
   ['elite', '🔥', 'Elite', 'Chegue ao nível 30', 'ouro', (g) => [g.lvl, 30]],
@@ -5402,14 +5479,7 @@ function checkTrophies(g) {
   if (!seen) return; // primeira vez: os troféus que já tinha entram sem festa
   got.filter((t) => !seen.includes(t.id)).forEach((t, n) => setTimeout(() => trophyBanner(t), 600 + n * 3200));
 }
-function trophyBanner(t) {
-  const b = el('div', { class: 'trophy-banner', role: 'status', onclick: () => { b.remove(); show('progresso'); } },
-    el('span', { class: `medal sm t-${t.tier}` }, t.icon),
-    el('span', {}, el('small', {}, 'Troféu desbloqueado!'), el('b', {}, t.name)));
-  document.body.append(b);
-  fanfare();
-  setTimeout(() => b.remove(), 3000);
-}
+function trophyBanner(t) { gameBanner(t.icon, t.tier, 'Troféu desbloqueado!', t.name); }
 let trophyOpen = null;
 function trophyRoom(g) {
   const list = trophyList(g);
@@ -5442,6 +5512,156 @@ function trophyRoom(g) {
     grid, detail);
 }
 
+// ---------- Missões diárias ----------
+// [id, ícone, texto, atributo, vale hoje? (c), progresso (c) => [atual, meta]]
+const periodItems = (c, p) => c.items.filter((i) => i.period === p);
+const periodDone = (c, p) => { const g = periodItems(c, p); return [g.filter((i) => c.dn.includes(i.id)).length, g.length]; };
+const isTraining = (c) => c.wo.ex.length > 0 && !/descanso/i.test(c.wo.title || '');
+const MISSIONS = [
+  ['agua', '💧', 'Bater a meta de água', 'vigor', () => true, (c) => [Math.min(c.w, state.waterGoal), state.waterGoal]],
+  ['manha', '🌅', 'Fechar todas as tarefas da manhã', 'disciplina', (c) => periodItems(c, 'manha').length > 1, (c) => periodDone(c, 'manha')],
+  ['tarde', '☀️', 'Fechar todas as tarefas da tarde', 'disciplina', (c) => periodItems(c, 'tarde').length > 1, (c) => periodDone(c, 'tarde')],
+  ['noite', '🌙', 'Fechar todas as tarefas da noite', 'vigor', (c) => periodItems(c, 'noite').length > 1, (c) => periodDone(c, 'noite')],
+  ['treino', '🏋️', 'Completar o treino do dia', 'forca', isTraining, (c) => [Math.min(c.wkDone, c.wo.ex.length), c.wo.ex.length]],
+  ['series', '💪', 'Registrar 12 séries com carga', 'forca', (c) => isTraining(c) && !c.cardio, (c) => [Math.min(c.sets, 12), 12]],
+  ['recorde', '🏆', 'Bater um recorde de carga', 'forca', (c) => isTraining(c) && !c.cardio && c.hasBest, (c) => [Math.min(c.recs, 1), 1]],
+  ['dia80', '📈', 'Fechar 80% do dia', 'disciplina', (c) => c.items.length > 0, (c) => [Math.min(80, Math.round(c.ratio * 100)), 80]],
+  ['nota', '📝', 'Escrever a nota do dia', 'sabedoria', () => true, (c) => [c.note ? 1 : 0, 1]],
+  ['mente', '📚', 'Fazer uma tarefa de estudo ou idioma', 'sabedoria', (c) => c.items.some((i) => taskAttr(i.title) === 'sabedoria'),
+    (c) => [Math.min(1, c.items.filter((i) => taskAttr(i.title) === 'sabedoria' && c.dn.includes(i.id)).length), 1]],
+];
+function seeded(str) { // número pseudoaleatório fixo para cada dia
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+function dayMissions(c) {
+  const pool = MISSIONS.filter((m) => { try { return m[4](c); } catch (e) { return false; } });
+  const rnd = seeded('missao-' + c.k);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  // no máximo uma de treino por dia, para não depender só da academia
+  const pick = [];
+  for (const m of pool) {
+    if (pick.length === 3) break;
+    if (['treino', 'series', 'recorde'].includes(m[0]) && pick.some((p) => ['treino', 'series', 'recorde'].includes(p[0]))) continue;
+    pick.push(m);
+  }
+  return pick.map(([id, icon, text, attr, , prog]) => {
+    let cur = 0, max = 1;
+    try { [cur, max] = prog(c); } catch (e) { /* sem dado */ }
+    return { id, icon, text, attr: id === 'treino' && c.cardio ? 'vigor' : attr, cur, max, done: max > 0 && cur >= max };
+  });
+}
+function renderMissions(g) {
+  const box = $('#missions');
+  if (!box) return;
+  g = g || gameStats();
+  const ms = g.missions || [];
+  box.innerHTML = '';
+  if (!ms.length) return;
+  const n = ms.filter((m) => m.done).length;
+  const all = n === ms.length;
+  box.append(el('div', { class: 'card missions' + (all ? ' all' : '') },
+    el('div', { class: 'card-head' }, el('h2', {}, '🎯 Missões de hoje'), el('span', { class: 'pc' + (all ? ' full' : '') }, `${n}/${ms.length}`)),
+    el('ul', { class: 'mission-list' }, ms.map((m) => el('li', { class: 'mission' + (m.done ? ' done' : '') },
+      el('span', { class: 'mission-ic' }, m.done ? '✓' : m.icon),
+      el('span', { class: 'mission-txt' }, el('b', {}, m.text),
+        m.done ? el('small', {}, 'Cumprida!') : el('small', {}, m.id === 'dia80' ? `${m.cur}% de 80%` : `${m.cur} de ${m.max}`),
+        m.done ? '' : xpBar(m.cur, 0, m.max)),
+      el('span', { class: 'mission-xp' }, `+${XP.mission}`)))),
+    el('p', { class: 'muted small' }, all ? `Dia de herói: +${XP.missionsAll} XP de bônus. Novas missões amanhã.` : `Cumpra as 3 para ganhar +${XP.missionsAll} XP de bônus. Missões novas todo dia.`)));
+}
+const MISSION_KEY = 'minha-rotina-missoes';
+function checkMissions(g) {
+  const k = todayKey();
+  const done = (g.missions || []).filter((m) => m.done).map((m) => m.id);
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(MISSION_KEY) || 'null'); } catch (e) { /* sem armazenamento */ }
+  try { localStorage.setItem(MISSION_KEY, JSON.stringify({ k, done })); } catch (e) { /* sem armazenamento */ }
+  if (!seen || seen.k !== k) return; // dia novo ou primeira vez: sem festa
+  const fresh = g.missions.filter((m) => m.done && !seen.done.includes(m.id));
+  fresh.forEach((m, n) => setTimeout(() => gameBanner(m.icon, 'mission', 'Missão cumprida! +' + XP.mission + ' XP', m.text, 'hoje'), 400 + n * 3200));
+  if (fresh.length && done.length === g.missions.length) setTimeout(() => gameBanner('🎯', 'mission', `Todas as missões! +${XP.missionsAll} XP`, 'Dia de herói', 'hoje'), 400 + fresh.length * 3200);
+}
+function gameBanner(icon, tier, label, title, view) {
+  const b = el('div', { class: 'trophy-banner', role: 'status', onclick: () => { b.remove(); show(view || 'progresso'); } },
+    el('span', { class: `medal sm t-${tier}` }, icon),
+    el('span', {}, el('small', {}, label), el('b', {}, title)));
+  document.querySelectorAll('.trophy-banner').forEach((x) => x.remove());
+  document.body.append(b);
+  fanfare();
+  setTimeout(() => b.remove(), 3000);
+}
+
+// ---------- Chefões ----------
+const BOSS_WEEK = { preguica: 6, coruja: 5 };
+const WAIST_GOAL = 94;
+function waistTop() { const b = (state.body || []).filter((x) => x.cm); return b.length ? Math.max(...b.map((x) => +x.cm)) : null; }
+function bossList(g) {
+  const list = [];
+  list.push({ id: 'preguica', icon: '🦥', name: 'Preguiça da Semana', weekly: true, how: 'Cada treino completo tira 1 de vida. Volta toda segunda.',
+    max: BOSS_WEEK.preguica, hp: Math.max(0, BOSS_WEEK.preguica - g.week.wk), unit: 'treino', reward: `+${XP.bossWeek} XP em Força` });
+  list.push({ id: 'coruja', icon: '🦉', name: 'Coruja da Madrugada', weekly: true, how: 'Cada noite completa (seg a sex) tira 1 de vida. Volta toda segunda.',
+    max: BOSS_WEEK.coruja, hp: Math.max(0, BOSS_WEEK.coruja - g.week.night), unit: 'noite', reward: `+${XP.bossWeek} XP em Vigor` });
+  const debts = (fin && fin.debts) || [];
+  if (debts.length) {
+    const val = (x) => Number(x.offer || x.original) || 0;
+    const max = debts.reduce((s, x) => s + val(x), 0);
+    list.push({ id: 'dragao', icon: '🐉', name: 'Dragão das Dívidas', how: 'Cada dívida quitada é um golpe. A vida dele é o que falta pagar.',
+      max: max || debts.length, hp: max ? debts.filter((x) => !x.paid).reduce((s, x) => s + val(x), 0) : debts.filter((x) => !x.paid).length, unit: max ? 'brl' : 'dívida', reward: `+${XP.bossBig} XP em Riqueza` });
+  }
+  const top = waistTop(), now = waistNow();
+  if (top != null && top > WAIST_GOAL) {
+    list.push({ id: 'barrigao', icon: '🐷', name: 'Barrigão', how: `A vida dele é a cintura acima de ${WAIST_GOAL} cm. Meça todo domingo.`,
+      max: top - WAIST_GOAL, hp: Math.max(0, Math.round((now - WAIST_GOAL) * 10) / 10), unit: 'cm', reward: `+${XP.bossBig} XP em Vigor` });
+  }
+  const goal = (fin && fin.goal) || {};
+  if (Number(goal.target) > 0) {
+    list.push({ id: 'reserva', icon: '🏦', name: 'Guardião da Reserva', how: 'Cada depósito na reserva é um golpe.',
+      max: Number(goal.target), hp: Math.max(0, Number(goal.target) - (Number(goal.saved) || 0)), unit: 'brl', reward: `+${XP.bossBig} XP em Riqueza` });
+  }
+  return list.map((b) => ({ ...b, dead: b.hp <= 0, key: b.weekly ? `${b.id}:${g.week.key}` : b.id }));
+}
+const hpText = (b, v) => b.unit === 'brl' ? brl(v) : b.unit === 'cm' ? `${fmtKg(v)} cm` : `${fmtKg(v)} ${b.unit}${v === 1 ? '' : 's'}`;
+const BOSS_HP_KEY = 'minha-rotina-chefes', BOSS_KILL_KEY = 'minha-rotina-chefes-mortos';
+function checkBosses(g) {
+  const dead = bossList(g).filter((b) => b.dead);
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(BOSS_KILL_KEY) || 'null'); } catch (e) { /* sem armazenamento */ }
+  const keep = [...new Set([...(seen || []), ...dead.map((b) => b.key)])].slice(-60);
+  try { localStorage.setItem(BOSS_KILL_KEY, JSON.stringify(keep)); } catch (e) { /* sem armazenamento */ }
+  if (!seen) return;
+  dead.filter((b) => !seen.includes(b.key)).forEach((b, n) => setTimeout(() => { gameBanner('💀', 'boss', `Chefão derrotado! ${b.reward}`, b.name); }, 900 + n * 3200));
+}
+function bossCard(g) {
+  const list = bossList(g);
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem(BOSS_HP_KEY) || '{}') || {}; } catch (e) { /* sem armazenamento */ }
+  const now = {};
+  const rows = list.map((b) => {
+    now[b.key] = b.hp;
+    const before = prev[b.key];
+    const hit = before != null && b.hp < before;
+    const face = el('span', { class: 'boss-face' + (hit ? ' hit' : '') }, b.icon);
+    const pct = b.max ? Math.max(0, Math.min(100, (b.hp / b.max) * 100)) : 0;
+    const bar = el('div', { class: 'hp-bar' }, el('div', { class: 'hp-lost', style: `width:${hit ? Math.min(100, (before / b.max) * 100) : pct}%` }), el('div', { class: 'hp-fill', style: `width:${hit ? Math.min(100, (before / b.max) * 100) : pct}%` }));
+    if (hit) requestAnimationFrame(() => requestAnimationFrame(() => { bar.lastChild.style.width = pct + '%'; setTimeout(() => { bar.firstChild.style.width = pct + '%'; }, 450); }));
+    return el('li', { class: 'boss' + (b.dead ? ' dead' : '') },
+      el('div', { class: 'boss-avatar' }, face, b.dead ? el('span', { class: 'boss-ko' }, 'K.O.') : '', hit ? el('span', { class: 'boss-dmg', 'aria-hidden': 'true' }, `-${hpText(b, Math.round((before - b.hp) * 100) / 100)}`) : ''),
+      el('div', { class: 'boss-info' },
+        el('div', { class: 'attr-top' }, el('b', {}, b.name), b.weekly ? el('span', { class: 'boss-tag' }, 'semanal') : el('span', { class: 'boss-tag big' }, 'chefão')),
+        bar,
+        el('small', {}, b.dead ? (b.weekly ? `Derrotado! ${b.reward}. Volta segunda com vida cheia.` : `Derrotado! ${b.reward}.`) : `Vida: ${hpText(b, b.hp)}`),
+        el('small', { class: 'muted' }, b.dead ? '' : `${b.how} Recompensa: ${b.reward}.`)));
+  });
+  if (currentView === 'progresso') { try { localStorage.setItem(BOSS_HP_KEY, JSON.stringify(now)); } catch (e) { /* sem armazenamento */ } }
+  const kills = list.filter((b) => b.dead).length;
+  return el('div', { class: 'card bosses' },
+    el('div', { class: 'card-head' }, el('h2', {}, '👹 Chefões'), el('span', { class: 'muted small' }, `${g.st.bossKills} derrotado${g.st.bossKills === 1 ? '' : 's'} no total`)),
+    el('ul', { class: 'boss-list' }, rows),
+    kills === list.length ? el('p', { class: 'small' }, 'Todos no chão. Segunda os da semana voltam.') : '');
+}
+
 function renderGame() {
   const box = $('#game');
   if (!box) return;
@@ -5450,6 +5670,7 @@ function renderGame() {
   box.innerHTML = '';
   box.append(
     el('div', { class: 'fut-stage' }, playerCard(g)),
+    bossCard(g),
     el('div', { class: 'card game-card' },
       el('div', { class: 'attr-top' }, el('b', {}, `Nível ${g.lvl}`), el('span', { class: 'muted small' }, `${g.xp.toLocaleString('pt-BR')} XP`)),
       xpBar(g.xp, levelStart(g.lvl), levelStart(g.lvl + 1)),

@@ -898,7 +898,55 @@ body:not([data-view="hoje"]) .lvl-chip { margin-top: 6px; padding: 5px 9px 6px; 
 .trophy-banner small { display: block; color: var(--accent); font-weight: 800; font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
 @keyframes banner-in { from { transform: translate(-50%, -120%); } }
 @keyframes banner-out { to { transform: translate(-50%, -140%); opacity: 0; } }
+.medal.t-mission { --m1: #065f46; --m2: #a7f3d0; --m3: #10b981; }
+.medal.t-boss { --m1: #7f1d1d; --m2: #fecaca; --m3: #ef4444; }
+
+/* ---------- missões diárias ---------- */
+.missions .card-head .pc { font-size: .72rem; font-weight: 800; background: var(--line); color: var(--muted); border-radius: 999px; padding: 2px 9px; }
+.missions .card-head .pc.full { background: var(--ok); color: #fff; }
+.missions.all { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok), 0 10px 30px -18px var(--ok); }
+.mission-list { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 8px; }
+.mission { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: var(--accent-soft); transition: background .3s; }
+.mission-ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 1.05rem; }
+.mission-txt { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.mission-txt b { font-size: .86rem; line-height: 1.25; }
+.mission-txt small { font-size: .7rem; color: var(--muted); }
+.mission-txt .xp-bar { height: 5px; }
+.mission-xp { flex: none; font-size: .7rem; font-weight: 800; color: var(--accent); }
+.mission.done { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.mission.done .mission-ic { background: var(--ok); color: #fff; font-weight: 900; animation: mission-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.mission.done .mission-txt b { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 45%, transparent); }
+.mission.done .mission-txt small { color: var(--ok); font-weight: 700; }
+.mission.done .mission-xp { color: var(--ok); }
+@keyframes mission-pop { from { transform: scale(.4); } }
+
+/* ---------- chefões ---------- */
+.boss-list { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 14px; }
+.boss { display: flex; gap: 12px; align-items: flex-start; }
+.boss-avatar { position: relative; width: 58px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 16px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--danger) 30%, transparent), transparent 70%), var(--accent-soft); }
+.boss-face { font-size: 2.1rem; line-height: 1; animation: boss-idle 2.4s ease-in-out infinite; }
+.boss-face.hit { animation: boss-hit .6s ease-out, boss-idle 2.4s ease-in-out .6s infinite; }
+@keyframes boss-idle { 50% { transform: translateY(-3px) scale(1.04); } }
+@keyframes boss-hit { 15% { transform: translateX(-7px) rotate(-8deg); filter: brightness(2) saturate(0) drop-shadow(0 0 6px var(--danger)); } 35% { transform: translateX(6px) rotate(6deg); } 55% { transform: translateX(-4px); } 75% { transform: translateX(2px); } }
+.boss-dmg { position: absolute; top: -4px; right: -10px; font-weight: 900; font-size: .78rem; color: var(--danger); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 1px 0 var(--card), 0 0 6px var(--card); animation: dmg-fly 1.6s ease-out forwards; }
+@keyframes dmg-fly { from { transform: translateY(6px) scale(.6); opacity: 0; } 20% { transform: translateY(0) scale(1.25); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
+.boss-info { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.boss-info small { font-size: .72rem; line-height: 1.35; }
+.boss-tag { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.boss-tag.big { color: var(--danger); border-color: var(--danger); }
+.hp-bar { position: relative; height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.hp-bar > div { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.hp-lost { background: #fde68a; transition: width .6s ease-in; }
+.hp-fill { background: linear-gradient(90deg, #b91c1c, var(--danger)); transition: width .35s ease-out; }
+.boss.dead .boss-face { filter: grayscale(1); opacity: .45; animation: none; transform: rotate(-12deg); }
+.boss.dead .boss-info small:first-of-type { color: var(--ok); font-weight: 700; }
+.boss-ko { position: absolute; inset: auto 0 4px; text-align: center; font-weight: 900; font-size: .8rem; color: var(--danger); letter-spacing: .08em; transform: rotate(-8deg); }
+
 @media (prefers-reduced-motion: reduce) {
   .fut, .fut-inner { transition: none; }
-  .fut[data-tier="lenda"] .fut-face, .trophy.got .medal, .medal.spin, .trophy-banner, .fut-inner.flipped .radar-val { animation: none; }
+  .fut[data-tier="lenda"] .fut-face, .trophy.got .medal, .medal.spin, .trophy-banner, .fut-inner.flipped .radar-val,
+  .mission.done .mission-ic, .boss-face, .boss-face.hit, .boss-dmg { animation: none; }
+  .boss-dmg { opacity: 0; }
 }
