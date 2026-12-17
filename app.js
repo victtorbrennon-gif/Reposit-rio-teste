@@ -2,14 +2,14 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '7.0';
+const APP_VERSION = '8.0';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study', 'esp', 'layout'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study', 'esp', 'layout', 'layoutV'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -665,6 +665,7 @@ function syncRealGlass() {
 }
 // ---------- Modelos de layout (mudam a estrutura; as cores vêm do tema) ----------
 const LAYOUTS = {
+  jogo: { name: 'Jogo', sub: 'o app vira um game: HUD, base com o boneco, arena de chefões e menu de jogo', font: 'Chakra+Petch:wght@400;600;700' },
   arena: { name: 'Arena', sub: 'cara de jogo: painel de HUD, cantos cortados, letras de game', font: 'Chakra+Petch:wght@400;600;700' },
   zen: { name: 'Zen', sub: 'minimalista: sem caixas, linhas finas, muito respiro', font: 'Inter:wght@300;400;500;600;700' },
   bento: { name: 'Bento', sub: 'blocos bem redondos, missões lado a lado, abas numa ilha flutuante', font: 'Space+Grotesk:wght@400;500;700' },
@@ -693,7 +694,7 @@ function layoutGrid(onPick, cur = state.layout || 'original') {
   }, layoutPreview(key), el('b', {}, l.name), el('small', {}, l.sub))));
 }
 function setLayout(key) {
-  state.layout = key; applyLayout(key); save();
+  state.layout = key; applyLayout(key); save(); renderAll();
   if (realGlass) { try { placeTabHighlight(); } catch (e) { /* ignora */ } }
   toast(`Layout ${LAYOUTS[key].name} ✓`);
 }
@@ -703,31 +704,6 @@ function renderLayouts() {
   box.innerHTML = '';
   box.append(layoutGrid((key) => { setLayout(key); renderLayouts(); }));
 }
-// na primeira vez depois da atualização, pergunta qual layout ele quer
-function maybeAskLayout() {
-  if (state.layout || $('#layout-pick') || $('#levelup')) return;
-  let body;
-  const close = () => { box.remove(); if (!state.layout) setLayout('original'); renderAll(); };
-  const draw = () => {
-    body.innerHTML = '';
-    const cur = LAYOUTS[state.layout];
-    body.append(layoutGrid((key) => { state.layout = key; applyLayout(key); draw(); }, state.layout),
-      el('p', { class: 'small pick-sub' }, cur ? el('span', {}, el('b', {}, cur.name + ': '), cur.sub) : 'Arraste para o lado para ver os 5 modelos.'),
-      el('div', { class: 'row' },
-        el('button', { class: 'btn grow', type: 'button', ...(state.layout ? {} : { disabled: '' }), onclick: () => { box.remove(); setLayout(state.layout); renderAll(); } }, state.layout ? `Usar o ${LAYOUTS[state.layout].name}` : 'Toque num modelo')));
-    body.querySelector('.layout-opt.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-  };
-  body = el('div');
-  const box = el('div', { class: 'layout-pick', id: 'layout-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Escolha o layout' },
-    el('div', { class: 'card' },
-      el('h2', {}, '🎨 Layout novo!'),
-      el('p', { class: 'muted small' }, 'Toque num modelo e veja o app mudar aqui atrás. Dá para trocar quando quiser em Mais › Layout.'),
-      body,
-      el('button', { class: 'undo', type: 'button', onclick: () => { state.layout = null; close(); } }, 'Manter o layout de antes')));
-  draw();
-  document.body.append(box);
-}
-
 function renderSkins() {
   renderLayouts();
   const box = $('#skins');
@@ -803,9 +779,12 @@ function renderNow(items, done) {
 function toggleDone(id) {
   const k = todayKey();
   const list = state.done[k] || [];
-  state.done[k] = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+  const was = list.includes(id);
+  state.done[k] = was ? list.filter((x) => x !== id) : [...list, id];
   save();
   renderToday();
+  if (was) sfx('undo');
+  else { fxBurst(lastPt.x, lastPt.y); fxFly(`+${XP.task} XP`, lastPt.x, lastPt.y); sfx('tick'); buzz(15); }
 }
 
 function renderToday() {
@@ -874,6 +853,7 @@ function changeWater(delta) {
   state.water[k] = Math.max(0, (state.water[k] || 0) + delta);
   save();
   renderToday();
+  if (delta > 0) { fxBurst(lastPt.x, lastPt.y, 10, ['#38bdf8', '#7dd3fc', '#fff']); fxFly(`+${XP.water} XP`, lastPt.x, lastPt.y); sfx('pop'); buzz(12); }
 }
 
 let noteTimer;
@@ -1020,6 +1000,7 @@ function markSet(i, ex, name) {
   }
   save();
   renderPlan();
+  fxBurst(lastPt.x, lastPt.y, 10); fxFly(`+${XP.set} XP`, lastPt.x, lastPt.y); sfx('tick'); buzz(15);
   if (finished && rows.length === ex.n) toast(`${name}: ${ex.n} séries ✓`);
   if (ex.rest) startTimer(ex.rest, `Descanso · ${name}`);
 }
@@ -1281,7 +1262,7 @@ function createBody3d(THREE, buf, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
   // na carta: enquadra da cabeça até a coxa, como a foto de uma carta FIFA
-  if (opts.spin) { camera.position.set(0, 1.36, 2.35); camera.lookAt(0, 1.3, 0); }
+  if (opts.spin && !opts.full) { camera.position.set(0, 1.36, 2.35); camera.lookAt(0, 1.3, 0); }
   else { camera.position.set(0, 0.92, 3.9); camera.lookAt(0, 0.86, 0); }
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1410, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(1.5, 2.5, 3); scene.add(key);
@@ -1330,7 +1311,7 @@ function createBody3d(THREE, buf, opts = {}) {
   const alba = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.34, 0.03), new THREE.MeshPhongMaterial({ color: 0x9aa2b0, shininess: 20 }));
   alba.position.set(0, 1.07, 0.084 + BULK.abdomen * bulkScale()); body.add(alba);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; if (!opts.spin) scene.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; if (!opts.spin || opts.full) scene.add(ring);
 
   // arrastar gira; toque mostra o nome do músculo
   let drag = null, idleUntil = 0, target = 0, levels = {};
@@ -2204,6 +2185,8 @@ function renderAll() {
   if (currentView === 'estudo') renderStudy();
   if (currentView === 'espanha') renderEspanha();
   if (currentView === 'rotina') renderManage();
+  if (currentView === 'arena') renderArena();
+  if (currentView === 'hoje') renderLobby();
   if (currentView === 'progresso') { renderGame(); renderProgress(); renderManage(); renderSkins(); }
 }
 
@@ -2345,6 +2328,8 @@ function renderGameChip() {
   if (!box) return;
   const g = gameStats();
   renderMissions(g);
+  renderHud(g);
+  renderDock(g);
   const [, icon, rank] = rankOf(g.lvl);
   [...box.children].forEach((c) => { if (!c.classList.contains('xp-pop')) c.remove(); }); // o +XP voando continua
   box.prepend(
@@ -2357,7 +2342,8 @@ function renderGameChip() {
   checkTrophies(g);
   checkMissions(g);
   checkBosses(g);
-  maybeAskLayout();
+  if ((state.layoutV || 0) < 8) { state.layoutV = 8; state.layout = 'jogo'; applyLayout('jogo'); save(); setTimeout(renderAll, 0); return; }
+  maybeStartScreen(g);
   if (gameLast && g.xp > gameLast.xp) xpPop(g.xp - gameLast.xp);
   gameLast = { xp: g.xp, lvl: g.lvl };
 }
@@ -2697,7 +2683,7 @@ function checkBosses(g) {
   const keep = [...new Set([...(seen || []), ...dead.map((b) => b.key)])].slice(-60);
   try { localStorage.setItem(BOSS_KILL_KEY, JSON.stringify(keep)); } catch (e) { /* sem armazenamento */ }
   if (!seen) return;
-  dead.filter((b) => !seen.includes(b.key)).forEach((b, n) => setTimeout(() => { gameBanner('💀', 'boss', `Chefão derrotado! ${b.reward}`, b.name); }, 900 + n * 3200));
+  dead.filter((b) => !seen.includes(b.key)).forEach((b, n) => setTimeout(() => { gameBanner('💀', 'boss', `Chefão no chão! ${b.reward}`, `${b.name}: dê o golpe final na Arena`, 'arena'); }, 900 + n * 3200));
 }
 function bossCard(g) {
   const list = bossList(g);
@@ -2725,6 +2711,7 @@ function bossCard(g) {
   return el('div', { class: 'card bosses' },
     el('div', { class: 'card-head' }, el('h2', {}, '👹 Chefões'), el('span', { class: 'muted small' }, `${g.st.bossKills} derrotado${g.st.bossKills === 1 ? '' : 's'} no total`)),
     el('ul', { class: 'boss-list' }, rows),
+    el('button', { class: 'btn', type: 'button', style: 'width:100%;margin-top:6px', onclick: () => show('arena') }, '⚔️ Lutar na Arena'),
     kills === list.length ? el('p', { class: 'small' }, 'Todos no chão. Segunda os da semana voltam.') : '');
 }
 
@@ -2755,6 +2742,294 @@ function renderGame() {
       el('details', { class: 'game-rules' }, el('summary', {}, 'Como ganhar XP'),
         el('ul', { class: 'fin-lines' }, XP_RULES.map(([t, v]) => el('li', {}, el('span', {}, t), el('b', {}, v)))))),
     trophyRoom(g));
+}
+
+// ---------- Modo Jogo: HUD, base, arena, tela de início e efeitos ----------
+const isGame = () => document.documentElement.dataset.layout === 'jogo';
+const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const SOUND_KEY = 'minha-rotina-som';
+const soundOn = () => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { return true; } };
+let lastPt = { x: 195, y: 300 };
+document.addEventListener('pointerdown', (e) => { lastPt = { x: e.clientX, y: e.clientY }; }, true);
+
+function fxLayer() {
+  let l = document.getElementById('fx');
+  if (!l) { l = el('div', { id: 'fx', 'aria-hidden': 'true' }); document.body.append(l); }
+  return l;
+}
+function fxBurst(x, y, n = 14, cols = ['var(--accent)', 'var(--ok)', 'var(--hero-sun)', '#fff']) {
+  if (reduceMotion()) return;
+  const l = fxLayer();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = 38 + Math.random() * 46;
+    const p = el('i', { class: 'fx-p', style: `left:${x}px;top:${y}px;background:${cols[i % cols.length]};--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px` });
+    l.append(p); setTimeout(() => p.remove(), 800);
+  }
+}
+function fxFly(text, x, y) {
+  const l = fxLayer();
+  const target = () => { const h = document.querySelector('#hud .hud-bar'); if (h) return h; const c = $('#lvl-chip'); return c && c.offsetParent ? c : null; };
+  const t = target();
+  const s = el('span', { class: 'fx-fly', style: `left:${x}px;top:${y}px` }, text);
+  l.append(s);
+  if (!t || reduceMotion() || !s.animate) { s.classList.add('fx-fade'); setTimeout(() => s.remove(), 900); return; }
+  const r = t.getBoundingClientRect();
+  const tx = r.left + r.width * 0.5 - x, ty = r.top + r.height / 2 - y;
+  const an = s.animate([
+    { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
+    { transform: 'translate(-50%,-160%) scale(1.25)', opacity: 1, offset: 0.25 },
+    { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(.45)`, opacity: 0.85 },
+  ], { duration: 950, easing: 'cubic-bezier(.5,0,.3,1)' });
+  an.onfinish = () => { s.remove(); const t2 = target(); if (t2) { t2.classList.remove('gain'); void t2.offsetWidth; t2.classList.add('gain'); } };
+}
+function sfx(type) {
+  if (!soundOn()) return;
+  try {
+    ensureAudio(); if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    const tone = (f, t, len, wave = 'square', vol = 0.1, f2) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = wave; o.frequency.setValueAtTime(f, t0 + t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + t + len);
+      o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001, t0 + t); g.gain.exponentialRampToValueAtTime(vol, t0 + t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + len);
+      o.start(t0 + t); o.stop(t0 + t + len + 0.02);
+    };
+    const noise = (len, vol) => {
+      const b = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * len), audioCtx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = b; g.gain.value = vol;
+      src.connect(g); g.connect(audioCtx.destination); src.start(t0);
+    };
+    if (type === 'tick') { tone(880, 0, 0.07, 'square', 0.06); tone(1320, 0.06, 0.12, 'square', 0.06); }
+    else if (type === 'pop') tone(320, 0, 0.16, 'sine', 0.22, 960);
+    else if (type === 'undo') tone(520, 0, 0.12, 'triangle', 0.07, 260);
+    else if (type === 'hit') { noise(0.14, 0.35); tone(190, 0, 0.2, 'sawtooth', 0.14, 55); }
+    else if (type === 'ko') { noise(0.5, 0.3); tone(420, 0, 0.7, 'sawtooth', 0.14, 40); }
+    else if (type === 'taunt') { tone(240, 0, 0.12, 'triangle', 0.09, 200); tone(190, 0.14, 0.18, 'triangle', 0.09, 150); }
+    else if (type === 'menu') tone(660, 0, 0.06, 'square', 0.05);
+  } catch (e) { /* sem som */ }
+}
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* sem vibração */ } }
+
+// HUD fixo no topo
+function renderHud(g) {
+  if (!isGame()) { $('#hud')?.remove(); return; }
+  let hud = $('#hud');
+  if (!hud) { hud = el('header', { id: 'hud', class: 'hud' }); document.body.prepend(hud); }
+  const [, icon, rank] = rankOf(g.lvl);
+  const pct = Math.round((dayRatio(new Date()) ?? 0) * 100);
+  const w = state.water[todayKey()] || 0;
+  const span = levelStart(g.lvl + 1) - levelStart(g.lvl), cur = g.xp - levelStart(g.lvl);
+  const ms = g.missions || [];
+  hud.innerHTML = '';
+  hud.append(
+    el('button', { class: 'hud-main', type: 'button', 'aria-label': `Nível ${g.lvl}, ${rank}. Abrir a carta`, onclick: () => { sfx('menu'); show('progresso'); } },
+      el('span', { class: 'hud-lvl', 'data-tier': TIERS[rank] }, el('small', {}, 'NV'), el('b', {}, String(g.lvl))),
+      el('span', { class: 'hud-info' },
+        el('span', { class: 'hud-name' }, `${icon} ${rank.toUpperCase()}`, g.combo > 1 ? el('span', { class: 'hud-combo' }, `🔥 ×${g.combo.toFixed(1)}`) : ''),
+        el('span', { class: 'hud-bar' }, el('i', { style: `width:${Math.max(2, (cur / span) * 100)}%` })),
+        el('small', { class: 'hud-xp' }, `${cur.toLocaleString('pt-BR')} / ${span.toLocaleString('pt-BR')} XP`))),
+    el('div', { class: 'hud-stats' },
+      el('button', { type: 'button', class: 'hud-stat', 'aria-label': `Energia do dia ${pct}%`, onclick: () => show('hoje') }, el('span', {}, '⚡'), el('b', {}, `${pct}%`), el('i', { class: 'hud-mini' }, el('i', { style: `width:${pct}%` }))),
+      el('button', { type: 'button', class: 'hud-stat', 'aria-label': `Água ${w} de ${state.waterGoal}`, onclick: () => { show('hoje'); setTimeout(() => $('.water-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } }, el('span', {}, '💧'), el('b', {}, `${w}/${state.waterGoal}`)),
+      el('button', { type: 'button', class: 'hud-stat', 'aria-label': 'Missões de hoje', onclick: () => { show('hoje'); setTimeout(() => $('#missions')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } }, el('span', {}, '🎯'), el('b', {}, `${ms.filter((m) => m.done).length}/${ms.length}`))));
+}
+
+// menu de jogo embaixo
+const MENU_VIEWS = ['financas', 'espanha', 'estudo', 'dicas'];
+const DOCK = [['hoje', '🏠', 'Base'], ['plano', '🏋️', 'Treino'], ['arena', '⚔️', 'Arena'], ['progresso', '🃏', 'Carta'], ['menu', '☰', 'Menu']];
+function renderDock(g) {
+  if (!isGame()) { $('#dock')?.remove(); return; }
+  let d = $('#dock');
+  if (!d) { d = el('nav', { id: 'dock', class: 'dock', 'aria-label': 'Menu do jogo' }); document.body.append(d); }
+  const hits = arenaState(g).reduce((n, b) => n + b.hitsLeft, 0);
+  d.innerHTML = '';
+  for (const [v, ic, name] of DOCK) {
+    const on = currentView === v || (v === 'menu' && MENU_VIEWS.includes(currentView));
+    d.append(el('button', { type: 'button', class: 'dock-btn' + (v === 'arena' ? ' big' : '') + (on ? ' on' : ''), 'aria-current': on ? 'page' : 'false',
+      onclick: () => { sfx('menu'); if (v === 'menu') openGameMenu(); else show(v); } },
+      el('span', { class: 'dock-ic' }, ic), el('small', {}, name),
+      v === 'arena' && hits ? el('em', { class: 'dock-badge' }, String(hits)) : ''));
+  }
+}
+function openGameMenu() {
+  $('#gmenu')?.remove();
+  const close = () => box.remove();
+  const go = (v) => { close(); show(v); };
+  const items = [['financas', '💰', 'Finanças', 'contas, dívidas e reserva'], ['espanha', '🇪🇸', 'Espanha', 'plano da mudança'], ...(STUDY_ON ? [['estudo', '📚', 'Estudo', 'trilha de tráfego pago']] : []), ['dicas', '💡', 'Dicas', 'mercado, marmitas e lista']];
+  const box = el('div', { class: 'gmenu', id: 'gmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', onclick: (e) => { if (e.target === box) close(); } },
+    el('div', { class: 'gmenu-sheet' },
+      el('b', { class: 'gmenu-title' }, 'MENU'),
+      el('div', { class: 'gmenu-grid' }, items.map(([v, ic, name, sub]) => el('button', { type: 'button', class: 'gmenu-item', onclick: () => go(v) }, el('span', {}, ic), el('b', {}, name), el('small', {}, sub)))),
+      el('div', { class: 'gmenu-row' },
+        el('button', { type: 'button', class: 'btn ghost grow', onclick: () => { close(); show('progresso'); setTimeout(() => $('#layouts')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); } }, '🧩 Trocar layout'),
+        el('button', { type: 'button', class: 'btn ghost grow', onclick: (e) => {
+          try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (er) { /* ignora */ }
+          e.currentTarget.textContent = soundOn() ? '🔊 Som ligado' : '🔇 Som desligado'; sfx('menu');
+        } }, soundOn() ? '🔊 Som ligado' : '🔇 Som desligado'))));
+  document.body.append(box);
+}
+
+// Base (aba Hoje no modo jogo): o boneco 3D girando num palco
+let lobbyBody3d = null;
+function renderLobby() {
+  const view = $('#view-hoje');
+  let lob = $('#lobby');
+  if (!isGame()) { lob?.remove(); return; }
+  if (!lob) { lob = el('div', { id: 'lobby', class: 'lobby' }); view.prepend(lob); }
+  const g = gameStats();
+  const [, icon, rank] = rankOf(g.lvl);
+  const start = new Date((state.startDate || todayKey()) + 'T12:00:00');
+  const dayN = Math.max(1, Math.round((daysAgo(0) - start) / 86400000) + 1);
+  const hits = arenaState(g).reduce((n, b) => n + b.hitsLeft, 0);
+  const stage = el('div', { class: 'lobby-stage' });
+  lob.innerHTML = '';
+  lob.append(
+    el('div', { class: 'lobby-top' }, el('span', { class: 'lobby-day' }, `DIA ${dayN}`), el('span', { class: 'lobby-date' }, $('#today-label')?.textContent || '')),
+    stage,
+    el('div', { class: 'lobby-plate' }, el('b', {}, `${icon} ${rank}`), el('small', {}, `Força nv ${attrLevelOf(g.attrs.forca)} · o boneco cresce com ela`)),
+    el('p', { class: 'lobby-quote' }, $('#quote')?.textContent || ''),
+    el('div', { class: 'lobby-actions' },
+      el('button', { type: 'button', class: 'btn', onclick: () => show('arena') }, hits ? `⚔️ ${hits} golpe${hits > 1 ? 's' : ''} pronto${hits > 1 ? 's' : ''}` : '⚔️ Arena'),
+      el('button', { type: 'button', class: 'btn ghost', onclick: () => show('plano') }, '🏋️ Treino de hoje')));
+  if (lobbyBody3d) stage.append(lobbyBody3d.el);
+  else if (!body3dFailed && prefer3d()) {
+    stage.append(el('span', { class: 'lobby-emoji' }, icon));
+    Promise.all([loadThree(), loadModel()]).then(([THREE, buf]) => {
+      try { lobbyBody3d = createBody3d(THREE, buf, { view: 'hoje', spin: true, full: true }); lobbyBody3d.update({}, 'front'); } catch (e) { return; }
+      const st = $('#lobby .lobby-stage'); if (st) { st.innerHTML = ''; st.append(lobbyBody3d.el); }
+    }).catch(() => {});
+  } else stage.append(el('span', { class: 'lobby-emoji' }, icon));
+}
+
+// Arena: o que você fez vira golpe; toque no chefão para bater
+const ARENA_KEY = 'minha-rotina-arena';
+const COUNT_UNITS = ['treino', 'noite', 'dívida'];
+const TAUNTS = {
+  preguica: ['Zzz… treina amanhã 😴', 'O sofá tá tão bom…', 'Só mais 5 minutinhos.', 'Academia fecha cedo hoje, né?'],
+  coruja: ['Hoo hoo! Mais um vídeo?', 'Dormir é pra fraco 🦉', 'Leva o celular pra cama, vai…', 'Amanhã você acorda bem…'],
+  dragao: ['Meus juros agradecem 🔥', 'Parcela mínima é minha amiga!', 'Esse ouro é meu.', 'Vou crescer 10% ao mês!'],
+  barrigao: ['Mais um pastel? 🥟', 'Refri de 2 litros, bora?', 'Cintura? Que cintura?', 'Hoje é dia do lixo!'],
+  reserva: ['Ninguém passa pelo cofre!', 'Cadê o depósito do mês?', 'Gastar é mais gostoso.', 'Emergência? Que emergência?'],
+};
+function arenaShown() { try { return JSON.parse(localStorage.getItem(ARENA_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function arenaSave(key, v) { const o = arenaShown(); o[key] = Math.round(v * 100) / 100; try { localStorage.setItem(ARENA_KEY, JSON.stringify(o)); } catch (e) { /* ignora */ } }
+function arenaState(g) {
+  const shown = arenaShown();
+  return bossList(g).map((b) => {
+    const s = shown[b.key];
+    const disp = s == null ? b.max : Math.max(b.hp, Math.min(s, b.max)); // primeira vez: começa de vida cheia e o que já fez vira golpe
+    const pending = Math.max(0, disp - b.hp);
+    const count = COUNT_UNITS.includes(b.unit);
+    const hitsLeft = pending <= 0.005 ? 0 : count ? Math.round(pending) : Math.max(1, Math.min(8, Math.ceil(pending / (b.max / 12))));
+    return { ...b, disp, pending, count, hitsLeft };
+  });
+}
+let arenaSel = null;
+function renderArena() {
+  const box = $('#arena');
+  if (!box) return;
+  const g = gameStats();
+  const list = arenaState(g);
+  if (!arenaSel || !list.some((b) => b.id === arenaSel)) arenaSel = (list.find((b) => b.hitsLeft) || list.find((b) => !b.dead) || list[0]).id;
+  const b = list.find((x) => x.id === arenaSel);
+  box.innerHTML = '';
+  const pick = el('div', { class: 'arena-pick' }, list.map((x) => el('button', { type: 'button', class: 'arena-chip' + (x.id === b.id ? ' on' : '') + (x.disp <= 0.005 ? ' dead' : ''), onclick: () => { arenaSel = x.id; sfx('menu'); renderArena(); } },
+    el('span', {}, x.disp <= 0.005 ? '💀' : x.icon), el('i', { class: 'arena-chip-hp' }, el('i', { style: `width:${x.max ? (x.disp / x.max) * 100 : 0}%` })),
+    x.hitsLeft ? el('em', {}, String(x.hitsLeft)) : '')));
+  const face = el('span', { class: 'arena-face' + (b.disp <= 0.005 ? ' ko' : '') }, b.icon);
+  const bubble = el('span', { class: 'arena-bubble', hidden: true });
+  const fill = el('i', { class: 'arena-hp-fill', style: `width:${(b.disp / b.max) * 100}%` });
+  const lost = el('i', { class: 'arena-hp-lost', style: `width:${(b.disp / b.max) * 100}%` });
+  const hpTxt = el('b', {}, hpText(b, Math.round(b.disp * 100) / 100));
+  const info = el('p', { class: 'arena-info' });
+  const setInfo = () => {
+    info.innerHTML = '';
+    if (b.disp <= 0.005) info.append(el('b', {}, 'K.O.! '), b.weekly ? `${b.reward}. Ele volta segunda com vida cheia.` : `${b.reward}.`);
+    else if (b.hitsLeft) info.append(el('b', {}, `💥 ${b.hitsLeft} golpe${b.hitsLeft > 1 ? 's' : ''} pronto${b.hitsLeft > 1 ? 's' : ''}. `), 'Toque no chefão para bater!');
+    else info.append(el('b', {}, 'Sem golpes agora. '), b.how);
+  };
+  setInfo();
+  const stage = el('button', { type: 'button', class: 'arena-stage', 'aria-label': `${b.name}. Toque para bater` }, el('span', { class: 'arena-floor' }), face, bubble);
+  stage.addEventListener('click', (e) => {
+    const r = stage.getBoundingClientRect();
+    const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+    if (b.disp <= 0.005) { face.classList.remove('wobble'); void face.offsetWidth; face.classList.add('wobble'); return; }
+    if (!b.hitsLeft) {
+      const lines = TAUNTS[b.id] || ['…'];
+      bubble.textContent = lines[Math.floor(Math.random() * lines.length)]; bubble.hidden = false;
+      bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
+      face.classList.remove('taunt'); void face.offsetWidth; face.classList.add('taunt'); sfx('taunt');
+      return;
+    }
+    const dmg = b.count ? 1 : b.pending / b.hitsLeft;
+    b.disp = Math.max(b.hp, b.disp - dmg); b.pending = Math.max(0, b.disp - b.hp); b.hitsLeft -= 1;
+    if (b.hitsLeft === 0) b.disp = b.hp;
+    arenaSave(b.key, b.disp);
+    const pct = (b.disp / b.max) * 100;
+    fill.style.width = pct + '%'; setTimeout(() => { lost.style.width = pct + '%'; }, 420);
+    hpTxt.textContent = hpText(b, Math.round(b.disp * 100) / 100);
+    face.classList.remove('hit'); void face.offsetWidth; face.classList.add('hit');
+    stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
+    const slash = el('i', { class: 'arena-slash', style: `left:${x - r.left}px;top:${y - r.top}px;--rot:${Math.round(Math.random() * 80 - 40)}deg` });
+    const num = el('b', { class: 'arena-dmg', style: `left:${x - r.left}px;top:${y - r.top}px` }, `-${hpText(b, Math.round(dmg * 100) / 100)}`);
+    stage.append(slash, num); setTimeout(() => { slash.remove(); num.remove(); }, 900);
+    fxBurst(x, y, 12, ['#ef4444', '#fbbf24', '#fff']);
+    sfx('hit'); buzz(35);
+    bubble.hidden = true;
+    setInfo();
+    if (b.disp <= 0.005) setTimeout(() => arenaKO(stage, face, b), 350);
+    renderDock(g);
+  });
+  box.append(
+    el('div', { class: 'arena-head' }, el('h2', {}, '⚔️ Arena'), el('small', { class: 'muted' }, 'Treino, noite bem dormida e pagamento viram golpe.')),
+    pick,
+    el('div', { class: 'arena-card' },
+      el('div', { class: 'arena-title' }, el('b', {}, b.name), el('span', { class: 'boss-tag' + (b.weekly ? '' : ' big') }, b.weekly ? 'semanal' : 'chefão')),
+      stage,
+      el('div', { class: 'arena-hp' }, lost, fill),
+      el('div', { class: 'arena-hp-row' }, el('small', {}, '❤️ Vida'), hpTxt),
+      info,
+      el('small', { class: 'muted arena-reward' }, `Recompensa: ${b.reward}`)));
+}
+function arenaKO(stage, face, b) {
+  face.classList.add('ko');
+  sfx('ko'); buzz([80, 40, 160]);
+  const colors = ['var(--accent)', 'var(--ok)', 'var(--hero-sun)', '#fff', '#ef4444'];
+  stage.append(el('span', { class: 'arena-ko' }, 'K.O.!'),
+    el('div', { class: 'confetti', 'aria-hidden': 'true' }, ...Array.from({ length: 30 }, (_, i) => el('i', { style: `left:${(i * 37) % 100}%;background:${colors[i % colors.length]};animation-delay:${(i % 10) * 0.06}s;--dx:${((i * 53) % 60) - 30}px;--rot:${(i * 97) % 720}deg` }))));
+  setTimeout(fanfare, 500);
+  setTimeout(() => { if (currentView === 'arena') renderArena(); }, 3200);
+}
+
+// Tela de início: uma vez por dia, como um jogo
+const START_KEY = 'minha-rotina-start';
+function maybeStartScreen(g) {
+  if (!isGame() || $('#start') || $('#levelup')) return;
+  let seen = null;
+  try { seen = localStorage.getItem(START_KEY); } catch (e) { /* ignora */ }
+  if (seen === todayKey()) return;
+  try { localStorage.setItem(START_KEY, todayKey()); } catch (e) { /* ignora */ }
+  const [, icon, rank] = rankOf(g.lvl);
+  const start = new Date((state.startDate || todayKey()) + 'T12:00:00');
+  const dayN = Math.max(1, Math.round((daysAgo(0) - start) / 86400000) + 1);
+  const bosses = arenaState(g).filter((b) => b.disp > 0.005);
+  const box = el('div', { class: 'start', id: 'start', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Começar o dia' },
+    el('div', { class: 'start-bg', 'aria-hidden': 'true' }),
+    el('div', { class: 'start-in' },
+      el('small', { class: 'start-kicker' }, 'MINHA ROTINA · O JOGO'),
+      el('div', { class: 'start-day' }, el('small', {}, 'DIA'), el('b', {}, String(dayN))),
+      el('p', { class: 'start-rank' }, `${icon} ${rank} · Nível ${g.lvl}`, g.combo > 1 ? el('span', {}, ` · 🔥 combo ×${g.combo.toFixed(1)}`) : ''),
+      el('div', { class: 'start-box' }, el('b', {}, '🎯 Missões de hoje'),
+        el('ul', {}, (g.missions || []).map((m) => el('li', {}, el('span', {}, m.icon), m.text, el('em', {}, `+${XP.mission}`))))),
+      bosses.length ? el('div', { class: 'start-box' }, el('b', {}, '👹 Chefões de pé'),
+        el('div', { class: 'start-bosses' }, bosses.map((b) => el('span', {}, b.icon, el('i', {}, el('i', { style: `width:${(b.disp / b.max) * 100}%` })))))) : '',
+      el('button', { type: 'button', class: 'start-go', onclick: () => {
+        ensureAudio(); fanfare(); buzz(40);
+        box.classList.add('out'); setTimeout(() => box.remove(), 450);
+      } }, '▶ JOGAR')));
+  document.body.append(box);
 }
 
 // ---------- Inicialização ----------
