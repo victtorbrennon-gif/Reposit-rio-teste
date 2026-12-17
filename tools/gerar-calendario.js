@@ -65,6 +65,11 @@ function calendar(name, color, events) {
 const routine = PRESET_ITEMS.filter(([time]) => time).map(([time, , title, days]) => ({
   uid: `rotina-${days.join('')}-${time.replace(':', '')}-${slug(title)}`, time, title, days,
 }));
+// Lembretes que não são tarefas do app (só no calendário)
+routine.push(
+  { uid: 'lembrete-coruja-0015', time: '00:15', title: '🦉 A Coruja tá rindo: deita agora e marca "Fui dormir" (meta 00:30)', days: [2, 3, 4, 5, 6], minutes: 5 },
+  { uid: 'lembrete-gastos-2130', time: '21:30', title: '💸 Anotou os gastos de hoje? (ou "não gastei")', days: [0, 1, 2, 3, 4, 5, 6], minutes: 5 },
+);
 const water = WATER_TIMES.flatMap(([days, times]) => times.map((time) => ({
   uid: `agua-${days.join('')}-${time.replace(':', '')}`, time, title: '💧 Beber água (1 copo)', days, minutes: 5,
 })));

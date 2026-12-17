@@ -16,6 +16,7 @@ const PRESET_ITEMS = [
   ['09:20', 'manha', 'Banho + rosto + protetor solar', WEEKDAYS],
   ['09:45', 'manha', 'Tráfego pago: 1h (aba Estudo)', WEEKDAYS],
   ['10:45', 'manha', 'Espanhol: 20 min (passou da hora? 10 min no intervalo das 14h)', WEEKDAYS],
+  ['11:10', 'manha', '📖 Leitura: 15 min de livro', WEEKDAYS],
   ['11:30', 'manha', 'Almoço', WEEKDAYS],
   ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa 2, protetor', WEEKDAYS],
   ['12:35', 'tarde', 'Sair pro trabalho (Coroado)', WEEKDAYS],

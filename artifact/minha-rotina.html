@@ -1433,6 +1433,115 @@ body.in-claude .hud { padding-top: 10px; }
   html[data-layout="jogo"] body::before, .hud-combo, .dock-badge, .start-bg, .start-go, .arena-face, .lobby-emoji, html[data-layout="jogo"] .view:not([hidden]) { animation: none !important; }
 }
 
+/* =====================================================================
+   v9: sono, rival fantasma, gastos, linha do tempo das dívidas, recorde, retrospectiva
+   ===================================================================== */
+.hud-stats { grid-template-columns: 1.3fr 1fr 1fr 1fr; }
+.sleep-card .sleep-row { display: flex; align-items: center; gap: 12px; }
+.sleep-card .sleep-row .grow { display: grid; gap: 2px; min-width: 0; }
+.sleep-card small { color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.sleep-card .btn { margin-top: 10px; }
+.sleep-card .sleep-row .btn { margin-top: 0; flex: none; }
+.sleep-ic { font-size: 1.7rem; flex: none; }
+.sleep-time { width: 104px; flex: none; padding: 8px; }
+.sleep-card.night { background: linear-gradient(160deg, color-mix(in srgb, #6366f1 22%, var(--card)), var(--card)); border-color: color-mix(in srgb, #818cf8 45%, var(--line)); }
+.sleep-card.ok { border-color: var(--ok); }
+.sleep-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 6px; }
+.sleep-col { display: grid; justify-items: center; gap: 3px; font-size: .68rem; color: var(--muted); }
+.sleep-track { position: relative; width: 100%; height: 110px; border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, #6366f1 18%, transparent), color-mix(in srgb, var(--danger) 14%, transparent)); display: grid; place-items: center; }
+.sleep-goal { position: absolute; left: 0; right: 0; top: 58.3%; border-top: 2px dashed var(--hero-sun); }
+.sleep-track b { position: absolute; left: 50%; transform: translate(-50%, -50%); font-size: .6rem; padding: 2px 4px; border-radius: 6px; background: var(--danger); color: #fff; white-space: nowrap; }
+.sleep-col.ok .sleep-track b { background: var(--ok); color: #06240f; }
+.sleep-col > small { color: var(--text); font-weight: 700; min-height: 1em; }
+.ghost-card .race { display: grid; gap: 10px; margin: 10px 0 6px; }
+.lane { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 8px; font-size: .78rem; }
+.lane-name { color: var(--muted); line-height: 1.15; }
+.lane b { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.lane-track { position: relative; height: 12px; border-radius: 999px; background: var(--line); margin-right: 12px; }
+.lane-track > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.lane.ghost .lane-track > i { background: color-mix(in srgb, var(--muted) 60%, transparent); }
+.runner { position: absolute; top: 50%; transform: translate(-50%, -58%); font-size: 1.3rem; transition: left .8s cubic-bezier(.2, .8, .2, 1); }
+.lane.ghost .runner { animation: ghost-float 2s ease-in-out infinite; opacity: .85; }
+@keyframes ghost-float { 50% { transform: translate(-50%, -78%); } }
+.ghost-card.win { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); }
+.ghost-card.lose { border-color: color-mix(in srgb, var(--danger) 50%, var(--line)); }
+.spend-today .spend-bar, .spend-bar { margin-top: 10px; height: 8px; }
+.spend-bar.over div { background: var(--danger); }
+.spend-links { justify-content: space-between; margin-top: 4px; }
+.spend-links .undo { padding: 6px 0 0; }
+.spend-form { gap: 10px; }
+.spend-amt-wrap { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 16px; background: var(--bg); border: 2px solid var(--accent); color: var(--muted); font-size: 1.2rem; font-weight: 800; }
+.spend-amt { border: 0; background: none; font-size: 2rem; font-weight: 900; padding: 4px 0; color: var(--text); min-width: 0; }
+.spend-amt:focus { outline: none; }
+.spend-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.spend-cat { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 7px 2px; display: grid; justify-items: center; gap: 2px; cursor: pointer; }
+.spend-cat span { font-size: 1.3rem; }
+.spend-cat small { font-size: .56rem; line-height: 1.1; text-align: center; color: var(--muted); }
+.spend-cat.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+.spend-cat.on small { color: var(--text); }
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.seg button { flex: 1; font: inherit; font-size: .85rem; font-weight: 700; color: var(--muted); background: none; border: 0; border-radius: 9px; padding: 9px 4px; cursor: pointer; }
+.seg.small button { font-size: .72rem; padding: 7px 2px; }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
+.spend-list { list-style: none; margin: 8px 0; padding: 0; }
+.spend-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.spend-row .grow { display: grid; min-width: 0; }
+.spend-row .grow b { font-size: .88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spend-row small { color: var(--muted); font-size: .72rem; }
+.spend-ic { font-size: 1.2rem; flex: none; }
+.coins { display: flex; justify-content: space-between; margin-top: 8px; }
+.coins span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1px dashed var(--line); color: var(--muted); font-size: 1.2rem; }
+.coins span.on { border: 2px solid var(--hero-sun); background: color-mix(in srgb, var(--hero-sun) 18%, transparent); animation: medal-glow 3s ease-in-out infinite; --m2: var(--hero-sun); --m1: transparent; }
+.spend-week { position: relative; margin-top: 8px; }
+.spend-week .fill { position: relative; display: flex; align-items: flex-end; overflow: hidden; }
+.spend-week .fill i { display: block; width: 100%; background: #f472b6; }
+.allow-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--hero-sun); z-index: 1; pointer-events: none; margin-bottom: 18px; }
+.need-split { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--line); margin: 10px 0 6px; }
+.need-split i { display: block; background: var(--ok); }
+.need-split b { display: block; background: #f472b6; }
+.cat-bars { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.cat-bars li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.cat-bars .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.cat-bars .track div { height: 100%; background: var(--accent); border-radius: inherit; }
+.insights { margin: 8px 0 12px; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.insights li { font-size: .88rem; line-height: 1.45; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+.ai-out { white-space: pre-wrap; font-size: .9rem; line-height: 1.5; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); margin: 10px 0 4px; }
+.timeline { list-style: none; margin: 10px 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.timeline li { position: relative; display: grid; font-size: .86rem; }
+.timeline li::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--card); }
+.timeline li b { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.timeline li.end::before { background: var(--ok); width: 14px; height: 14px; left: -27px; }
+.timeline li.end b { color: var(--ok); }
+.debt-time form { margin-top: 6px; }
+.rec-flash { position: fixed; left: 50%; top: 40%; z-index: 85; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; text-align: center; pointer-events: none;
+  padding: 22px 28px; border-radius: 24px; background: radial-gradient(circle at 50% 30%, #3b2a05, #120d02); border: 3px solid #fbbf24; box-shadow: 0 0 60px -6px #fbbf24;
+  animation: rec-in .5s cubic-bezier(.2, 1.6, .4, 1), banner-out .4s ease-in 2.2s forwards; }
+.rec-flash small { color: #fde68a; font-weight: 900; letter-spacing: .2em; font-size: .8rem; }
+.rec-flash b { font-size: 3rem; font-weight: 900; color: #fbbf24; text-shadow: 0 4px 0 #000; line-height: 1; }
+.rec-flash span { color: #fff8ec; font-size: .8rem; }
+@keyframes rec-in { from { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } }
+.retro-btn { width: 100%; margin: 4px 0 8px; }
+.retro { position: fixed; inset: 0; z-index: 88; display: grid; place-items: center; padding: 20px; cursor: pointer; user-select: none;
+  background: radial-gradient(70% 50% at 50% 25%, color-mix(in srgb, var(--accent) 45%, #000), #050505 75%); color: #fff; }
+.retro-bars { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; right: 44px; display: flex; gap: 4px; }
+.retro-bars > i { flex: 1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / .25); overflow: hidden; }
+.retro-bars > i > i { display: block; height: 100%; width: 0; background: #fff; }
+.retro-bars > i.done > i { width: 100%; }
+.retro-bars > i.now > i { animation: retro-fill 4.2s linear forwards; }
+@keyframes retro-fill { to { width: 100%; } }
+.retro-x { position: absolute; top: calc(4px + env(safe-area-inset-top, 0px)); right: 6px; font: inherit; font-size: 1.8rem; color: #fff; background: none; border: 0; padding: 4px 10px; cursor: pointer; }
+.retro-stage { display: grid; justify-items: center; gap: 10px; text-align: center; max-width: 340px; animation: retro-in .5s cubic-bezier(.2, 1.2, .4, 1); }
+.retro-ic { font-size: 4.5rem; animation: boss-idle 2.4s ease-in-out infinite; }
+.retro-big { font-size: 2.6rem; font-weight: 900; line-height: 1.05; color: var(--hero-sun); text-shadow: 0 4px 0 rgb(0 0 0 / .5); }
+.retro-sub { font-size: 1.05rem; opacity: .85; }
+.retro-foot { margin: 14px 0 0; font-weight: 700; font-size: 1.05rem; line-height: 1.4; padding: 12px 16px; border-radius: 16px; background: rgb(255 255 255 / .1); }
+.retro-hint { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); opacity: .55; font-size: .72rem; }
+@keyframes retro-in { from { opacity: 0; transform: translateY(24px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) {
+  .lane.ghost .runner, .coins span.on, .rec-flash, .retro-stage, .retro-ic { animation: none; }
+  .retro-bars > i.now > i { animation: none; width: 50%; }
+}
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -1553,6 +1662,7 @@ body.in-claude .hud { padding-top: 10px; }
 
     <!-- MAIS: progresso, rotina, aparência, lembretes, revisão e backup -->
     <section class="view" id="view-arena" hidden><div id="arena"></div></section>
+    <section class="view" id="view-gastos" hidden><div id="gastos"></div></section>
 
     <section class="view" id="view-progresso" hidden>
       <div id="game"></div>
@@ -2460,6 +2570,7 @@ const PRESET_ITEMS = [
   ['09:20', 'manha', 'Banho + rosto + protetor solar', WEEKDAYS],
   ['09:45', 'manha', 'Tráfego pago: 1h (aba Estudo)', WEEKDAYS],
   ['10:45', 'manha', 'Espanhol: 20 min (passou da hora? 10 min no intervalo das 14h)', WEEKDAYS],
+  ['11:10', 'manha', '📖 Leitura: 15 min de livro', WEEKDAYS],
   ['11:30', 'manha', 'Almoço', WEEKDAYS],
   ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa 2, protetor', WEEKDAYS],
   ['12:35', 'tarde', 'Sair pro trabalho (Coroado)', WEEKDAYS],
@@ -3488,7 +3599,7 @@ const BODY_MAP = {
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '8.0';
+const APP_VERSION = '9.0';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -3507,6 +3618,7 @@ const DEFAULT_STATE = {
   presetVersion: 0, // versão da rotina sugerida (plan.js) já aplicada ou recusada
   wk: {},     // { 'AAAA-MM-DD': [índices dos exercícios feitos] }
   sets: {},   // { 'AAAA-MM-DD': { índiceDoExercício: [{ r: repetições, kg }] } }
+  sleep: {}, // { 'AAAA-MM-DD' (dia da noite): { bed: 'HH:MM', wake: 'HH:MM' } } placar de sono
   custom: {}, // { 'AAAA-MM-DD': { title, ex } } treino trocado só naquele dia (vale no lugar do treino da semana)
   check: {},  // { 'AAAA-MM-DD': { sleep: 'ruim'|'ok'|'bom', energy: 'baixa'|'ok'|'alta', sore: [músculos doloridos] } }
   loads: {},  // { 'nome do exercício': 'carga' }
@@ -3571,10 +3683,11 @@ function save() {
 
 function docsFromState() {
   const out = { 'app/config': Object.fromEntries(CONFIG_FIELDS.map((f) => [f, state[f] ?? null])) };
-  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets), ...Object.keys(state.check || {}), ...Object.keys(state.custom || {})]);
+  const keys = new Set([...Object.keys(state.done), ...Object.keys(state.water), ...Object.keys(state.notes), ...Object.keys(state.wk), ...Object.keys(state.sets), ...Object.keys(state.check || {}), ...Object.keys(state.custom || {}), ...Object.keys(state.sleep || {})]);
   for (const k of keys) {
     out['days/' + k] = { done: state.done[k] || [], water: state.water[k] || 0, note: state.notes[k] || '', wk: state.wk[k] || [], sets: state.sets[k] || {}, check: (state.check || {})[k] || {} };
     if ((state.custom || {})[k]) out['days/' + k].custom = state.custom[k];
+    if ((state.sleep || {})[k]) out['days/' + k].sleep = state.sleep[k];
   }
   return out;
 }
@@ -3602,7 +3715,7 @@ async function flush() {
 
 function applyRemote() {
   if (saveTimer || writing || !remoteConfig) return; // edição local em andamento tem prioridade
-  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {}, check: {}, custom: {} };
+  const next = { ...structuredClone(DEFAULT_STATE), done: {}, water: {}, notes: {}, wk: {}, sets: {}, check: {}, custom: {}, sleep: {} };
   const cfgBody = Object.fromEntries(CONFIG_FIELDS.map((f) => [f, remoteConfig[f] ?? null]));
   const cfgSrc = isStale('app/config', cfgBody) ? state : remoteConfig; // confirmação velha: fica o que está no aparelho
   for (const f of CONFIG_FIELDS) if (cfgSrc[f] != null) next[f] = structuredClone(cfgSrc[f]);
@@ -3610,12 +3723,13 @@ function applyRemote() {
   for (const [k, d] of Object.entries(days)) {
     const body = { done: d.done || [], water: d.water || 0, note: d.note || '', wk: d.wk || [], sets: d.sets || {}, check: d.check || {} };
     if (d.custom) body.custom = d.custom;
-    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k], custom: (state.custom || {})[k] };
+    if (d.sleep) body.sleep = d.sleep;
+    if (isStale('days/' + k, body)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k], custom: (state.custom || {})[k], sleep: (state.sleep || {})[k] };
   }
   // dia que este aparelho já gravou mas a lista do banco ainda não trouxe
   for (const p of Object.keys(lastWrite)) {
     const k = p.startsWith('days/') ? p.slice(5) : null;
-    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k], custom: (state.custom || {})[k] };
+    if (k && !(k in days)) days[k] = { done: state.done[k], water: state.water[k], note: state.notes[k], wk: state.wk[k], sets: state.sets[k], check: (state.check || {})[k], custom: (state.custom || {})[k], sleep: (state.sleep || {})[k] };
   }
   for (const [k, d] of Object.entries(days)) {
     if (d.done && d.done.length) next.done[k] = [...d.done];
@@ -3625,6 +3739,7 @@ function applyRemote() {
     if (d.sets && Object.keys(d.sets).length) next.sets[k] = structuredClone(d.sets);
     if (d.check && Object.keys(d.check).length) next.check[k] = structuredClone(d.check);
     if (d.custom && Array.isArray(d.custom.ex) && d.custom.ex.length) next.custom[k] = structuredClone(d.custom);
+    if (d.sleep && (d.sleep.bed || d.sleep.wake)) next.sleep[k] = { ...d.sleep };
   }
   if (!next.startDate) next.startDate = todayKey();
   state = next;
@@ -3725,6 +3840,8 @@ async function connectFinance() {
     if (currentView === 'financas') renderFinance();
     if (currentView === 'espanha') renderEspanha();
     if (currentView === 'dicas') renderMarket();
+    if (currentView === 'gastos') renderGastos();
+    if (currentView === 'hoje' && !document.querySelector('#spend-sheet')) renderToday();
     renderGameChip();
   }, () => { finStatus = 'error'; if (currentView === 'financas') renderFinance(); });
 }
@@ -3805,6 +3922,12 @@ function renderFinance() {
   const mk = finMonth();
   fin.paid = fin.paid || {};
   const paidNow = fin.paid[mk] || [];
+
+  // Gastos do dia a dia
+  const spMonth = spends().filter((x) => x.d.startsWith(monthKey()));
+  box.append(el('div', { class: 'card spend-link' },
+    el('div', { class: 'water-top' }, el('b', {}, '💸 Gastos do dia a dia'), el('span', { class: 'muted small' }, spMonth.length ? `${brl(sumV(spMonth))} no mês` : 'anote cada gasto'),
+      el('div', { class: 'water-btns' }, el('button', { class: 'btn ghost', type: 'button', onclick: () => show('gastos') }, 'Análise'), el('button', { class: 'btn', type: 'button', onclick: openSpendSheet }, '+ gasto')))));
 
   // Próximo passo do plano
   const plan = fin.plan || [];
@@ -3895,6 +4018,8 @@ function renderFinance() {
             d.note ? el('small', { class: 'why alt' }, d.note) : null));
       }),
       el('p', { class: 'muted small' }, 'Negocie só pelo app oficial da Serasa ou do banco. Nunca pague boleto que chegou por WhatsApp ou SMS.')));
+    const dt = debtTimeline(debts, left);
+    if (dt) box.append(dt);
   }
 
   // Contas do mês
@@ -4294,7 +4419,11 @@ function renderToday() {
   const [tipTitle, tipText] = mealTip(new Date());
   wrap.append(el('div', { class: 'card tip' }, el('b', {}, tipTitle), el('p', {}, tipText)));
   wrap.append(el('div', { id: 'missions' }));
-  renderMissions();
+  const g0 = gameStats();
+  renderMissions(g0);
+  const sc = sleepCard(); if (sc) wrap.append(sc);
+  const gc = ghostCard(g0); if (gc) wrap.append(gc);
+  const sp = spendTodayCard(); if (sp) wrap.append(sp);
   const items = itemsFor(new Date());
   const done = state.done[todayKey()] || [];
   if (!items.length) {
@@ -4477,6 +4606,7 @@ function markSet(i, ex, name) {
     delete kgDraft[name];
   }
   const kg = parseFloat(String(state.loads[name] || '').replace(',', '.'));
+  const prevBest = ex.kind === 'hold' || !Number.isFinite(kg) ? 0 : bestKgBefore(name);
   rows.push({ r: ex.kind === 'hold' ? ex.hold : (Number.isFinite(reps) ? reps : ex.reps), kg: ex.kind === 'hold' || !Number.isFinite(kg) ? null : kg });
   delete repDraft[i];
   const finished = rows.length >= ex.n;
@@ -4487,6 +4617,7 @@ function markSet(i, ex, name) {
   save();
   renderPlan();
   fxBurst(lastPt.x, lastPt.y, 10); fxFly(`+${XP.set} XP`, lastPt.x, lastPt.y); sfx('tick'); buzz(15);
+  if (prevBest > 0 && kg > prevBest) setTimeout(() => recordFlash(name, kg, prevBest), 250);
   if (finished && rows.length === ex.n) toast(`${name}: ${ex.n} séries ✓`);
   if (ex.rest) startTimer(ex.rest, `Descanso · ${name}`);
 }
@@ -4639,6 +4770,7 @@ function updateTimer() {
   const rem = Math.ceil((timer.endAt - Date.now()) / 1000);
   $('#timer-time').textContent = fmtTime(rem);
   $('#timer').classList.toggle('over', rem <= 0);
+  if (rem > 0 && rem <= 3 && timer.tick !== rem) { timer.tick = rem; sfx('count'); }
   if (rem <= 0 && !timer.fired) {
     timer.fired = true;
     beep();
@@ -5672,6 +5804,7 @@ function renderAll() {
   if (currentView === 'espanha') renderEspanha();
   if (currentView === 'rotina') renderManage();
   if (currentView === 'arena') renderArena();
+  if (currentView === 'gastos') renderGastos();
   if (currentView === 'hoje') renderLobby();
   if (currentView === 'progresso') { renderGame(); renderProgress(); renderManage(); renderSkins(); }
 }
@@ -5688,7 +5821,7 @@ const ATTRS = [
 ];
 const RANKS = [[1, '🪵', 'Recruta'], [10, '🛡️', 'Guerreiro'], [20, '⚔️', 'Veterano'], [30, '🔥', 'Elite'], [40, '👑', 'Lenda']];
 const XP = { task: 10, water: 10, study: 40, waterGoal: 20, set: 5, workout: 50, record: 75, perfect: 100, body: 30,
-  bill: 20, plan: 150, debt: 500, esp: 40, mission: 50, missionsAll: 100, bossWeek: 200, bossBig: 1000 };
+  bill: 20, plan: 150, debt: 500, esp: 40, mission: 50, missionsAll: 100, bossWeek: 200, bossBig: 1000, sleep: 20, spendLog: 5, coin: 30 };
 const XP_RULES = [
   ['Tarefa da rotina', `+${XP.task}`], ['Garrafa d’água (1 L)', `+${XP.water}`], ['Meta de água do dia', `+${XP.waterGoal}`],
   ['Série do treino', `+${XP.set}`], ['Treino completo', `+${XP.workout}`], ['Recorde de carga', `+${XP.record}`],
@@ -5696,6 +5829,7 @@ const XP_RULES = [
   ['Passo das finanças', `+${XP.plan}`], ['Dívida quitada', `+${XP.debt}`], ['Tarefa do plano Espanha', `+${XP.esp}`], ['Tarefa da trilha de estudo', `+${XP.study}`],
   ['Missão diária cumprida', `+${XP.mission}`], ['As 3 missões do dia', `+${XP.missionsAll}`],
   ['Chefão da semana derrotado', `+${XP.bossWeek}`], ['Chefão grande derrotado', `+${XP.bossBig}`],
+  ['Dormir até 00:30', `+${XP.sleep}`], ['Gasto anotado', `+${XP.spendLog}`], ['Moeda: dia sem gasto por vontade', `+${XP.coin}`],
 ];
 const levelOf = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1;   // nível N começa em 100·(N−1)² XP
 const levelStart = (n) => 100 * (n - 1) ** 2;
@@ -5713,19 +5847,21 @@ function gameStats() {
   const a = Object.fromEntries(ATTRS.map(([k]) => [k, 0]));
   const today = todayKey();
   const start = state.startDate || today;
-  const keys = [...new Set([...Object.keys(state.done || {}), ...Object.keys(state.water || {}), ...Object.keys(state.sets || {}), ...Object.keys(state.notes || {}), today])]
+  const keys = [...new Set([...Object.keys(state.done || {}), ...Object.keys(state.water || {}), ...Object.keys(state.sets || {}), ...Object.keys(state.notes || {}), ...Object.keys(state.sleep || {}), today])]
     .filter((k) => k >= start && k <= today).sort();
   const items = Object.fromEntries((state.items || []).map((i) => [i.id, i]));
   const best = {};
   const st = { workouts: 0, records: 0, perfect: 0, bestStreak: 0, waterDays: 0, nightDays: 0, maxKg: 0, weekFull: false, missions: 0, missionDays: 0, bossKills: 0 };
-  const weekWk = {}, weekNight = {};
+  const weekWk = {}, weekNight = {}, weekXp = {};
+  const daily = {}, dayInfo = {};
   let missions = [];
+  st.sleepOk = 0; st.coins = 0; st.ghostWins = 0;
   let streak = 0, combo = 1, prev = null;
   for (const k of keys) {
     // dias sem nada quebram o combo
     if (prev) { const gap = Math.round((new Date(k + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 86400000); if (gap > 1) streak = 0; }
     combo = comboOf(streak);
-    const d = { forca: 0, vigor: 0, disciplina: 0, sabedoria: 0 };
+    const d = { forca: 0, vigor: 0, disciplina: 0, sabedoria: 0, riqueza: 0 };
     for (const id of state.done[k] || []) if (items[id]) d[taskAttr(items[id].title)] += XP.task;
     const w = state.water[k] || 0;
     d.vigor += Math.min(w, state.waterGoal) * XP.water + (w >= state.waterGoal ? XP.waterGoal : 0);
@@ -5758,7 +5894,11 @@ function gameStats() {
     if (w >= state.waterGoal) st.waterDays++;
     const night = itemsFor(date).filter((i) => i.period === 'noite');
     const dn = state.done[k] || [];
-    if (date.getDay() >= 1 && date.getDay() <= 5 && night.length && night.every((i) => dn.includes(i.id))) { st.nightDays++; weekNight[wkey] = (weekNight[wkey] || 0) + 1; }
+    const sl = (state.sleep || {})[k];
+    const slept = bedOk(sl);
+    if (slept) { d.vigor += XP.sleep; st.sleepOk++; }
+    const nightDone = night.length && night.every((i) => dn.includes(i.id));
+    if (date.getDay() >= 1 && date.getDay() <= 5 && (nightDone || slept)) { st.nightDays++; weekNight[wkey] = (weekNight[wkey] || 0) + 1; }
     // missões do dia
     const ms = dayMissions({ k, date, dow: date.getDay(), items: itemsFor(date), dn, w, wo, cardio, hasBest,
       sets: Object.entries(sets).filter(([i]) => !String(i).endsWith('w')).reduce((s, [, r]) => s + r.length, 0),
@@ -5766,7 +5906,10 @@ function gameStats() {
     for (const m of ms) if (m.done) { d[m.attr] += XP.mission; st.missions++; }
     if (ms.length && ms.every((m) => m.done)) { d.disciplina += XP.missionsAll; st.missionDays++; }
     if (k === today) missions = ms;
-    for (const key of Object.keys(d)) a[key] += Math.round(d[key] * combo);
+    dayInfo[k] = { missions: ms.filter((m) => m.done).length, records: recDone.size, workout: (state.wk[k] || []).length >= wo.ex.length && wo.ex.length > 0 && !/descanso/i.test(wo.title || '') };
+    let dayXp = 0;
+    for (const key of Object.keys(d)) { const v = Math.round(d[key] * combo); a[key] += v; dayXp += v; }
+    daily[k] = dayXp; weekXp[wkey] = (weekXp[wkey] || 0) + dayXp;
     if (k !== today || (ratio != null && ratio >= 0.8)) streak = ratio != null && ratio >= 0.8 ? streak + 1 : 0;
     st.bestStreak = Math.max(st.bestStreak, streak);
     if (k === today && ratio != null && ratio >= 0.8) streak--; // hoje ainda não conta para o combo
@@ -5778,6 +5921,16 @@ function gameStats() {
   // chefões da semana: cada semana vencida vale XP (a atual só quando cair)
   for (const n of Object.values(weekWk)) if (n >= BOSS_WEEK.preguica) { a.forca += XP.bossWeek; st.bossKills++; }
   for (const n of Object.values(weekNight)) if (n >= BOSS_WEEK.coruja) { a.vigor += XP.bossWeek; st.bossKills++; }
+  // rival fantasma: semanas fechadas em que você fez mais XP que na anterior
+  const curMon = (() => { const m = new Date(today + 'T12:00:00'); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return dateKey(m); })();
+  for (const w of Object.keys(weekXp)) {
+    if (w >= curMon) continue; // só semanas já fechadas
+    const pm = new Date(w + 'T12:00:00'); pm.setDate(pm.getDate() - 7);
+    const prevW = dateKey(pm);
+    if (weekXp[prevW] != null && weekXp[w] > weekXp[prevW]) st.ghostWins++;
+  }
+  // trilha de tráfego pago concluída derruba o chefão Primeiro Cliente
+  if (STUDY_ON && trafProgress().left === 0) { a.sabedoria += XP.bossBig; st.bossKills++; }
   if (waistNow() != null && waistNow() <= WAIST_GOAL && waistTop() > WAIST_GOAL) { a.vigor += XP.bossBig; st.bossKills++; }
   a.vigor += (state.body || []).length * XP.body;
   a.sabedoria += Object.keys(state.esp || {}).length * XP.esp;
@@ -5790,11 +5943,15 @@ function gameStats() {
     if ((fin.debts || []).length && fin.debts.every((x) => x.paid)) { a.riqueza += XP.bossBig; st.bossKills++; }
     const goal = fin.goal || {};
     if (Number(goal.target) > 0 && Number(goal.saved) >= Number(goal.target)) { a.riqueza += XP.bossBig; st.bossKills++; }
+    a.riqueza += (fin.spend || []).length * XP.spendLog;
+    st.coins = spendCoins().length;
+    a.riqueza += st.coins * XP.coin;
+    st.spends = (fin.spend || []).length;
   }
   for (const k of Object.keys(a)) a[k] = Math.round(a[k]);
   const xp = Object.values(a).reduce((s, v) => s + v, 0);
   const thisWeek = (() => { const m = new Date(today + 'T12:00:00'); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return dateKey(m); })();
-  return { xp, lvl: levelOf(xp), attrs: a, combo, streak, st, best, missions, week: { key: thisWeek, wk: weekWk[thisWeek] || 0, night: weekNight[thisWeek] || 0 } };
+  return { xp, lvl: levelOf(xp), attrs: a, combo, streak, st, best, missions, daily, dayInfo, weekXp, week: { key: thisWeek, wk: weekWk[thisWeek] || 0, night: weekNight[thisWeek] || 0 } };
 }
 // boneco 3D cresce com o nível de Força
 const bulkScale = () => { try { return Math.min(1.8, 0.6 + 0.05 * attrLevelOf(gameStats().attrs.forca)); } catch (e) { return 1; } };
@@ -5988,6 +6145,12 @@ const TROPHIES = [
   ['missao-50', '🗡️', 'Caçador de missões', 'Cumpra 50 missões', 'prata', (g) => [g.st.missions, 50]],
   ['chefe-1', '💀', 'Matador de chefão', 'Derrote um chefão', 'bronze', (g) => [g.st.bossKills, 1]],
   ['chefe-10', '⚰️', 'Exterminador', 'Derrote 10 chefões', 'ouro', (g) => [g.st.bossKills, 10]],
+  ['sono-5', '😴', 'Sono de atleta', 'Durma até 00:30 em 5 noites', 'prata', (g) => [g.st.sleepOk, 5]],
+  ['sono-20', '🌌', 'Relógio ajustado', 'Durma até 00:30 em 20 noites', 'ouro', (g) => [g.st.sleepOk, 20]],
+  ['gasto-30', '🧾', 'Contador', 'Anote 30 gastos', 'bronze', (g) => [g.st.spends || 0, 30]],
+  ['moeda-7', '🪙', 'Cofrinho', 'Junte 7 moedas (dias sem gasto por vontade)', 'prata', (g) => [g.st.coins, 7]],
+  ['moeda-30', '💰', 'Tio Patinhas', 'Junte 30 moedas', 'ouro', (g) => [g.st.coins, 30]],
+  ['fantasma', '👻', 'Caça-fantasma', 'Feche uma semana com mais XP que a anterior', 'prata', (g) => [g.st.ghostWins, 1]],
   ['guerreiro', '🛡️', 'Guerreiro', 'Chegue ao nível 10', 'bronze', (g) => [g.lvl, 10]],
   ['veterano', '⚔️', 'Veterano', 'Chegue ao nível 20', 'prata', (g) => [g.lvl, 20]],
   ['elite', '🔥', 'Elite', 'Chegue ao nível 30', 'ouro', (g) => [g.lvl, 30]],
@@ -6055,6 +6218,7 @@ function trophyRoom(g) {
 const periodItems = (c, p) => c.items.filter((i) => i.period === p);
 const periodDone = (c, p) => { const g = periodItems(c, p); return [g.filter((i) => c.dn.includes(i.id)).length, g.length]; };
 const isTraining = (c) => c.wo.ex.length > 0 && !/descanso/i.test(c.wo.title || '');
+const MISSIONS_V2 = '2026-12-18'; // missões novas só a partir daqui: os dias antigos mantêm as missões que tiveram
 const MISSIONS = [
   ['agua', '💧', 'Bater a meta de água', 'vigor', () => true, (c) => [Math.min(c.w, state.waterGoal), state.waterGoal]],
   ['manha', '🌅', 'Fechar todas as tarefas da manhã', 'disciplina', (c) => periodItems(c, 'manha').length > 1, (c) => periodDone(c, 'manha')],
@@ -6065,6 +6229,8 @@ const MISSIONS = [
   ['recorde', '🏆', 'Bater um recorde de carga', 'forca', (c) => isTraining(c) && !c.cardio && c.hasBest, (c) => [Math.min(c.recs, 1), 1]],
   ['dia80', '📈', 'Fechar 80% do dia', 'disciplina', (c) => c.items.length > 0, (c) => [Math.min(80, Math.round(c.ratio * 100)), 80]],
   ['nota', '📝', 'Escrever a nota do dia', 'sabedoria', () => true, (c) => [c.note ? 1 : 0, 1]],
+  ['dormir', '😴', 'Deitar até 00:30 (marque "Fui dormir")', 'vigor', (c) => c.k >= MISSIONS_V2, (c) => [bedOk((state.sleep || {})[c.k]) ? 1 : 0, 1]],
+  ['gastos', '💸', 'Anotar os gastos do dia (ou "não gastei")', 'riqueza', (c) => c.k >= MISSIONS_V2, (c) => [fin && (spendOn(c.k).length || (fin.noSpend || {})[c.k]) ? 1 : 0, 1]],
   ['mente', '📚', 'Fazer uma tarefa de estudo ou idioma', 'sabedoria', (c) => c.items.some((i) => taskAttr(i.title) === 'sabedoria'),
     (c) => [Math.min(1, c.items.filter((i) => taskAttr(i.title) === 'sabedoria' && c.dn.includes(i.id)).length), 1]],
 ];
@@ -6139,7 +6305,7 @@ function bossList(g) {
   const list = [];
   list.push({ id: 'preguica', icon: '🦥', name: 'Preguiça da Semana', weekly: true, how: 'Cada treino completo tira 1 de vida. Volta toda segunda.',
     max: BOSS_WEEK.preguica, hp: Math.max(0, BOSS_WEEK.preguica - g.week.wk), unit: 'treino', reward: `+${XP.bossWeek} XP em Força` });
-  list.push({ id: 'coruja', icon: '🦉', name: 'Coruja da Madrugada', weekly: true, how: 'Cada noite completa (seg a sex) tira 1 de vida. Volta toda segunda.',
+  list.push({ id: 'coruja', icon: '🦉', name: 'Coruja da Madrugada', weekly: true, how: 'Cada noite (seg a sex) dormindo até 00:30 ou com as tarefas da noite marcadas tira 1 de vida. Volta toda segunda.',
     max: BOSS_WEEK.coruja, hp: Math.max(0, BOSS_WEEK.coruja - g.week.night), unit: 'noite', reward: `+${XP.bossWeek} XP em Vigor` });
   const debts = (fin && fin.debts) || [];
   if (debts.length) {
@@ -6152,6 +6318,11 @@ function bossList(g) {
   if (top != null && top > WAIST_GOAL) {
     list.push({ id: 'barrigao', icon: '🐷', name: 'Barrigão', how: `A vida dele é a cintura acima de ${WAIST_GOAL} cm. Meça todo domingo.`,
       max: top - WAIST_GOAL, hp: Math.max(0, Math.round((now - WAIST_GOAL) * 10) / 10), unit: 'cm', reward: `+${XP.bossBig} XP em Vigor` });
+  }
+  if (STUDY_ON) {
+    const tp = trafProgress();
+    if (tp.total) list.push({ id: 'cliente', icon: '🧑‍💼', name: 'Primeiro Cliente', how: 'Cada tarefa da trilha de tráfego pago (aba Estudo) é um golpe.',
+      max: tp.total, hp: tp.left, unit: 'tarefa', reward: `+${XP.bossBig} XP em Sabedoria` });
   }
   const goal = (fin && fin.goal) || {};
   if (Number(goal.target) > 0) {
@@ -6209,7 +6380,9 @@ function renderGame() {
   box.innerHTML = '';
   box.append(
     el('div', { class: 'fut-stage' }, playerCard(g)),
+    el('button', { class: 'btn retro-btn', type: 'button', onclick: () => showRetro(retroMonday()) }, '🎬 Retrospectiva da semana'),
     bossCard(g),
+    sleepBoard(),
     el('div', { class: 'card game-card' },
       el('div', { class: 'attr-top' }, el('b', {}, `Nível ${g.lvl}`), el('span', { class: 'muted small' }, `${g.xp.toLocaleString('pt-BR')} XP`)),
       xpBar(g.xp, levelStart(g.lvl), levelStart(g.lvl + 1)),
@@ -6228,6 +6401,464 @@ function renderGame() {
       el('details', { class: 'game-rules' }, el('summary', {}, 'Como ganhar XP'),
         el('ul', { class: 'fin-lines' }, XP_RULES.map(([t, v]) => el('li', {}, el('span', {}, t), el('b', {}, v)))))),
     trophyRoom(g));
+}
+
+// ---------- Placar de sono ----------
+// A noite pertence ao dia em que ela começa: deitar 00:20 de terça conta como a noite de segunda.
+const SLEEP_LIMIT = 24 * 60 + 30; // 00:30
+const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+function nightKey(now = new Date()) { const d = new Date(now); if (d.getHours() < 12) d.setDate(d.getDate() - 1); return dateKey(d); }
+function bedMin(t) { const [h, m] = String(t).split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + (m || 0); }
+function bedOk(s) { return !!(s && s.bed && bedMin(s.bed) <= SLEEP_LIMIT); }
+function sleepHours(s) {
+  if (!s || !s.bed || !s.wake) return null;
+  const [wh, wm] = s.wake.split(':').map(Number);
+  const h = ((wh + 24) * 60 + wm - bedMin(s.bed)) / 60;
+  return h > 0 && h < 16 ? h : null;
+}
+const fmtH = (h) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+function logSleep(kind, time) {
+  const k = nightKey();
+  state.sleep = state.sleep || {};
+  state.sleep[k] = { ...(state.sleep[k] || {}), [kind]: time || hm(new Date()) };
+  save(); renderAll();
+  if (kind === 'bed') {
+    const ok = bedOk(state.sleep[k]);
+    fxBurst(lastPt.x, lastPt.y, 12, ok ? ['#a5b4fc', '#fde68a', '#fff'] : ['#94a3b8']);
+    if (ok) { fxFly(`+${XP.sleep} XP`, lastPt.x, lastPt.y); sfx('tick'); toast('Boa noite! 🦉 A Coruja levou um golpe.'); }
+    else toast('Anotado. Passou de 00:30: hoje a Coruja escapou.');
+  } else { const h = sleepHours(state.sleep[k]); toast(h ? `Bom dia! Você dormiu ${fmtH(h)} ☀️` : 'Bom dia! ☀️'); sfx('pop'); }
+}
+function sleepCard() {
+  const now = new Date(), H = now.getHours();
+  const k = nightKey(now);
+  const s = (state.sleep || {})[k] || {};
+  const timeIn = (kind, val) => {
+    const i = el('input', { type: 'time', value: val || '', 'aria-label': kind === 'bed' ? 'Hora que deitou' : 'Hora que acordou', class: 'sleep-time' });
+    i.addEventListener('change', () => { if (i.value) logSleep(kind, i.value); });
+    return i;
+  };
+  if (H >= 18 || H < 4) {
+    if (s.bed) return el('div', { class: 'card sleep-card' + (bedOk(s) ? ' ok' : '') }, el('div', { class: 'sleep-row' },
+      el('span', { class: 'sleep-ic' }, bedOk(s) ? '😴' : '🦉'),
+      el('span', { class: 'grow' }, el('b', {}, `Deitou às ${s.bed}`), el('small', {}, bedOk(s) ? 'Dentro da meta. Boa noite!' : 'Depois de 00:30. Amanhã a gente pega ela.')),
+      timeIn('bed', s.bed)));
+    const left = SLEEP_LIMIT - bedMin(hm(now));
+    return el('div', { class: 'card sleep-card night' },
+      el('div', { class: 'sleep-row' }, el('span', { class: 'sleep-ic' }, '🌙'),
+        el('span', { class: 'grow' }, el('b', {}, 'Hora de dormir'),
+          el('small', {}, left > 0 ? `Faltam ${left >= 60 ? `${Math.floor(left / 60)}h${String(left % 60).padStart(2, '0')}` : `${left} min`} pra 00:30. Deitar até lá dá +${XP.sleep} XP e um golpe na Coruja.` : 'Já passou de 00:30, mas marca mesmo assim: o placar é seu.'))),
+      el('button', { class: 'btn', type: 'button', style: 'width:100%', onclick: () => logSleep('bed') }, '😴 Fui dormir agora'));
+  }
+  if (H < 14) {
+    const h = sleepHours(s);
+    if (!s.bed && !s.wake) return el('div', { class: 'card sleep-card' }, el('div', { class: 'sleep-row' }, el('span', { class: 'sleep-ic' }, '☀️'),
+      el('span', { class: 'grow' }, el('b', {}, 'Que horas você deitou ontem?'), el('small', {}, 'Esqueceu de marcar? Coloca aqui.')), timeIn('bed', '')));
+    return el('div', { class: 'card sleep-card' + (bedOk(s) ? ' ok' : '') }, el('div', { class: 'sleep-row' },
+      el('span', { class: 'sleep-ic' }, '☀️'),
+      el('span', { class: 'grow' }, el('b', {}, h ? `Você dormiu ${fmtH(h)}` : s.bed ? `Deitou às ${s.bed}` : 'Bom dia!'),
+        el('small', {}, s.wake ? `Acordou às ${s.wake}` : 'Marque quando levantar pra ver quantas horas dormiu.')),
+      s.wake ? timeIn('wake', s.wake) : el('button', { class: 'btn', type: 'button', onclick: () => logSleep('wake') }, 'Acordei')));
+  }
+  return null;
+}
+function sleepBoard() {
+  const days = Array.from({ length: 7 }, (_, i) => daysAgo(7 - i));
+  const rows = days.map((d) => { const k = dateKey(d); const s = (state.sleep || {})[k]; return { d, s, h: sleepHours(s), ok: bedOk(s) }; });
+  const hs = rows.filter((r) => r.h).map((r) => r.h);
+  const avg = hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : null;
+  const okN = rows.filter((r) => r.ok).length;
+  return el('div', { class: 'card sleep-board' },
+    el('div', { class: 'card-head' }, el('h2', {}, '😴 Placar de sono'), el('span', { class: 'muted small' }, `${okN} de 7 até 00:30`)),
+    el('div', { class: 'sleep-bars' }, rows.map((r) => {
+      const label = r.d.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3);
+      const mins = r.s && r.s.bed ? bedMin(r.s.bed) : null; // 21:00 (1260) a 03:00 (1620)
+      const pos = mins != null ? Math.max(0, Math.min(100, ((mins - 1260) / 360) * 100)) : null;
+      return el('div', { class: 'sleep-col' + (r.ok ? ' ok' : mins != null ? ' late' : '') },
+        el('div', { class: 'sleep-track' }, el('i', { class: 'sleep-goal' }), pos != null ? el('b', { style: `top:${pos}%` }, r.s.bed) : el('small', {}, '—')),
+        el('small', {}, r.h ? fmtH(r.h) : ''), el('span', {}, label));
+    })),
+    el('p', { class: 'muted small' }, (avg ? `Média: ${fmtH(avg)} por noite. ` : '') + 'A linha é 00:30. Ponto acima dela = deitou antes. Cada noite assim (seg a sex) tira 1 de vida da Coruja.'));
+}
+
+// ---------- Rival fantasma: você contra você da semana passada ----------
+function ghostRace(g) {
+  const now = new Date();
+  const today = new Date(todayKey() + 'T12:00:00');
+  const dow = (today.getDay() + 6) % 7;
+  const frac = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 18)); // o fantasma de hoje anda com o relógio
+  let me = 0, ghost = 0;
+  for (let i = 0; i <= dow; i++) {
+    const a = new Date(today); a.setDate(a.getDate() - dow + i);
+    const b = new Date(a); b.setDate(b.getDate() - 7);
+    me += g.daily[dateKey(a)] || 0;
+    ghost += (g.daily[dateKey(b)] || 0) * (i === dow ? frac : 1);
+  }
+  return { me: Math.round(me), ghost: Math.round(ghost), dow };
+}
+function ghostCard(g) {
+  const r = ghostRace(g);
+  if (!r.ghost && !r.me) return null;
+  const max = Math.max(r.me, r.ghost, 1);
+  const lead = r.me - r.ghost;
+  const DAYS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+  return el('div', { class: 'card ghost-card' + (lead >= 0 ? ' win' : ' lose') },
+    el('div', { class: 'card-head' }, el('h2', {}, '👻 Rival fantasma'), el('span', { class: 'muted small' }, `seg até ${DAYS[r.dow]}, no mesmo horário`)),
+    el('div', { class: 'race' },
+      el('div', { class: 'lane me' }, el('span', { class: 'lane-name' }, 'Você'), el('div', { class: 'lane-track' }, el('i', { style: `width:${(r.me / max) * 100}%` }), el('span', { class: 'runner', style: `left:${(r.me / max) * 100}%` }, '🏃')), el('b', {}, r.me.toLocaleString('pt-BR'))),
+      el('div', { class: 'lane ghost' }, el('span', { class: 'lane-name' }, 'Você de 7 dias atrás'), el('div', { class: 'lane-track' }, el('i', { style: `width:${(r.ghost / max) * 100}%` }), el('span', { class: 'runner', style: `left:${(r.ghost / max) * 100}%` }, '👻')), el('b', {}, r.ghost.toLocaleString('pt-BR')))),
+    el('p', { class: 'small' }, lead >= 0 ? `Você está ${lead.toLocaleString('pt-BR')} XP na frente. Não deixa ele encostar!` : `O fantasma está ${(-lead).toLocaleString('pt-BR')} XP na frente. Uma tarefa vale +${XP.task}, uma missão +${XP.mission}.`));
+}
+
+// ---------- Trilha de renda extra como chefão ----------
+function trafProgress() {
+  try {
+    const total = TRAFEGO.reduce((a, w) => a + w.k.length, 0);
+    const done = TRAFEGO.reduce((a, _, w) => a + trackWeekDone(TRAFEGO, state.study || {}, trafKey, w), 0);
+    return { total, done, left: Math.max(0, total - done) };
+  } catch (e) { return { total: 0, done: 0, left: 1 }; }
+}
+
+// ---------- Gastos do dia a dia (área privada das finanças) ----------
+const SPEND_CATS = [['comida', '🍔', 'Comida fora'], ['mercado', '🛒', 'Mercado'], ['transporte', '⛽', 'Transporte'], ['casa', '🏠', 'Casa e contas'],
+  ['saude', '💊', 'Saúde'], ['lazer', '🎮', 'Lazer'], ['cuidados', '🧴', 'Roupa e cuidados'], ['assinatura', '📱', 'Assinaturas'], ['presente', '🎁', 'Presentes'], ['outros', '📦', 'Outros']];
+const CAT = Object.fromEntries(SPEND_CATS.map(([id, ic, n]) => [id, { ic, n }]));
+const PAYS = [['pix', 'Pix/débito'], ['credito', 'Crédito'], ['vale', 'Vale'], ['dinheiro', 'Dinheiro']];
+const spends = () => ((fin && fin.spend) || []);
+const spendOn = (k) => spends().filter((x) => x.d === k);
+const sumV = (arr) => arr.reduce((s, x) => s + (+x.v || 0), 0);
+function dailyAllowance() {
+  const buf = fin && fin.buffer && +fin.buffer.amount ? fin.buffer : null;
+  if (!buf || !buf.until) return null;
+  const days = Math.max(1, Math.round((new Date(buf.until + 'T12:00:00') - new Date((buf.from || todayKey()) + 'T12:00:00')) / 86400000));
+  return +buf.amount / days;
+}
+// moeda: dia já fechado em que você anotou (ou marcou "não gastei") e não teve gasto por vontade
+function spendCoins() {
+  if (!fin) return [];
+  const list = spends();
+  const marked = new Set([...list.map((x) => x.d), ...Object.keys(fin.noSpend || {})]);
+  const today = todayKey();
+  return [...marked].filter((k) => k < today && !list.some((x) => x.d === k && x.w)).sort();
+}
+function spendReady() {
+  if (fin) return true;
+  if (finRef && finStatus === 'empty') { fin = {}; return true; }
+  toast(finStatus === 'loading' ? 'Carregando suas finanças, tenta de novo em instantes.' : 'As finanças só funcionam dentro da sua conta do Claude.');
+  return false;
+}
+function openSpendSheet() {
+  if (!spendReady()) return;
+  $('#spend-sheet')?.remove();
+  let cat = null, want = 0, pay = 'pix';
+  const amt = el('input', { class: 'spend-amt', inputmode: 'decimal', placeholder: '0,00', 'aria-label': 'Valor do gasto' });
+  const note = el('input', { placeholder: 'O que foi? (opcional)', 'aria-label': 'Descrição', maxlength: '60' });
+  const cats = el('div', { class: 'spend-cats' });
+  const drawCats = () => { cats.innerHTML = ''; SPEND_CATS.forEach(([id, ic, n]) => cats.append(el('button', { type: 'button', class: 'spend-cat' + (cat === id ? ' on' : ''), onclick: () => { cat = id; drawCats(); sfx('menu'); } }, el('span', {}, ic), el('small', {}, n)))); };
+  const wantRow = el('div', { class: 'seg' });
+  const drawWant = () => { wantRow.innerHTML = ''; [[0, '✅ Precisava'], [1, '😋 Foi vontade']].forEach(([v, t]) => wantRow.append(el('button', { type: 'button', class: want === v ? 'on' : '', onclick: () => { want = v; drawWant(); } }, t))); };
+  const payRow = el('div', { class: 'seg small' });
+  const drawPay = () => { payRow.innerHTML = ''; PAYS.forEach(([v, t]) => payRow.append(el('button', { type: 'button', class: pay === v ? 'on' : '', onclick: () => { pay = v; drawPay(); } }, t))); };
+  drawCats(); drawWant(); drawPay();
+  const close = () => box.remove();
+  const box = el('div', { class: 'gmenu', id: 'spend-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Anotar gasto', onclick: (e) => { if (e.target === box) close(); } },
+    el('form', { class: 'gmenu-sheet spend-form', onsubmit: (e) => {
+      e.preventDefault();
+      const v = parseMoney(amt.value);
+      if (!Number.isFinite(v) || v <= 0) { toast('Digite o valor, por exemplo 12,50'); amt.focus(); return; }
+      if (!cat) { toast('Escolha o tipo do gasto'); return; }
+      const now = new Date();
+      fin.spend = [...spends(), { id: uid(), d: todayKey(), t: hm(now), v: Math.round(v * 100) / 100, c: cat, w: want, p: pay, ...(note.value.trim() ? { n: note.value.trim().slice(0, 60) } : {}) }];
+      if (fin.noSpend) delete fin.noSpend[todayKey()];
+      saveFin(); close(); renderAll();
+      fxBurst(lastPt.x, lastPt.y, 10, ['#4ade80', '#fde68a', '#fff']); fxFly(`+${XP.spendLog} XP`, lastPt.x, lastPt.y); sfx('pop'); buzz(15);
+      const allow = dailyAllowance(), tot = sumV(spendOn(todayKey()));
+      toast(allow && tot > allow ? `Anotado. Hoje já foi ${brl(tot)}, acima da folga de ${brl(allow)} por dia.` : `Anotado: ${brl(v)} ✓`);
+    } },
+      el('b', { class: 'gmenu-title' }, 'ANOTAR GASTO'),
+      el('label', { class: 'spend-amt-wrap' }, el('span', {}, 'R$'), amt),
+      cats, wantRow, payRow, note,
+      el('button', { class: 'btn', type: 'submit' }, 'Salvar gasto')));
+  document.body.append(box);
+  setTimeout(() => amt.focus(), 60);
+}
+function markNoSpend() {
+  if (!spendReady()) return;
+  fin.noSpend = { ...(fin.noSpend || {}), [todayKey()]: true };
+  saveFin(); renderAll(); sfx('tick'); toast('Dia sem gasto anotado ✓ Amanhã vira moeda 🪙');
+}
+function spendTodayCard() {
+  if (!IN_CLAUDE && !fin) return null;
+  const k = todayKey();
+  const list = spendOn(k);
+  const tot = sumV(list);
+  const allow = fin ? dailyAllowance() : null;
+  const no = fin && fin.noSpend && fin.noSpend[k];
+  return el('div', { class: 'card spend-today' },
+    el('div', { class: 'water-top' },
+      el('b', {}, '💸 Gastos de hoje'),
+      el('span', { class: 'muted small' }, list.length ? `${brl(tot)}${allow ? ` de ${brl(allow)}` : ''}` : no ? 'nada hoje 🪙' : 'nada anotado'),
+      el('div', { class: 'water-btns' }, el('button', { class: 'btn', type: 'button', onclick: openSpendSheet }, '+ gasto'))),
+    allow && list.length ? el('div', { class: 'fin-bar spend-bar' + (tot > allow ? ' over' : '') }, el('div', { style: `width:${Math.min(100, (tot / allow) * 100)}%` })) : null,
+    el('div', { class: 'row spend-links' },
+      !list.length && !no ? el('button', { class: 'undo', type: 'button', onclick: markNoSpend }, 'Hoje não gastei nada') : null,
+      el('button', { class: 'undo', type: 'button', onclick: () => show('gastos') }, 'Ver análise →')));
+}
+const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function spendStats(list) {
+  const byCat = {}, byWd = Array(7).fill(0), byPart = { 'Manhã (até 12h)': 0, 'Tarde (12h–18h)': 0, 'Noite (18h–23h)': 0, 'Madrugada': 0 }, byPay = {};
+  let want = 0, small = 0, smallN = 0;
+  for (const x of list) {
+    const v = +x.v || 0;
+    byCat[x.c] = byCat[x.c] || { v: 0, n: 0 }; byCat[x.c].v += v; byCat[x.c].n++;
+    byWd[new Date(x.d + 'T12:00:00').getDay()] += v;
+    const h = +String(x.t || '12').slice(0, 2);
+    byPart[h < 5 ? 'Madrugada' : h < 12 ? 'Manhã (até 12h)' : h < 18 ? 'Tarde (12h–18h)' : h < 23 ? 'Noite (18h–23h)' : 'Madrugada'] += v;
+    byPay[x.p || 'pix'] = (byPay[x.p || 'pix'] || 0) + v;
+    if (x.w) want += v;
+    if (v <= 20) { small += v; smallN++; }
+  }
+  return { total: sumV(list), n: list.length, byCat, byWd, byPart, byPay, want, small, smallN };
+}
+function spendInsights(list, monthDays) {
+  const s = spendStats(list);
+  const out = [];
+  if (s.n < 5) return ['Anote pelo menos 5 gastos pra eu começar a ler o seu estilo. Quanto mais anotar, melhor a análise.'];
+  const cats = Object.entries(s.byCat).sort((a, b) => b[1].v - a[1].v);
+  const [tc, tv] = cats[0];
+  out.push(`${CAT[tc].ic} ${CAT[tc].n} é onde mais vai dinheiro: ${brl(tv.v)} (${Math.round((tv.v / s.total) * 100)}%) em ${tv.n} vez${tv.n > 1 ? 'es' : ''}, média de ${brl(tv.v / tv.n)}.`);
+  if (s.want > 0) out.push(`😋 ${Math.round((s.want / s.total) * 100)}% foi por vontade (${brl(s.want)}). Cortar metade disso põe uns ${brl((s.want / 2) * (30 / Math.max(1, monthDays)))} por mês na reserva.`);
+  if (s.smallN >= 5) out.push(`🕳️ Vazamento: ${s.smallN} gastos pequenos (até R$ 20) somam ${brl(s.small)}. É o tipo de gasto que some sem perceber.`);
+  const wd = s.byWd.map((v, i) => [i, v]).sort((a, b) => b[1] - a[1])[0];
+  if (wd[1] > 0) out.push(`📅 Seu dia mais caro é ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][wd[0]]}: ${brl(wd[1])} no período.`);
+  const part = Object.entries(s.byPart).sort((a, b) => b[1] - a[1])[0];
+  if (part[1] > 0) out.push(`🕐 ${part[0].replace(/ \(.*\)/, '')} é quando você mais gasta (${Math.round((part[1] / s.total) * 100)}%).`);
+  const food = s.byCat.comida;
+  if (food && food.n >= 4) out.push(`🍱 Comida fora ${food.n} vezes, média de ${brl(food.v / food.n)}. Trocar 3 por semana por marmita ou lanche de casa economiza uns ${brl((food.v / food.n) * 3 * 4)} por mês.`);
+  if (s.byPay.credito && s.byPay.credito / s.total > 0.3) out.push(`💳 ${Math.round((s.byPay.credito / s.total) * 100)}% no crédito. Cuidado: é dinheiro do mês que vem.`);
+  const allow = dailyAllowance();
+  if (allow && monthDays) { const pace = s.total / monthDays; out.push(pace > allow ? `⚠️ No ritmo atual você gasta ${brl(pace)} por dia, acima da folga de ${brl(allow)}.` : `✅ Ritmo de ${brl(pace)} por dia, dentro da folga de ${brl(allow)}.`); }
+  return out;
+}
+let aiBusy = false;
+async function askSpendAI(btn, out) {
+  if (aiBusy) return;
+  let sample = null;
+  try { sample = await window.claude.use('sample'); } catch (e) { sample = null; }
+  if (!sample) { toast('A análise do Claude não está disponível aqui.'); return; }
+  aiBusy = true; btn.disabled = true; out.hidden = false; out.textContent = 'Pensando…';
+  const mk = monthKey();
+  const list = spends().filter((x) => x.d.startsWith(mk));
+  const prev = spends().filter((x) => x.d < mk + '-01' && x.d >= dateKey(daysAgo(60)));
+  const st = spendStats(list);
+  const data = {
+    mes: mk, dias_do_mes_ate_hoje: +todayKey().slice(8, 10), folga_por_dia: dailyAllowance(),
+    total: st.total, gastos: st.n, por_categoria: Object.fromEntries(Object.entries(st.byCat).map(([c, v]) => [CAT[c] ? CAT[c].n : c, { total: Math.round(v.v * 100) / 100, vezes: v.n }])),
+    por_vontade: Math.round(st.want * 100) / 100, por_dia_da_semana: Object.fromEntries(st.byWd.map((v, i) => [WD[i], Math.round(v * 100) / 100])),
+    por_periodo: st.byPart, por_pagamento: st.byPay, pequenos_ate_20: { total: st.small, vezes: st.smallN },
+    ultimos_gastos: list.slice(-40).map((x) => ({ dia: x.d, hora: x.t, valor: x.v, tipo: CAT[x.c] ? CAT[x.c].n : x.c, vontade: !!x.w, pagamento: x.p, obs: x.n || '' })),
+    total_dos_2_meses_anteriores: Math.round(sumV(prev) * 100) / 100,
+  };
+  const prompt = `Você é um coach financeiro direto e amigável, falando português do Brasil, para um rapaz de Manaus que está limpando o nome, montando uma reserva de emergência e quer gastar melhor. Analise os gastos do dia a dia dele (JSON abaixo, valores em reais) e responda em texto simples, sem markdown, em no máximo 170 palavras, com:\n1) O estilo de gasto dele em 2 frases (o padrão que aparece nos dados).\n2) Três ações concretas pra semana que vem, cada uma com quanto ela economiza por mês.\n3) Um desafio da semana, curto, em tom de jogo.\nUse só os números do JSON e não invente gastos.\n\n${JSON.stringify(data)}`;
+  try {
+    const r = await sample(prompt, { onText: ({ text }) => { out.textContent = text; } });
+    out.textContent = r.text;
+    fin.spendAI = { at: todayKey(), text: r.text.slice(0, 2000) };
+    saveFin();
+  } catch (e) {
+    out.textContent = e && e.code === 'not_granted' ? 'Sem permissão para pedir a análise ao Claude.' : e && e.code === 'rate_limited' ? 'Muitos pedidos agora. Tenta de novo daqui a pouco.' : 'Não consegui analisar agora. Tenta de novo em instantes.';
+  }
+  aiBusy = false; btn.disabled = false;
+}
+function renderGastos() {
+  const box = $('#gastos');
+  if (!box) return;
+  box.innerHTML = '';
+  box.append(el('div', { class: 'arena-head' }, el('h2', {}, '💸 Gastos'), el('small', { class: 'muted' }, 'Anote cada gasto, até a bala do posto. O app lê o seu jeito de gastar.')));
+  if (!fin) {
+    box.append(el('div', { class: 'card empty' }, finStatus === 'loading' ? 'Carregando suas finanças…' : finStatus === 'empty' ? 'Toque em + gasto pra começar.' : 'Os gastos só aparecem dentro da sua conta do Claude.'));
+    if (finStatus === 'empty') box.append(el('button', { class: 'btn', type: 'button', style: 'width:100%', onclick: openSpendSheet }, '+ Anotar gasto'));
+    return;
+  }
+  const k = todayKey(), mk = monthKey();
+  const today = spendOn(k);
+  const allow = dailyAllowance();
+  const del = (x) => { fin.spend = spends().filter((y) => y.id !== x.id); saveFin(); renderAll(); sfx('undo'); toast('Gasto apagado'); };
+  const row = (x) => el('li', { class: 'spend-row' },
+    el('span', { class: 'spend-ic' }, (CAT[x.c] || CAT.outros).ic),
+    el('span', { class: 'grow' }, el('b', {}, x.n || (CAT[x.c] || CAT.outros).n), el('small', {}, `${x.t || ''}${x.w ? ' · 😋 vontade' : ''}${x.p === 'credito' ? ' · crédito' : x.p === 'vale' ? ' · vale' : ''}`)),
+    el('b', {}, brl(x.v)),
+    el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Apagar gasto', onclick: () => del(x) }, '×'));
+  // hoje
+  const tot = sumV(today);
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, 'Hoje'), el('b', { class: allow && tot > allow ? 'neg' : '' }, brl(tot))),
+    allow ? el('div', { class: 'fin-bar spend-bar' + (tot > allow ? ' over' : '') }, el('div', { style: `width:${Math.min(100, (tot / allow) * 100)}%` })) : null,
+    allow ? el('p', { class: 'muted small' }, tot > allow ? `Passou ${brl(tot - allow)} da folga de ${brl(allow)} por dia.` : `Ainda cabem ${brl(allow - tot)} na folga de hoje.`) : null,
+    today.length ? el('ul', { class: 'spend-list' }, [...today].reverse().map(row)) : el('p', { class: 'muted small' }, fin.noSpend && fin.noSpend[k] ? 'Marcado: hoje não gastou nada 🪙' : 'Nada anotado hoje.'),
+    el('div', { class: 'row' },
+      el('button', { class: 'btn grow', type: 'button', onclick: openSpendSheet }, '+ Anotar gasto'),
+      !today.length && !(fin.noSpend && fin.noSpend[k]) ? el('button', { class: 'btn ghost grow', type: 'button', onclick: markNoSpend }, 'Não gastei') : null)));
+  // moedas
+  const coins = spendCoins();
+  box.append(el('div', { class: 'card coin-card' },
+    el('div', { class: 'card-head' }, el('h2', {}, '🪙 Mesada do jogo'), el('b', {}, `${coins.length} moeda${coins.length === 1 ? '' : 's'}`)),
+    el('p', { class: 'muted small' }, `Cada dia fechado em que você anotou tudo (ou marcou "não gastei") sem nenhum gasto por vontade vira 1 moeda: +${XP.coin} XP em Riqueza.`),
+    el('div', { class: 'coins' }, Array.from({ length: 7 }, (_, i) => { const d = dateKey(daysAgo(7 - i)); return el('span', { class: coins.includes(d) ? 'on' : '', title: d }, coins.includes(d) ? '🪙' : '·'); }))));
+  // semana
+  const week = Array.from({ length: 7 }, (_, i) => { const d = daysAgo(6 - i); const kk = dateKey(d); return { d, v: sumV(spendOn(kk)), w: sumV(spendOn(kk).filter((x) => x.w)) }; });
+  const wmax = Math.max(allow || 0, ...week.map((x) => x.v), 1);
+  box.append(el('div', { class: 'card' },
+    el('div', { class: 'card-head' }, el('h2', {}, 'Últimos 7 dias'), el('b', {}, brl(sumV(week.map((x) => ({ v: x.v })))))),
+    el('div', { class: 'bars spend-week' }, allow ? el('i', { class: 'allow-line', style: `bottom:${(allow / wmax) * 100}%` }) : null, week.map((x) => el('div', { class: 'bar' },
+      el('small', {}, x.v ? String(Math.round(x.v)) : ''),
+      el('div', { class: 'fill', style: `height:${(x.v / wmax) * 100}%` }, x.w ? el('i', { style: `height:${(x.w / Math.max(x.v, 1)) * 100}%` }) : null),
+      el('small', {}, WD[x.d.getDay()])))),
+    el('p', { class: 'muted small' }, (allow ? 'A linha é a folga por dia. ' : '') + 'A parte rosa de cada barra é o que foi por vontade.')));
+  // mês
+  const month = spends().filter((x) => x.d.startsWith(mk));
+  const st = spendStats(month);
+  const md = +k.slice(8, 10);
+  if (month.length) {
+    const cats = Object.entries(st.byCat).sort((a, b) => b[1].v - a[1].v);
+    box.append(el('div', { class: 'card' },
+      el('div', { class: 'card-head' }, el('h2', {}, `Mês de ${new Date(k + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long' })}`), el('b', {}, brl(st.total))),
+      el('div', { class: 'need-split' }, el('i', { style: `width:${((st.total - st.want) / st.total) * 100}%` }), el('b', { style: `width:${(st.want / st.total) * 100}%` })),
+      el('p', { class: 'small' }, `✅ Precisava: ${brl(st.total - st.want)} · 😋 Vontade: ${brl(st.want)}`),
+      el('ul', { class: 'cat-bars' }, cats.map(([c, v]) => el('li', {},
+        el('span', {}, `${(CAT[c] || CAT.outros).ic} ${(CAT[c] || CAT.outros).n}`), el('b', {}, brl(v.v)),
+        el('div', { class: 'track' }, el('div', { style: `width:${(v.v / cats[0][1].v) * 100}%` })))))));
+  }
+  // estilo
+  const recent = spends().filter((x) => x.d >= dateKey(daysAgo(29)));
+  const firstD = recent.length ? recent.map((x) => x.d).sort()[0] : k;
+  const span = Math.max(1, Math.round((new Date(k + 'T12:00:00') - new Date(firstD + 'T12:00:00')) / 86400000) + 1);
+  const aiOut = el('p', { class: 'ai-out', hidden: !fin.spendAI }, fin.spendAI ? fin.spendAI.text : '');
+  const aiBtn = el('button', { class: 'btn', type: 'button', style: 'width:100%' }, fin.spendAI ? '🧠 Analisar de novo com o Claude' : '🧠 Pedir análise ao Claude');
+  aiBtn.addEventListener('click', () => askSpendAI(aiBtn, aiOut));
+  box.append(el('div', { class: 'card style-card' },
+    el('h2', {}, '🔎 Seu estilo de gasto'),
+    el('ul', { class: 'insights' }, spendInsights(recent, span).map((t) => el('li', {}, t))),
+    recent.length >= 5 ? aiBtn : null,
+    fin.spendAI ? el('small', { class: 'muted' }, `Última análise: ${fin.spendAI.at.split('-').reverse().join('/')}`) : null,
+    aiOut,
+    el('p', { class: 'muted small' }, 'Na revisão de segunda eu também leio os seus gastos e ajusto o plano.')));
+  // histórico
+  const past = spends().filter((x) => x.d < k && x.d >= dateKey(daysAgo(30)));
+  if (past.length) {
+    const byDay = {};
+    past.forEach((x) => { (byDay[x.d] = byDay[x.d] || []).push(x); });
+    box.append(el('details', { class: 'card fold' }, el('summary', {}, el('h2', {}, 'Histórico (30 dias)')),
+      Object.keys(byDay).sort().reverse().map((d) => el('div', {},
+        el('h3', { class: 'period' }, new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }), el('span', { class: 'pc' }, brl(sumV(byDay[d])))),
+        el('ul', { class: 'spend-list' }, byDay[d].map(row))))));
+  }
+}
+
+// ---------- Linha do tempo das dívidas ----------
+function debtTimeline(debts, sobra) {
+  const open = debts.filter((d) => !d.paid).sort((a, b) => (+a.offer || 0) - (+b.offer || 0));
+  if (!open.length) return null;
+  const pace = +fin.debtPace || (sobra > 0 ? Math.round(sobra) : 0);
+  const inp = el('input', { inputmode: 'decimal', placeholder: 'R$ por mês', 'aria-label': 'Quanto por mês dá pra separar para as dívidas' });
+  inp.value = fin.debtPace ? String(fin.debtPace).replace('.', ',') : '';
+  const form = el('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const v = parseMoney(inp.value); if (!Number.isFinite(v) || v <= 0) { toast('Digite só o valor, por exemplo 300'); return; } fin.debtPace = v; saveFin(); renderFinance(); toast('Ritmo atualizado ✓'); } },
+    inp, el('button', { class: 'btn', type: 'submit' }, 'Usar'));
+  if (!pace) return el('div', { class: 'card' }, el('h2', {}, '📅 Quando o nome fica limpo'), el('p', { class: 'small' }, 'Quanto por mês dá pra separar pras dívidas?'), form);
+  let acc = 0;
+  const base = new Date(todayKey().slice(0, 7) + '-15T12:00:00');
+  const steps = open.map((d) => { acc += +d.offer || 0; const m = Math.max(0, Math.ceil(acc / pace) - 1); const when = new Date(base); when.setMonth(when.getMonth() + m); return { d, when }; });
+  const fmt = (dt) => dt.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '');
+  return el('div', { class: 'card debt-time' },
+    el('h2', {}, '📅 Quando o nome fica limpo'),
+    el('p', { class: 'small' }, `Separando ${brl(pace)} por mês${fin.debtPace ? '' : ' (a sobra do mês)'}, pagando da menor para a maior:`),
+    el('ol', { class: 'timeline' }, steps.map(({ d, when }) => el('li', {}, el('b', {}, fmt(when)), el('span', {}, `${d.name} · ${brl(d.offer)}`))),
+      el('li', { class: 'end' }, el('b', {}, fmt(steps[steps.length - 1].when)), el('span', {}, '🧼 Nome limpo!'))),
+    el('p', { class: 'muted small' }, 'É uma estimativa: as ofertas mudam. Mude o valor por mês se der pra separar mais ou menos.'), form);
+}
+
+// ---------- Treino: recorde na hora e contagem do descanso ----------
+function bestKgBefore(name) {
+  let best = 0;
+  for (const [k, day] of Object.entries(state.sets || {})) {
+    const w = workoutFor(k);
+    for (const [i, rows] of Object.entries(day)) {
+      if (String(i).endsWith('w')) continue;
+      const ex = w.ex[+i];
+      if (ex && ex[0] === name) for (const r of rows) if (r.kg != null && r.kg > best) best = r.kg;
+    }
+  }
+  return best;
+}
+function recordFlash(name, kg, prev) {
+  $('#rec-flash')?.remove();
+  const b = el('div', { class: 'rec-flash', id: 'rec-flash', role: 'status' },
+    el('small', {}, 'NOVO RECORDE!'), el('b', {}, `${fmtKg(kg)} kg`), el('span', {}, `${name.replace(/\s*\(.*\)$/, '')} · antes ${fmtKg(prev)} kg`));
+  document.body.append(b);
+  fanfare(); buzz([60, 40, 120]);
+  fxBurst(innerWidth / 2, innerHeight / 2, 24, ['#fbbf24', '#fde68a', '#fff', '#f97316']);
+  setTimeout(() => b.remove(), 2600);
+}
+
+// ---------- Retrospectiva da semana ----------
+function weekRecap(g, mon) {
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon + 'T12:00:00'); d.setDate(d.getDate() + i); return dateKey(d); });
+  const pm = new Date(mon + 'T12:00:00'); pm.setDate(pm.getDate() - 7);
+  const xp = days.reduce((s, k) => s + (g.daily[k] || 0), 0);
+  const prevXp = g.weekXp[dateKey(pm)] || 0;
+  const info = days.map((k) => g.dayInfo[k] || {});
+  const nightsOk = days.slice(0, 5).filter((k) => bedOk((state.sleep || {})[k])).length;
+  const hrs = days.map((k) => sleepHours((state.sleep || {})[k])).filter(Boolean);
+  const sp = spends().filter((x) => days.includes(x.d));
+  return {
+    mon, xp, prevXp, workouts: info.filter((x) => x.workout).length, records: info.reduce((s, x) => s + (x.records || 0), 0),
+    missions: info.reduce((s, x) => s + (x.missions || 0), 0), nightsOk, sleepAvg: hrs.length ? hrs.reduce((a, b) => a + b, 0) / hrs.length : null,
+    water: days.filter((k) => (state.water[k] || 0) >= state.waterGoal).length, spend: sumV(sp), want: sumV(sp.filter((x) => x.w)), spendN: sp.length,
+  };
+}
+function showRetro(mon) {
+  const g = gameStats();
+  const r = weekRecap(g, mon);
+  const end = new Date(mon + 'T12:00:00'); end.setDate(end.getDate() + 6);
+  const fmt = (d) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+  const slides = [
+    ['🎬', 'Sua semana', `${fmt(new Date(mon + 'T12:00:00'))} a ${fmt(end)}`, 'Bora ver como foi.'],
+    ['⚡', `${r.xp.toLocaleString('pt-BR')} XP`, 'ganhos na semana', r.prevXp ? (r.xp >= r.prevXp ? `👻 Você venceu o fantasma por ${(r.xp - r.prevXp).toLocaleString('pt-BR')} XP!` : `👻 O fantasma ganhou por ${(r.prevXp - r.xp).toLocaleString('pt-BR')} XP. Revanche essa semana.`) : 'Primeira semana no placar.'],
+    ['🏋️', `${r.workouts} treino${r.workouts === 1 ? '' : 's'}`, r.records ? `e ${r.records} recorde${r.records > 1 ? 's' : ''} de carga 🏆` : 'completos', r.workouts >= 6 ? 'Semana cheia: a Preguiça caiu!' : `Faltaram ${Math.max(0, 6 - r.workouts)} pra derrubar a Preguiça.`],
+    ['😴', `${r.nightsOk} de 5 noites`, 'dormindo até 00:30', r.sleepAvg ? `Média de ${fmtH(r.sleepAvg)} por noite.` : 'Marque "Fui dormir" pra ver suas horas de sono.'],
+    ['🎯', `${r.missions} missões`, `e ${r.water} dia${r.water === 1 ? '' : 's'} com a meta de água`, r.missions >= 15 ? 'Caçador de missões!' : 'Cada missão vale +50 XP.'],
+    ['💸', r.spendN ? brl(r.spend) : 'Sem gastos anotados', r.spendN ? `em ${r.spendN} gasto${r.spendN > 1 ? 's' : ''} anotado${r.spendN > 1 ? 's' : ''}` : 'na semana', r.spendN ? (r.want ? `😋 ${brl(r.want)} foi por vontade.` : 'Nenhum gasto por vontade. Respeito! 🪙') : 'Anote seus gastos pra eu ler o seu estilo.'],
+    ['🔥', 'Próxima semana', 'os chefões voltam com vida cheia', 'Bora pra cima deles!'],
+  ];
+  $('#retro')?.remove();
+  let i = 0, timer = null;
+  const bars = el('div', { class: 'retro-bars' }, slides.map(() => el('i', {}, el('i'))));
+  const stage = el('div', { class: 'retro-stage' });
+  const close = () => { clearTimeout(timer); box.remove(); };
+  const go = (n) => {
+    if (n >= slides.length) { close(); return; }
+    i = Math.max(0, n);
+    [...bars.children].forEach((b, j) => { b.className = j < i ? 'done' : j === i ? 'now' : ''; });
+    const [ic, big, sub, foot] = slides[i];
+    stage.innerHTML = '';
+    stage.append(el('span', { class: 'retro-ic' }, ic), el('b', { class: 'retro-big' }, big), el('span', { class: 'retro-sub' }, sub), el('p', { class: 'retro-foot' }, foot));
+    sfx('menu');
+    clearTimeout(timer); timer = setTimeout(() => go(i + 1), 4200);
+  };
+  const box = el('div', { class: 'retro', id: 'retro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Retrospectiva da semana' },
+    bars,
+    el('button', { class: 'retro-x', type: 'button', 'aria-label': 'Fechar', onclick: close }, '×'),
+    stage,
+    el('small', { class: 'retro-hint' }, 'toque pra avançar · tira um print pra postar'));
+  box.addEventListener('click', (e) => { if (e.target.closest('.retro-x')) return; go(e.clientX < innerWidth * 0.3 ? i - 1 : i + 1); });
+  document.body.append(box);
+  go(0);
+}
+function retroMonday() {
+  const d = new Date(todayKey() + 'T12:00:00');
+  const dow = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - dow - (dow <= 1 ? 7 : 0)); // seg/ter: semana passada; depois, a semana atual
+  return dateKey(d);
 }
 
 // ---------- Modo Jogo: HUD, base, arena, tela de início e efeitos ----------
@@ -6294,6 +6925,7 @@ function sfx(type) {
     else if (type === 'ko') { noise(0.5, 0.3); tone(420, 0, 0.7, 'sawtooth', 0.14, 40); }
     else if (type === 'taunt') { tone(240, 0, 0.12, 'triangle', 0.09, 200); tone(190, 0.14, 0.18, 'triangle', 0.09, 150); }
     else if (type === 'menu') tone(660, 0, 0.06, 'square', 0.05);
+    else if (type === 'count') tone(990, 0, 0.09, 'square', 0.12);
   } catch (e) { /* sem som */ }
 }
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* sem vibração */ } }
@@ -6319,11 +6951,12 @@ function renderHud(g) {
     el('div', { class: 'hud-stats' },
       el('button', { type: 'button', class: 'hud-stat', 'aria-label': `Energia do dia ${pct}%`, onclick: () => show('hoje') }, el('span', {}, '⚡'), el('b', {}, `${pct}%`), el('i', { class: 'hud-mini' }, el('i', { style: `width:${pct}%` }))),
       el('button', { type: 'button', class: 'hud-stat', 'aria-label': `Água ${w} de ${state.waterGoal}`, onclick: () => { show('hoje'); setTimeout(() => $('.water-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } }, el('span', {}, '💧'), el('b', {}, `${w}/${state.waterGoal}`)),
+      el('button', { type: 'button', class: 'hud-stat', 'aria-label': 'Gastos de hoje', onclick: () => openSpendSheet() }, el('span', {}, '💸'), el('b', {}, fin ? `${Math.round(sumV(spendOn(todayKey())))}` : '–')),
       el('button', { type: 'button', class: 'hud-stat', 'aria-label': 'Missões de hoje', onclick: () => { show('hoje'); setTimeout(() => $('#missions')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } }, el('span', {}, '🎯'), el('b', {}, `${ms.filter((m) => m.done).length}/${ms.length}`))));
 }
 
 // menu de jogo embaixo
-const MENU_VIEWS = ['financas', 'espanha', 'estudo', 'dicas'];
+const MENU_VIEWS = ['gastos', 'financas', 'espanha', 'estudo', 'dicas'];
 const DOCK = [['hoje', '🏠', 'Base'], ['plano', '🏋️', 'Treino'], ['arena', '⚔️', 'Arena'], ['progresso', '🃏', 'Carta'], ['menu', '☰', 'Menu']];
 function renderDock(g) {
   if (!isGame()) { $('#dock')?.remove(); return; }
@@ -6343,7 +6976,7 @@ function openGameMenu() {
   $('#gmenu')?.remove();
   const close = () => box.remove();
   const go = (v) => { close(); show(v); };
-  const items = [['financas', '💰', 'Finanças', 'contas, dívidas e reserva'], ['espanha', '🇪🇸', 'Espanha', 'plano da mudança'], ...(STUDY_ON ? [['estudo', '📚', 'Estudo', 'trilha de tráfego pago']] : []), ['dicas', '💡', 'Dicas', 'mercado, marmitas e lista']];
+  const items = [['gastos', '💸', 'Gastos', 'anotar e ver seu estilo'], ['financas', '💰', 'Finanças', 'contas, dívidas e reserva'], ['espanha', '🇪🇸', 'Espanha', 'plano da mudança'], ...(STUDY_ON ? [['estudo', '📚', 'Estudo', 'trilha de tráfego pago']] : []), ['dicas', '💡', 'Dicas', 'mercado, marmitas e lista']];
   const box = el('div', { class: 'gmenu', id: 'gmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', onclick: (e) => { if (e.target === box) close(); } },
     el('div', { class: 'gmenu-sheet' },
       el('b', { class: 'gmenu-title' }, 'MENU'),
@@ -6391,12 +7024,13 @@ function renderLobby() {
 
 // Arena: o que você fez vira golpe; toque no chefão para bater
 const ARENA_KEY = 'minha-rotina-arena';
-const COUNT_UNITS = ['treino', 'noite', 'dívida'];
+const COUNT_UNITS = ['treino', 'noite', 'dívida', 'tarefa'];
 const TAUNTS = {
   preguica: ['Zzz… treina amanhã 😴', 'O sofá tá tão bom…', 'Só mais 5 minutinhos.', 'Academia fecha cedo hoje, né?'],
   coruja: ['Hoo hoo! Mais um vídeo?', 'Dormir é pra fraco 🦉', 'Leva o celular pra cama, vai…', 'Amanhã você acorda bem…'],
   dragao: ['Meus juros agradecem 🔥', 'Parcela mínima é minha amiga!', 'Esse ouro é meu.', 'Vou crescer 10% ao mês!'],
   barrigao: ['Mais um pastel? 🥟', 'Refri de 2 litros, bora?', 'Cintura? Que cintura?', 'Hoje é dia do lixo!'],
+  cliente: ['Anúncio? Nunca ouvi falar.', 'Meu sobrinho faz de graça 😏', 'Me mostra resultado primeiro!', 'Vou pensar e te aviso…'],
   reserva: ['Ninguém passa pelo cofre!', 'Cadê o depósito do mês?', 'Gastar é mais gostoso.', 'Emergência? Que emergência?'],
 };
 function arenaShown() { try { return JSON.parse(localStorage.getItem(ARENA_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -6514,6 +7148,9 @@ function maybeStartScreen(g) {
       el('button', { type: 'button', class: 'start-go', onclick: () => {
         ensureAudio(); fanfare(); buzz(40);
         box.classList.add('out'); setTimeout(() => box.remove(), 450);
+        const rm = retroMonday();
+        let seenR = null; try { seenR = localStorage.getItem('minha-rotina-retro'); } catch (er) { /* ignora */ }
+        if (new Date().getDay() === 1 && seenR !== rm) { try { localStorage.setItem('minha-rotina-retro', rm); } catch (er) { /* ignora */ } setTimeout(() => showRetro(rm), 700); }
       } }, '▶ JOGAR')));
   document.body.append(box);
 }
