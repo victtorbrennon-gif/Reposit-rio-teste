@@ -9,16 +9,16 @@ X-APPLE-CALENDAR-COLOR:#4F46E5
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
 BEGIN:VEVENT
-UID:rotina-12345-0600-acordar-1-copo-d-agua@minha-rotina
+UID:rotina-12345-0600-acordar-1-copo-d-agua-encher-a-garrafa-1@minha-rotina
 DTSTAMP:20261124T120000Z
 DTSTART:20261123T060000
 DTEND:20261123T061000
 RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
-SUMMARY:Acordar + 1 copo d’água
+SUMMARY:Acordar + 1 copo d’água + encher a garrafa 1
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Acordar + 1 copo d’água
+DESCRIPTION:Acordar + 1 copo d’água + encher a garrafa 1
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
@@ -107,16 +107,16 @@ TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:rotina-12345-1045-espanhol-30-min@minha-rotina
+UID:rotina-12345-1045-espanhol-20-min-passou-da-hora-10-min-no@minha-rotina
 DTSTAMP:20261124T120000Z
 DTSTART:20261123T104500
 DTEND:20261123T105500
 RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
-SUMMARY:Espanhol: 30 min
+SUMMARY:Espanhol: 20 min (passou da hora? 10 min no intervalo das 14h)
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Espanhol: 30 min
+DESCRIPTION:Espanhol: 20 min (passou da hora? 10 min no intervalo das 14h)
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
@@ -140,13 +140,13 @@ DTSTAMP:20261124T120000Z
 DTSTART:20261123T121500
 DTEND:20261123T122500
 RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
-SUMMARY:Mochila: marmita (intervalo das 14h)\, lanche\, gelo\, garrafa\, pr
- otetor
+SUMMARY:Mochila: marmita (intervalo das 14h)\, lanche\, gelo\, garrafa 2\, 
+ protetor
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Mochila: marmita (intervalo das 14h)\, lanche\, gelo\, garrafa\
- , protetor
+DESCRIPTION:Mochila: marmita (intervalo das 14h)\, lanche\, gelo\, garrafa 
+ 2\, protetor
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
@@ -185,11 +185,13 @@ DTSTAMP:20261124T120000Z
 DTSTART:20261123T180000
 DTEND:20261123T181000
 RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
-SUMMARY:Lanche rápido no posto (banana\, ovos ou castanhas)
+SUMMARY:Lanche rápido no posto (banana\, ovos ou castanhas) + começar a g
+ arrafa 3
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Lanche rápido no posto (banana\, ovos ou castanhas)
+DESCRIPTION:Lanche rápido no posto (banana\, ovos ou castanhas) + começar
+  a garrafa 3
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
@@ -218,6 +220,20 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lavar o rosto + hidratante
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:rotina-12345-2245-fechar-o-dia-no-app-marcar-tarde-noite-e@minha-rotina
+DTSTAMP:20261124T120000Z
+DTSTART:20261123T224500
+DTEND:20261123T225500
+RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
+SUMMARY:Fechar o dia no app: marcar tarde\, noite e água (1 min)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Fechar o dia no app: marcar tarde\, noite e água (1 min)
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
@@ -334,30 +350,16 @@ TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:rotina-0-1600-planejar-a-semana-anotar-os-gastos@minha-rotina
+UID:rotina-0-1600-15-min-de-dinheiro-gastos-da-semana-caix@minha-rotina
 DTSTAMP:20261124T120000Z
 DTSTART:20261129T160000
 DTEND:20261129T161000
 RRULE:FREQ=WEEKLY;BYDAY=SU
-SUMMARY:Planejar a semana + anotar os gastos
+SUMMARY:15 min de dinheiro: gastos da semana\, Caixinhas e Finanças
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Planejar a semana + anotar os gastos
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:rotina-0-1800-live-opcional-18h-22h-pra-dormir-cedo@minha-rotina
-DTSTAMP:20261124T120000Z
-DTSTART:20261129T180000
-DTEND:20261129T181000
-RRULE:FREQ=WEEKLY;BYDAY=SU
-SUMMARY:Live (opcional): 18h–22h pra dormir cedo
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Live (opcional): 18h–22h pra dormir cedo
+DESCRIPTION:15 min de dinheiro: gastos da semana\, Caixinhas e Finanças
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

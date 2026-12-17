@@ -737,6 +737,74 @@ html[data-real-glass] :is(.card, .task, .exc, .stat, .skin, .glass-toggle):not([
   -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
 }
 
+/* ---------- jogo: nível, XP, atributos e LEVEL UP ---------- */
+.lvl-chip {
+  position: relative; display: grid; gap: 5px; margin-top: 10px; width: min(100%, 230px);
+  font: inherit; color: var(--hero-text); text-align: left; cursor: pointer;
+  background: rgb(0 0 0 / .28); border: 1px solid rgb(255 255 255 / .16); border-radius: 12px; padding: 7px 10px 8px;
+}
+.lvl-chip:empty { display: none; }
+.lvl-top { display: flex; align-items: center; gap: 4px; font-size: .8rem; white-space: nowrap; }
+.lvl-top b { color: var(--hero-sun); font-size: .9rem; }
+.combo { margin-left: auto; font-size: .72rem; font-weight: 700; color: var(--hero-sun); }
+.xp-bar { height: 6px; border-radius: 999px; background: rgb(127 127 127 / .3); overflow: hidden; }
+.xp-bar div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--hero-sun)); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.lvl-chip .xp-bar { background: rgb(255 255 255 / .18); }
+body:not([data-view="hoje"]) .lvl-chip { margin-top: 6px; padding: 5px 9px 6px; }
+.xp-pop {
+  position: absolute; right: 8px; top: -4px; font-weight: 800; font-size: .85rem; color: var(--hero-sun);
+  text-shadow: 0 1px 6px rgb(0 0 0 / .6); pointer-events: none; animation: xp-pop 1.1s ease-out forwards;
+}
+@keyframes xp-pop { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-22px) scale(1); } }
+
+.game-card { border-color: var(--accent); }
+.game-head { display: flex; gap: 14px; align-items: center; }
+.game-head h2 { margin: 0 0 2px; }
+.game-head p { margin: 0 0 8px; }
+.game-lvl {
+  flex: none; width: 72px; height: 72px; border-radius: 18px; display: grid; place-content: center; text-align: center;
+  background: linear-gradient(160deg, var(--accent), var(--hero-sun)); color: var(--on-accent);
+  box-shadow: 0 6px 20px -6px var(--accent);
+}
+.game-lvl small { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.game-lvl b { font-size: 2rem; line-height: 1; }
+.game-combo { margin: 12px 0 6px; padding: 9px 11px; border-radius: 10px; background: var(--accent-soft); font-size: .85rem; line-height: 1.4; }
+.attrs { display: grid; gap: 10px; margin: 12px 0; }
+.attr-top { display: flex; justify-content: space-between; font-size: .88rem; margin-bottom: 4px; }
+.attr-top b { color: var(--accent); }
+.attr small { display: block; color: var(--muted); font-size: .72rem; margin-top: 3px; }
+.game-rules summary { cursor: pointer; color: var(--accent); font-size: .88rem; margin-top: 4px; }
+
+.levelup {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; overflow: hidden;
+  background: radial-gradient(60% 50% at 50% 45%, color-mix(in srgb, var(--accent) 35%, transparent), rgb(0 0 0 / .82) 70%);
+  animation: lu-fade .3s ease-out;
+}
+.levelup-card {
+  position: relative; z-index: 1; width: 100%; max-width: 320px; text-align: center; display: grid; gap: 6px; justify-items: center;
+  background: var(--card); border: 2px solid var(--accent); border-radius: 24px; padding: 24px 20px 20px;
+  box-shadow: 0 0 60px -10px var(--accent); animation: lu-pop .55s cubic-bezier(.2, 1.4, .4, 1);
+}
+.levelup-card > small { font-weight: 900; text-transform: uppercase; letter-spacing: .2em; color: var(--accent); font-size: .85rem; }
+.levelup-num {
+  font-size: 5.5rem; font-weight: 900; line-height: 1; color: var(--accent);
+  text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 70%, transparent); animation: lu-num 1.2s ease-in-out .4s 2;
+}
+.levelup-card > b { font-size: 1.2rem; }
+.levelup-rank { margin: 4px 0 0; font-weight: 700; color: var(--ok); }
+.levelup-card p { margin: 6px 0 8px; line-height: 1.45; }
+.levelup-card .btn { width: 100%; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: .9; animation: lu-fall 2.4s cubic-bezier(.3, .6, .5, 1) forwards; }
+@keyframes lu-fade { from { opacity: 0; } }
+@keyframes lu-pop { from { opacity: 0; transform: scale(.6) translateY(30px); } }
+@keyframes lu-num { 50% { transform: scale(1.12); } }
+@keyframes lu-fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .levelup, .levelup-card, .levelup-num, .xp-pop { animation: none; }
+  .confetti { display: none; }
+}
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -744,6 +812,7 @@ html[data-real-glass] :is(.card, .task, .exc, .stat, .skin, .glass-toggle):not([
         <p class="greeting" id="greeting">Olá!</p>
         <p class="hero-day" id="hero-day">Dia 1 da virada</p>
         <h1 id="today-label">Hoje</h1>
+        <button class="lvl-chip" id="lvl-chip" type="button" aria-label="Seu nível no jogo"></button>
       </div>
       <div class="ring" id="ring" aria-label="Progresso do dia">
         <svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.9"/><circle class="ring-fg" id="ring-fg" cx="18" cy="18" r="15.9"/></svg>
@@ -796,10 +865,10 @@ html[data-real-glass] :is(.card, .task, .exc, .stat, .skin, .glass-toggle):not([
       <div class="card water-card">
         <div class="water-top">
           <b>💧 Água</b>
-          <span class="muted small" id="water-label">0 / 8 copos</span>
+          <span class="muted small" id="water-label">0 / 3 garrafas de 1 L</span>
           <div class="water-btns">
-            <button class="btn ghost" id="water-minus" type="button" aria-label="Tirar um copo">−</button>
-            <button class="btn" id="water-plus" type="button">+ copo</button>
+            <button class="btn ghost" id="water-minus" type="button" aria-label="Tirar uma garrafa">−</button>
+            <button class="btn" id="water-plus" type="button">+ garrafa</button>
           </div>
         </div>
         <div class="water" id="water"></div>
@@ -856,6 +925,7 @@ html[data-real-glass] :is(.card, .task, .exc, .stat, .skin, .glass-toggle):not([
 
     <!-- MAIS: progresso, rotina, aparência, lembretes, revisão e backup -->
     <section class="view" id="view-progresso" hidden>
+      <div id="game"></div>
       <div class="stats">
         <div class="stat"><span id="st-streak">0</span><small>dias seguidos ≥ 80%</small></div>
         <div class="stat"><span id="st-week">0%</span><small>média 7 dias</small></div>
@@ -957,7 +1027,7 @@ html[data-real-glass] :is(.card, .task, .exc, .stat, .skin, .glass-toggle):not([
 
       <div class="card">
         <h2>⚙️ Ajustes</h2>
-        <label class="inline">Meta de água (copos/dia)
+        <label class="inline">Meta de água (garrafas de 1 L por dia)
           <input type="number" id="water-goal" min="1" max="30">
         </label>
         <p class="muted small claude-only">Seus dados ficam salvos online, na sua conta do Claude.</p>
@@ -1750,21 +1820,22 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 // [horário, período, título, dias]
 const PRESET_ITEMS = [
   // Segunda a sexta
-  ['06:00', 'manha', 'Acordar + 1 copo d’água', WEEKDAYS],
+  ['06:00', 'manha', 'Acordar + 1 copo d’água + encher a garrafa 1', WEEKDAYS],
   ['06:10', 'manha', 'Café da manhã + creatina (5 g)', WEEKDAYS],
   ['06:35', 'manha', 'Café/pré-treino e sair pra levar a esposa (Santa Etelvina)', WEEKDAYS],
   ['07:45', 'manha', 'Treino na Live Academia (aba Plano)', WEEKDAYS],
   ['09:00', 'manha', 'Pós-treino: whey ou refeição com proteína', WEEKDAYS],
   ['09:20', 'manha', 'Banho + rosto + protetor solar', WEEKDAYS],
   ['09:45', 'manha', 'Tráfego pago: 1h (aba Estudo)', WEEKDAYS],
-  ['10:45', 'manha', 'Espanhol: 30 min', WEEKDAYS],
+  ['10:45', 'manha', 'Espanhol: 20 min (passou da hora? 10 min no intervalo das 14h)', WEEKDAYS],
   ['11:30', 'manha', 'Almoço', WEEKDAYS],
-  ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa, protetor', WEEKDAYS],
+  ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa 2, protetor', WEEKDAYS],
   ['12:35', 'tarde', 'Sair pro trabalho (Coroado)', WEEKDAYS],
   ['14:00', 'tarde', 'Intervalo: esquentar a marmita no micro-ondas e comer sem pressa', WEEKDAYS],
-  ['18:00', 'noite', 'Lanche rápido no posto (banana, ovos ou castanhas)', WEEKDAYS],
+  ['18:00', 'noite', 'Lanche rápido no posto (banana, ovos ou castanhas) + começar a garrafa 3', WEEKDAYS],
   ['22:30', 'noite', 'Ceia leve com proteína', WEEKDAYS],
   ['22:40', 'noite', 'Lavar o rosto + hidratante', WEEKDAYS],
+  ['22:45', 'noite', 'Fechar o dia no app: marcar tarde, noite e água (1 min)', WEEKDAYS],
   ['23:00', 'noite', 'Dormir (celular longe 15 min antes)', WEEKDAYS],
 
   // Sábado (turno alternado: 8h–12h ou 11h–15h)
@@ -1782,8 +1853,7 @@ const PRESET_ITEMS = [
   ['09:30', 'manha', 'Lavar e revisar a moto (pneus, corrente, óleo, luzes)', [0]],
   ['10:30', 'manha', 'Preparar as marmitas da semana', [0]],
   ['', 'tarde', 'Tempo com a esposa, família ou amigos', [0]],
-  ['16:00', 'tarde', 'Planejar a semana + anotar os gastos', [0]],
-  ['18:00', 'noite', 'Live (opcional): 18h–22h pra dormir cedo', [0]],
+  ['16:00', 'tarde', '15 min de dinheiro: gastos da semana, Caixinhas e Finanças', [0]],
   ['22:40', 'noite', 'Rosto + dormir às 23h (segunda começa às 6h)', [0]],
 ];
 
@@ -2145,7 +2215,7 @@ const GUIDES = [
 <li><b>Marmitas no domingo:</b> economizam dinheiro e evitam comida de rua no trabalho.</li>
 </ul>
 <p><b>Como saber se está funcionando:</b> pese e meça a cintura todo domingo. Se a cintura cai e a força no treino se mantém ou sobe, está certo. Se nada mudou em 3 semanas, diminua um pouco o carboidrato da noite.</p>
-<p><b>Água:</b> com 100 kg, calor de Manaus e treino, a meta é ~3,5 L por dia (14 copos de 250 ml).</p>`],
+<p><b>Água:</b> com 100 kg, calor de Manaus e treino, a meta é <b>3 garrafas de 1 L</b> por dia: a 1ª até sair pro trabalho, a 2ª até o lanche das 18h e a 3ª até chegar em casa. Com a água do café e da comida, passa de 3,5 L.</p>`],
 
   ['🛒 Mercado do mês: onde comprar e o que levar', MARKET_HTML],
 
@@ -2156,7 +2226,7 @@ const GUIDES = [
 <ul>
 <li><b>Horário fixo</b> nos dias de semana. No fim de semana, o horário segue as lives (veja abaixo).</li>
 <li><b>Live de sábado (20h–0h):</b> dormir até 00:30 e acordar 08:00 no domingo dá 7h30. Tudo certo.</li>
-<li><b>Live de domingo:</b> se for das 20h à 0h, você dorme 00:30 e acorda 06:00 na segunda, só 5h30 de sono, e isso atrapalha a semana inteira de treino. Quando fizer, prefira <b>18h–22h</b> (ou no máximo 19h–23h).</li>
+<li><b>Domingo à noite:</b> sem live. Dormir às 23h garante 7 horas antes da segunda às 6h.</li>
 <li><b>Ao chegar do trabalho:</b> ceia leve, banho morno, quarto escuro e fresco (ar ou ventilador).</li>
 <li><b>Celular fora da cama</b> 15 min antes de dormir. Se precisar, use o modo noturno.</li>
 <li><b>Nada de cafeína depois das 15h.</b></li>
@@ -2187,9 +2257,9 @@ const GUIDES = [
 </ul>`],
 
   ['💰 Renda extra', `
-<p>De segunda a sexta, de manhã: <b>10:45–11:15, espanhol</b>. O bloco de tráfego pago (09:45–10:45) e a aba Estudo estão pausados por enquanto.</p>
-<p>O tráfego pago é a renda extra do plano Espanha. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha".</p>
-<p>As lives de games no TikTok continuam no fim de semana, como hoje.</p>`],
+<p>De segunda a sexta, de manhã: <b>09:45–10:45, tráfego pago</b> (aba Estudo) e <b>10:45–11:05, espanhol</b>. Se passar a hora do espanhol, faça 10 minutos no intervalo das 14h.</p>
+<p>O tráfego pago é a renda extra. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha": os salários pagam o apartamento, e a renda extra paga a Espanha.</p>
+<p>As lives de games no TikTok ainda não dão dinheiro: são lazer. Ficam só no sábado (20h–0h); o domingo à noite é descanso.</p>`],
 ];
 
 // ---------- Estudo: trilha "Mestre no Claude" ----------
@@ -2656,7 +2726,7 @@ const ESP_MONTHS = [
 ];
 // Hábitos de todo mês (cartão fixo da aba Espanha)
 const ESP_HABITS = [
-  ['d', 'No dia do salário, antes de qualquer gasto: depositar na Reserva e na Caixinha "Espanha" o valor do mês (Finanças)'],
+  ['d', 'No dia do salário, antes de qualquer gasto: depositar na Reserva e na Caixinha "Apê" o valor do mês (Finanças)'],
   ['v', 'Todo o dinheiro do tráfego pago vai para a Caixinha "Espanha"'],
   ['d', 'Depois de cada depósito, atualizar o valor guardado nas Finanças'],
   ['d', 'Espanhol todo dia: 30 minutos no mínimo'],
@@ -2709,7 +2779,7 @@ function espSummaryLines(done, fromKey, toKey, todayKey) {
   const week = [];
   for (const x of ESP_MONTHS) x.k.forEach((t, i) => { const v = d[espKey(x.m, i)]; if (v && v >= fromKey && v <= toKey) week.push(`- ${ESP_WHO[t[0]]}: ${t[1]}`); });
   const nx = espNext(d);
-  return [`ESPANHA (meta: setembro de 2029): ${c.done}/${c.total} tarefas · ${days > 0 ? `faltam ${days} dias` : 'mês da mudança'}${late ? ` · ${late} atrasadas` : ''}`,
+  return [`ESPANHA (sem data fixa, revisão em dezembro de 2027): ${c.done}/${c.total} tarefas${late ? ` · ${late} atrasadas` : ''}`,
     ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da Espanha feita na semana.']),
     nx ? `Próxima: ${espMonthName(ESP_MONTHS[nx.mi].m)} · ${ESP_WHO[nx.t[0]]}: ${nx.t[1]}` : 'Plano da Espanha completo.'];
 }
@@ -2779,15 +2849,16 @@ const BODY_MAP = {
   ],
 };
 
+
 </script>
   <script>
 'use strict';
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '5.6';
-// Aba Estudo pausada a pedido (15/12/2026). Para voltar: true. Os dados do estudo ficam guardados.
-const STUDY_ON = false;
+const APP_VERSION = '6.0';
+// Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
+const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
@@ -2814,7 +2885,7 @@ const DEFAULT_STATE = {
   done: {},   // { 'AAAA-MM-DD': [ids] }
   water: {},  // { 'AAAA-MM-DD': n }
   notes: {},  // { 'AAAA-MM-DD': texto }
-  waterGoal: 14,
+  waterGoal: 3, // garrafas de 1 L por dia
   skin: 'floresta', // tema: floresta | vinho | amanhecer | rubronegro
   glass: false, // modo Vidro (efeito liquid glass em CSS, por cima de qualquer tema)
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
@@ -2857,6 +2928,7 @@ let remoteDays = {};
 
 function save() {
   saveLocal();
+  setTimeout(renderGameChip); // XP novo aparece no topo na hora
   if (db && dbReady) {
     clearTimeout(saveTimer);
     setSync('saving');
@@ -2955,6 +3027,7 @@ async function connectDb() {
     if (gotConfig && gotDays && !dbReady) { dbReady = true; clearTimeout(timer); setSync('ok'); }
     if (gotConfig && remoteConfig === null) showOnboarding();
     else if (remoteConfig) { hideOnboarding(); applyRemote(); }
+    renderGameChip();
   };
   const onErr = () => { clearTimeout(timer); setSync('offline'); };
   db.doc('app/config').onSnapshot((snap) => {
@@ -3019,6 +3092,7 @@ async function connectFinance() {
     if (currentView === 'financas') renderFinance();
     if (currentView === 'espanha') renderEspanha();
     if (currentView === 'dicas') renderMarket();
+    renderGameChip();
   }, () => { finStatus = 'error'; if (currentView === 'financas') renderFinance(); });
 }
 
@@ -3049,13 +3123,14 @@ function goalCard(g) {
   const saved = +g.saved || 0;
   const pct = Math.min(100, Math.round((saved / g.target) * 100));
   const mk = monthKey();
-  const nowMonthly = goalMonthlyAt(g, mk) || +goalSchedule(g, mk)[0].monthly || 0;
-  const monthsLeft = goalMonthsLeft(g, mk);
+  const nowMonthly = goalMonthlyAt(g, mk) || +((goalSchedule(g, mk)[0] || {}).monthly) || 0;
+  // Meta sem depósito fixo (Espanha: só o dinheiro do tráfego pago) não tem previsão de meses
+  const monthsLeft = nowMonthly ? goalMonthsLeft(g, mk) : 0;
   const inp = el('input', { inputmode: 'decimal', placeholder: 'R$ guardado', 'aria-label': `Quanto já tem guardado: ${g.name || 'meta'}` });
   inp.value = saved ? String(saved).replace('.', ',') : '';
   return el('div', { class: 'card fin-goal' },
     el('h2', {}, `🎯 ${g.name || 'Meta'}`),
-    el('p', { class: 'fin-goal-rule' }, `Guarde ${brl(nowMonthly)} todo mês`, el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
+    el('p', { class: 'fin-goal-rule' }, nowMonthly ? `Guarde ${brl(nowMonthly)} todo mês` : 'Sem valor fixo por mês', el('small', {}, g.rule || 'No dia do salário, antes de qualquer gasto.')),
     el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
     el('p', { class: 'small' }, `${brl(saved)} de ${brl(g.target)} (${pct}%)` + (monthsLeft ? ` · faltam uns ${monthsLeft} meses` : saved >= g.target ? ' · meta batida! 🎉' : '')),
     el('form', { class: 'row', onsubmit: (e) => {
@@ -3139,8 +3214,9 @@ function renderFinance() {
       xm.note ? el('p', { class: 'muted small' }, xm.note) : null));
   }
 
-  // Metas: reserva de emergência e Espanha
+  // Metas: reserva de emergência, apartamento e Espanha
   if (fin.goal && fin.goal.target) box.append(goalCard(fin.goal));
+  if (fin.home && fin.home.target) box.append(goalCard(fin.home));
   if (fin.trip && fin.trip.target) box.append(goalCard(fin.trip));
 
   // Resumo
@@ -3479,6 +3555,7 @@ function renderHeader() {
   const pct = Math.round((r ?? 0) * 100);
   $('#ring-fg').style.strokeDashoffset = 100 - pct;
   $('#ring-text').textContent = `${pct}%`;
+  renderGameChip();
 }
 
 // "Agora": a atividade pendente do momento (a mais recente que já passou da hora ou a próxima)
@@ -3530,7 +3607,6 @@ function renderToday() {
         el('button', { class: 'btn grow', onclick: () => {
           state.items = presetItemsKeeping(state.items);
           state.presetVersion = PRESET_VERSION;
-          state.waterGoal = Math.max(state.waterGoal, 14);
           save(); renderToday();
         } }, 'Aplicar rotina'),
       ),
@@ -3562,12 +3638,12 @@ function renderToday() {
       ));
     }
   }
-  if (STUDY_ON) wrap.append(studyNextCard(true));
+  if (STUDY_ON) wrap.append(trafNextCard());
 
   // água
   const n = state.water[todayKey()] || 0;
   const goal = state.waterGoal;
-  $('#water-label').textContent = `${n} / ${goal} copos`;
+  $('#water-label').textContent = `${n} / ${goal} garrafa${goal > 1 ? 's' : ''} de 1 L`;
   const w = $('#water');
   w.innerHTML = '';
   for (let i = 0; i < Math.max(goal, n); i++) w.append(el('i', { class: i < n ? 'full' : '' }));
@@ -4016,7 +4092,7 @@ function createBody3d(THREE, buf) {
     geo.setIndex(new THREE.BufferAttribute(g.i32 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
     geo.computeVertexNormals();
     // versão mais forte: cada músculo cresce para fora (em metros), mais no peito, ombros, braços, costas e coxas
-    const grow = BULK[g.key] || 0;
+    const grow = (BULK[g.key] || 0) * bulkScale();
     if (grow) {
       const nr = geo.getAttribute('normal').array;
       for (let i = 0; i < pos.length; i++) pos[i] += nr[i] * grow;
@@ -4033,7 +4109,7 @@ function createBody3d(THREE, buf) {
   });
   // linha alba: a faixa de tendão no meio do abdômen (fecha a fresta entre os dois lados)
   const alba = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.34, 0.03), new THREE.MeshPhongMaterial({ color: 0x9aa2b0, shininess: 20 }));
-  alba.position.set(0, 1.07, 0.084 + BULK.abdomen); body.add(alba);
+  alba.position.set(0, 1.07, 0.084 + BULK.abdomen * bulkScale()); body.add(alba);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = -0.01; scene.add(ring);
 
@@ -4473,7 +4549,7 @@ function trafNextCard() {
   const card = el('div', { class: 'card banner fin-next study-next' });
   if (nx) {
     card.append(
-      el('small', {}, `Próxima tarefa · Semana ${nx.w + 1}: ${TRAFEGO[nx.w].n} · ${dn} de ${total}`),
+      el('small', {}, `📣 Tráfego pago · Semana ${nx.w + 1}: ${TRAFEGO[nx.w].n} · ${dn} de ${total}`),
       el('b', {}, nx.t[1]),
       el('div', { class: 'row' },
         nx.t[2] ? extLink(nx.t[2], 'btn ghost grow', 'Abrir link ↗') : null,
@@ -4585,9 +4661,10 @@ function renderEspanha() {
 
   // Contagem
   box.append(el('div', { class: 'card esp-hero' },
-    el('small', {}, `🇪🇸 Meta: ${espMonthName(ESP_DATES.move.slice(0, 7))}`),
-    el('b', { class: 'esp-count' }, days > 0 ? `Faltam ${days} dias` : 'Chegou o mês da mudança! 🇪🇸'),
-    el('p', { class: 'small' }, `Etapa: ${stage.n}. ${stage.why}`),
+    el('small', {}, '🇪🇸 Espanha · sem data fixa'),
+    el('b', { class: 'esp-count' }, 'Primeiro o apê, depois a Espanha'),
+    el('p', { class: 'small' }, 'Os salários pagam o apartamento (2027). Todo o dinheiro do tráfego pago vai para a Caixinha "Espanha", e é ele que decide a data. Revisão em dezembro de 2027.'),
+    el('p', { class: 'muted small' }, 'O calendário abaixo foi feito para setembro de 2029. Use como lista do que fazer; as datas mudam na revisão.'),
     el('div', { class: 'fin-bar' }, el('div', { style: `width:${pct}%` })),
     el('p', { class: 'small' }, `${c.done} de ${c.total} tarefas (${pct}%)` + (late ? ` · ${late} atrasada${late > 1 ? 's' : ''}` : ''))));
 
@@ -4618,11 +4695,11 @@ function renderEspanha() {
   // Ponto de decisão
   if (today < ESP_DATES.check) {
     box.append(el('div', { class: 'card' },
-      el('h2', {}, '🧭 Ponto de decisão: março de 2029'),
-      el('p', { class: 'small' }, 'Em março de 2029 vocês decidem: setembro de 2029 ou setembro de 2030. Para ser 2029, precisa ter:'),
-      el('ul', { class: 'fin-lines' }, ['Dinheiro no piso da meta (Finanças)', 'Espanhol: ela com B2 e você com B1', 'Pedidos de reconhecimento de créditos dela enviados', 'Pedido de validação do seu ensino médio feito']
+      el('h2', {}, '🧭 Quando sai a Espanha'),
+      el('p', { class: 'small' }, 'Depende de quanto o tráfego pago render: quanto mais clientes, mais cedo. A conta de cada ritmo está na meta "Espanha", nas Finanças.'),
+      el('ul', { class: 'fin-lines' }, ['2027: apartamento com os salários e os primeiros clientes de tráfego pago', 'Dezembro de 2027: revisão com o Claude e a data da mudança', 'Antes de ir: dinheiro no piso, espanhol (ela B2, você B1), créditos dela e o seu ensino médio validado']
         .map((s) => el('li', {}, el('span', {}, s)))),
-      el('p', { class: 'muted small' }, 'Se faltar alguma, a mudança vai para setembro de 2030, pelo mesmo caminho. Reserva: ela se forma aqui e faz mestrado lá em 2031.')));
+      el('p', { class: 'muted small' }, 'Nada de dívida nova ou empréstimo para adiantar a mudança.')));
   } else if (today < '2029-07-01') {
     box.append(el('div', { class: 'card' },
       el('h2', {}, '🧭 Confirmação final: junho de 2029'),
@@ -4907,11 +4984,198 @@ function renderAll() {
   if (currentView === 'estudo') renderStudy();
   if (currentView === 'espanha') renderEspanha();
   if (currentView === 'rotina') renderManage();
-  if (currentView === 'progresso') { renderProgress(); renderManage(); renderSkins(); }
+  if (currentView === 'progresso') { renderGame(); renderProgress(); renderManage(); renderSkins(); }
+}
+
+// ---------- Jogo: XP, níveis, patentes e atributos ----------
+// Tudo é calculado a partir do que já está salvo (tarefas, água, séries, finanças), então o histórico
+// inteiro conta e nada novo vai para o banco. Só o último nível visto fica no aparelho, para a festa do LEVEL UP.
+const ATTRS = [
+  ['forca', '💪', 'Força', 'séries e treinos completos'],
+  ['vigor', '🫀', 'Vigor', 'água, cardio, sono e medidas'],
+  ['disciplina', '🧠', 'Disciplina', 'tarefas da rotina e dias 100%'],
+  ['riqueza', '💰', 'Riqueza', 'contas pagas, dívidas e reserva'],
+  ['sabedoria', '📖', 'Sabedoria', 'estudo, espanhol e plano Espanha'],
+];
+const RANKS = [[1, '🪵', 'Recruta'], [10, '🛡️', 'Guerreiro'], [20, '⚔️', 'Veterano'], [30, '🔥', 'Elite'], [40, '👑', 'Lenda']];
+const XP = { task: 10, water: 10, study: 40, waterGoal: 20, set: 5, workout: 50, record: 75, perfect: 100, body: 30,
+  bill: 20, plan: 150, debt: 500, esp: 40 };
+const XP_RULES = [
+  ['Tarefa da rotina', `+${XP.task}`], ['Garrafa d’água (1 L)', `+${XP.water}`], ['Meta de água do dia', `+${XP.waterGoal}`],
+  ['Série do treino', `+${XP.set}`], ['Treino completo', `+${XP.workout}`], ['Recorde de carga', `+${XP.record}`],
+  ['Dia 100%', `+${XP.perfect}`], ['Medir peso e cintura', `+${XP.body}`], ['Conta do mês paga', `+${XP.bill}`],
+  ['Passo das finanças', `+${XP.plan}`], ['Dívida quitada', `+${XP.debt}`], ['Tarefa do plano Espanha', `+${XP.esp}`], ['Tarefa da trilha de estudo', `+${XP.study}`],
+];
+const levelOf = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1;   // nível N começa em 100·(N−1)² XP
+const levelStart = (n) => 100 * (n - 1) ** 2;
+const attrLevelOf = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / 40)) + 1;
+const attrStart = (n) => 40 * (n - 1) ** 2;
+const rankOf = (lvl) => RANKS.filter(([from]) => lvl >= from).pop();
+const comboOf = (streak) => Math.min(2, 1 + 0.1 * streak);
+function taskAttr(title) {
+  if (/treino|academia/i.test(title)) return 'forca';
+  if (/água|agua|dormir|cardio|caminhada|bike/i.test(title)) return 'vigor';
+  if (/espanhol|inglês|ler\b|leitura|livro|estud/i.test(title)) return 'sabedoria';
+  return 'disciplina';
+}
+function gameStats() {
+  const a = Object.fromEntries(ATTRS.map(([k]) => [k, 0]));
+  const today = todayKey();
+  const start = state.startDate || today;
+  const keys = [...new Set([...Object.keys(state.done || {}), ...Object.keys(state.water || {}), ...Object.keys(state.sets || {})])]
+    .filter((k) => k >= start && k <= today).sort();
+  const items = Object.fromEntries((state.items || []).map((i) => [i.id, i]));
+  const best = {};
+  let streak = 0, combo = 1, prev = null;
+  for (const k of keys) {
+    // dias sem nada quebram o combo
+    if (prev) { const gap = Math.round((new Date(k + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 86400000); if (gap > 1) streak = 0; }
+    combo = comboOf(streak);
+    const d = { forca: 0, vigor: 0, disciplina: 0, sabedoria: 0 };
+    for (const id of state.done[k] || []) if (items[id]) d[taskAttr(items[id].title)] += XP.task;
+    const w = state.water[k] || 0;
+    d.vigor += Math.min(w, state.waterGoal) * XP.water + (w >= state.waterGoal ? XP.waterGoal : 0);
+    const wo = workoutFor(k);
+    const cardio = /cardio/i.test(wo.title || '');
+    const sets = state.sets[k] || {};
+    const recDone = new Set();
+    for (const [i, rows] of Object.entries(sets)) {
+      if (String(i).endsWith('w')) continue;
+      d[cardio ? 'vigor' : 'forca'] += rows.length * XP.set;
+      const ex = wo.ex[+i]; if (!ex) continue;
+      for (const r of rows) {
+        if (r.kg == null) continue;
+        if (best[ex[0]] != null && r.kg > best[ex[0]] && !recDone.has(ex[0])) { d.forca += XP.record; recDone.add(ex[0]); }
+        best[ex[0]] = Math.max(best[ex[0]] ?? 0, r.kg);
+      }
+    }
+    if ((state.wk[k] || []).length >= wo.ex.length) d[cardio ? 'vigor' : 'forca'] += XP.workout;
+    const ratio = dayRatio(new Date(k + 'T12:00:00'));
+    if (ratio === 1) d.disciplina += XP.perfect;
+    for (const key of Object.keys(d)) a[key] += Math.round(d[key] * combo);
+    if (k !== today) streak = ratio != null && ratio >= 0.8 ? streak + 1 : 0;
+    prev = k;
+  }
+  // combo de hoje: vale a sequência até ontem
+  if (prev && prev !== today) { const gap = Math.round((new Date(today + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 86400000); if (gap > 1) streak = 0; }
+  combo = comboOf(streak);
+  a.vigor += (state.body || []).length * XP.body;
+  a.sabedoria += Object.keys(state.esp || {}).length * XP.esp;
+  a.sabedoria += Object.keys(state.study || {}).length * XP.study;
+  if (fin) {
+    a.riqueza += Object.values(fin.paid || {}).reduce((s, ids) => s + (ids || []).length, 0) * XP.bill;
+    a.riqueza += (fin.planDone || []).length * XP.plan;
+    a.riqueza += (fin.debts || []).filter((x) => x.paid).length * XP.debt;
+    a.riqueza += Math.floor(Number((fin.goal || {}).saved) || 0) / 10;
+  }
+  for (const k of Object.keys(a)) a[k] = Math.round(a[k]);
+  const xp = Object.values(a).reduce((s, v) => s + v, 0);
+  return { xp, lvl: levelOf(xp), attrs: a, combo, streak };
+}
+// boneco 3D cresce com o nível de Força
+const bulkScale = () => { try { return Math.min(1.8, 0.6 + 0.05 * attrLevelOf(gameStats().attrs.forca)); } catch (e) { return 1; } };
+
+const gameReady = () => !IN_CLAUDE || (dbReady && finStatus !== 'loading');
+const GAME_KEY = 'minha-rotina-jogo';
+let gameLast = null; // { xp, lvl } da última vez que desenhou
+function gameSeen() { try { return JSON.parse(localStorage.getItem(GAME_KEY) || 'null'); } catch (e) { return null; } }
+function gameSaveSeen(lvl) { try { localStorage.setItem(GAME_KEY, JSON.stringify({ lvl })); } catch (e) { /* sem armazenamento */ } }
+
+function xpBar(cur, from, to) {
+  const pct = Math.max(0, Math.min(100, ((cur - from) / (to - from)) * 100));
+  return el('div', { class: 'xp-bar' }, el('div', { style: `width:${pct}%` }));
+}
+function renderGameChip() {
+  const box = $('#lvl-chip');
+  if (!box) return;
+  const g = gameStats();
+  const [, icon, rank] = rankOf(g.lvl);
+  [...box.children].forEach((c) => { if (!c.classList.contains('xp-pop')) c.remove(); }); // o +XP voando continua
+  box.prepend(
+    el('span', { class: 'lvl-top' }, el('b', {}, `Nv ${g.lvl}`), ` ${icon} ${rank}`, g.combo > 1 ? el('span', { class: 'combo' }, `🔥 ×${g.combo.toFixed(1)}`) : ''),
+    xpBar(g.xp, levelStart(g.lvl), levelStart(g.lvl + 1)));
+  if (!gameReady()) return;
+  const seen = gameSeen();
+  if (!seen) { gameSaveSeen(g.lvl); showLevelUp(g, null); }
+  else if (g.lvl > seen.lvl) { gameSaveSeen(g.lvl); showLevelUp(g, seen.lvl); }
+  if (gameLast && g.xp > gameLast.xp) xpPop(g.xp - gameLast.xp);
+  gameLast = { xp: g.xp, lvl: g.lvl };
+}
+function xpPop(n) {
+  const chip = $('#lvl-chip');
+  if (!chip) return;
+  const p = el('span', { class: 'xp-pop', 'aria-hidden': 'true' }, `+${n} XP`);
+  chip.append(p);
+  setTimeout(() => p.remove(), 1200);
+}
+function fanfare() {
+  try {
+    ensureAudio(); if (!audioCtx) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, n) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+      const t = audioCtx.currentTime + n * 0.12, len = n === 3 ? 0.6 : 0.16;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.start(t); o.stop(t + len + 0.02);
+    });
+  } catch (e) { /* sem som */ }
+}
+function showLevelUp(g, fromLvl) {
+  $('#levelup')?.remove();
+  const [, icon, rank] = rankOf(g.lvl);
+  const newRank = fromLvl != null && rankOf(fromLvl)[2] !== rank;
+  const colors = ['var(--accent)', 'var(--ok)', 'var(--hero-sun)', '#fff', 'var(--mu-s)'];
+  const confetti = el('div', { class: 'confetti', 'aria-hidden': 'true' },
+    ...Array.from({ length: 40 }, (_, i) => el('i', { style: `left:${(i * 37) % 100}%;background:${colors[i % colors.length]};animation-delay:${(i % 10) * 0.08}s;--dx:${((i * 53) % 60) - 30}px;--rot:${(i * 97) % 720}deg` })));
+  const close = () => box.remove();
+  const box = el('div', { class: 'levelup', id: 'levelup', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Subiu de nível', onclick: (e) => { if (e.target === box) close(); } },
+    confetti,
+    el('div', { class: 'levelup-card' },
+      el('small', {}, fromLvl == null ? 'Bem-vindo ao jogo' : 'Level up!'),
+      el('div', { class: 'levelup-num' }, String(g.lvl)),
+      el('b', {}, `${icon} ${rank}`),
+      newRank ? el('p', { class: 'levelup-rank' }, `Nova patente: ${icon} ${rank}`) : '',
+      el('p', { class: 'muted small' }, fromLvl == null
+        ? `Tudo o que você fez desde o primeiro dia virou XP: ${g.xp.toLocaleString('pt-BR')} XP. Cada tarefa, garrafa d’água e série daqui pra frente sobe o seu nível.`
+        : `Faltam ${(levelStart(g.lvl + 1) - g.xp).toLocaleString('pt-BR')} XP para o nível ${g.lvl + 1}. Bora!`),
+      el('button', { class: 'btn', type: 'button', onclick: close }, fromLvl == null ? 'Começar' : 'Bora!')));
+  document.body.append(box);
+  fanfare();
+  try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* sem vibração */ }
+}
+function renderGame() {
+  const box = $('#game');
+  if (!box) return;
+  const g = gameStats();
+  const [, icon, rank] = rankOf(g.lvl);
+  const next = RANKS.find(([from]) => from > g.lvl);
+  box.innerHTML = '';
+  box.append(el('div', { class: 'card game-card' },
+    el('div', { class: 'game-head' },
+      el('div', { class: 'game-lvl' }, el('small', {}, 'Nível'), el('b', {}, String(g.lvl))),
+      el('div', { class: 'grow' },
+        el('h2', {}, `${icon} ${rank}`),
+        el('p', { class: 'muted small' }, `${g.xp.toLocaleString('pt-BR')} XP · faltam ${(levelStart(g.lvl + 1) - g.xp).toLocaleString('pt-BR')} para o nível ${g.lvl + 1}`),
+        xpBar(g.xp, levelStart(g.lvl), levelStart(g.lvl + 1)))),
+    el('p', { class: 'game-combo' }, g.combo > 1
+      ? `🔥 Combo ×${g.combo.toFixed(1)}: ${g.streak} dia(s) seguidos acima de 80%. Todo XP de hoje vale mais. Falhou um dia, volta para ×1.`
+      : '🔥 Combo ×1. Feche 80% do dia para o XP de amanhã valer ×1,1, e vai subindo até ×2.'),
+    next ? el('p', { class: 'muted small' }, `Próxima patente: ${next[1]} ${next[2]} no nível ${next[0]}.`) : '',
+    el('div', { class: 'attrs' }, ATTRS.map(([k, ic, name, sub]) => {
+      const xp = g.attrs[k], lv = attrLevelOf(xp);
+      return el('div', { class: 'attr' },
+        el('div', { class: 'attr-top' }, el('span', {}, `${ic} ${name}`), el('b', {}, `Nv ${lv}`)),
+        xpBar(xp, attrStart(lv), attrStart(lv + 1)),
+        el('small', {}, `${xp.toLocaleString('pt-BR')} XP · ${sub}`));
+    })),
+    el('p', { class: 'muted small' }, `O boneco 3D do treino cresce com o seu nível de Força.`),
+    el('details', { class: 'game-rules' }, el('summary', {}, 'Como ganhar XP'),
+      el('ul', { class: 'fin-lines' }, XP_RULES.map(([t, v]) => el('li', {}, el('span', {}, t), el('b', {}, v)))))));
 }
 
 // ---------- Inicialização ----------
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+$('#lvl-chip').addEventListener('click', () => show('progresso'));
 $('#water-plus').addEventListener('click', () => changeWater(1));
 $('#water-minus').addEventListener('click', () => changeWater(-1));
 $('#note').addEventListener('input', onNoteInput);
@@ -4959,7 +5223,7 @@ $('#move-copy').addEventListener('click', () =>
 $('#move-link').href = NEW_APP_URL;
 $('#move-url').textContent = NEW_APP_URL;
 $('#water-goal').addEventListener('change', (e) => {
-  state.waterGoal = Math.min(30, Math.max(1, parseInt(e.target.value, 10) || 8));
+  state.waterGoal = Math.min(30, Math.max(1, parseInt(e.target.value, 10) || 3));
   save();
 });
 
@@ -4987,5 +5251,6 @@ if (IN_CLAUDE) {
 } else if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
 
 </script>

@@ -17,6 +17,7 @@
         <p class="greeting" id="greeting">Olá!</p>
         <p class="hero-day" id="hero-day">Dia 1 da virada</p>
         <h1 id="today-label">Hoje</h1>
+        <button class="lvl-chip" id="lvl-chip" type="button" aria-label="Seu nível no jogo"></button>
       </div>
       <div class="ring" id="ring" aria-label="Progresso do dia">
         <svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.9"/><circle class="ring-fg" id="ring-fg" cx="18" cy="18" r="15.9"/></svg>
@@ -69,10 +70,10 @@
       <div class="card water-card">
         <div class="water-top">
           <b>💧 Água</b>
-          <span class="muted small" id="water-label">0 / 8 copos</span>
+          <span class="muted small" id="water-label">0 / 3 garrafas de 1 L</span>
           <div class="water-btns">
-            <button class="btn ghost" id="water-minus" type="button" aria-label="Tirar um copo">−</button>
-            <button class="btn" id="water-plus" type="button">+ copo</button>
+            <button class="btn ghost" id="water-minus" type="button" aria-label="Tirar uma garrafa">−</button>
+            <button class="btn" id="water-plus" type="button">+ garrafa</button>
           </div>
         </div>
         <div class="water" id="water"></div>
@@ -129,6 +130,7 @@
 
     <!-- MAIS: progresso, rotina, aparência, lembretes, revisão e backup -->
     <section class="view" id="view-progresso" hidden>
+      <div id="game"></div>
       <div class="stats">
         <div class="stat"><span id="st-streak">0</span><small>dias seguidos ≥ 80%</small></div>
         <div class="stat"><span id="st-week">0%</span><small>média 7 dias</small></div>
@@ -230,7 +232,7 @@
 
       <div class="card">
         <h2>⚙️ Ajustes</h2>
-        <label class="inline">Meta de água (copos/dia)
+        <label class="inline">Meta de água (garrafas de 1 L por dia)
           <input type="number" id="water-goal" min="1" max="30">
         </label>
         <p class="muted small claude-only">Seus dados ficam salvos online, na sua conta do Claude.</p>

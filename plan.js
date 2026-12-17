@@ -8,21 +8,22 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 // [horário, período, título, dias]
 const PRESET_ITEMS = [
   // Segunda a sexta
-  ['06:00', 'manha', 'Acordar + 1 copo d’água', WEEKDAYS],
+  ['06:00', 'manha', 'Acordar + 1 copo d’água + encher a garrafa 1', WEEKDAYS],
   ['06:10', 'manha', 'Café da manhã + creatina (5 g)', WEEKDAYS],
   ['06:35', 'manha', 'Café/pré-treino e sair pra levar a esposa (Santa Etelvina)', WEEKDAYS],
   ['07:45', 'manha', 'Treino na Live Academia (aba Plano)', WEEKDAYS],
   ['09:00', 'manha', 'Pós-treino: whey ou refeição com proteína', WEEKDAYS],
   ['09:20', 'manha', 'Banho + rosto + protetor solar', WEEKDAYS],
   ['09:45', 'manha', 'Tráfego pago: 1h (aba Estudo)', WEEKDAYS],
-  ['10:45', 'manha', 'Espanhol: 30 min', WEEKDAYS],
+  ['10:45', 'manha', 'Espanhol: 20 min (passou da hora? 10 min no intervalo das 14h)', WEEKDAYS],
   ['11:30', 'manha', 'Almoço', WEEKDAYS],
-  ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa, protetor', WEEKDAYS],
+  ['12:15', 'tarde', 'Mochila: marmita (intervalo das 14h), lanche, gelo, garrafa 2, protetor', WEEKDAYS],
   ['12:35', 'tarde', 'Sair pro trabalho (Coroado)', WEEKDAYS],
   ['14:00', 'tarde', 'Intervalo: esquentar a marmita no micro-ondas e comer sem pressa', WEEKDAYS],
-  ['18:00', 'noite', 'Lanche rápido no posto (banana, ovos ou castanhas)', WEEKDAYS],
+  ['18:00', 'noite', 'Lanche rápido no posto (banana, ovos ou castanhas) + começar a garrafa 3', WEEKDAYS],
   ['22:30', 'noite', 'Ceia leve com proteína', WEEKDAYS],
   ['22:40', 'noite', 'Lavar o rosto + hidratante', WEEKDAYS],
+  ['22:45', 'noite', 'Fechar o dia no app: marcar tarde, noite e água (1 min)', WEEKDAYS],
   ['23:00', 'noite', 'Dormir (celular longe 15 min antes)', WEEKDAYS],
 
   // Sábado (turno alternado: 8h–12h ou 11h–15h)
@@ -40,8 +41,7 @@ const PRESET_ITEMS = [
   ['09:30', 'manha', 'Lavar e revisar a moto (pneus, corrente, óleo, luzes)', [0]],
   ['10:30', 'manha', 'Preparar as marmitas da semana', [0]],
   ['', 'tarde', 'Tempo com a esposa, família ou amigos', [0]],
-  ['16:00', 'tarde', 'Planejar a semana + anotar os gastos', [0]],
-  ['18:00', 'noite', 'Live (opcional): 18h–22h pra dormir cedo', [0]],
+  ['16:00', 'tarde', '15 min de dinheiro: gastos da semana, Caixinhas e Finanças', [0]],
   ['22:40', 'noite', 'Rosto + dormir às 23h (segunda começa às 6h)', [0]],
 ];
 
@@ -403,7 +403,7 @@ const GUIDES = [
 <li><b>Marmitas no domingo:</b> economizam dinheiro e evitam comida de rua no trabalho.</li>
 </ul>
 <p><b>Como saber se está funcionando:</b> pese e meça a cintura todo domingo. Se a cintura cai e a força no treino se mantém ou sobe, está certo. Se nada mudou em 3 semanas, diminua um pouco o carboidrato da noite.</p>
-<p><b>Água:</b> com 100 kg, calor de Manaus e treino, a meta é ~3,5 L por dia (14 copos de 250 ml).</p>`],
+<p><b>Água:</b> com 100 kg, calor de Manaus e treino, a meta é <b>3 garrafas de 1 L</b> por dia: a 1ª até sair pro trabalho, a 2ª até o lanche das 18h e a 3ª até chegar em casa. Com a água do café e da comida, passa de 3,5 L.</p>`],
 
   ['🛒 Mercado do mês: onde comprar e o que levar', MARKET_HTML],
 
@@ -414,7 +414,7 @@ const GUIDES = [
 <ul>
 <li><b>Horário fixo</b> nos dias de semana. No fim de semana, o horário segue as lives (veja abaixo).</li>
 <li><b>Live de sábado (20h–0h):</b> dormir até 00:30 e acordar 08:00 no domingo dá 7h30. Tudo certo.</li>
-<li><b>Live de domingo:</b> se for das 20h à 0h, você dorme 00:30 e acorda 06:00 na segunda, só 5h30 de sono, e isso atrapalha a semana inteira de treino. Quando fizer, prefira <b>18h–22h</b> (ou no máximo 19h–23h).</li>
+<li><b>Domingo à noite:</b> sem live. Dormir às 23h garante 7 horas antes da segunda às 6h.</li>
 <li><b>Ao chegar do trabalho:</b> ceia leve, banho morno, quarto escuro e fresco (ar ou ventilador).</li>
 <li><b>Celular fora da cama</b> 15 min antes de dormir. Se precisar, use o modo noturno.</li>
 <li><b>Nada de cafeína depois das 15h.</b></li>
@@ -445,9 +445,9 @@ const GUIDES = [
 </ul>`],
 
   ['💰 Renda extra', `
-<p>De segunda a sexta, de manhã: <b>10:45–11:15, espanhol</b>. O bloco de tráfego pago (09:45–10:45) e a aba Estudo estão pausados por enquanto.</p>
-<p>O tráfego pago é a renda extra do plano Espanha. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha".</p>
-<p>As lives de games no TikTok continuam no fim de semana, como hoje.</p>`],
+<p>De segunda a sexta, de manhã: <b>09:45–10:45, tráfego pago</b> (aba Estudo) e <b>10:45–11:05, espanhol</b>. Se passar a hora do espanhol, faça 10 minutos no intervalo das 14h.</p>
+<p>O tráfego pago é a renda extra. O primeiro cliente pode ser a própria loja, sempre conversando com o dono antes. Todo o dinheiro que entrar daí vai para a Caixinha "Espanha": os salários pagam o apartamento, e a renda extra paga a Espanha.</p>
+<p>As lives de games no TikTok ainda não dão dinheiro: são lazer. Ficam só no sábado (20h–0h); o domingo à noite é descanso.</p>`],
 ];
 
 // ---------- Estudo: trilha "Mestre no Claude" ----------
@@ -914,7 +914,7 @@ const ESP_MONTHS = [
 ];
 // Hábitos de todo mês (cartão fixo da aba Espanha)
 const ESP_HABITS = [
-  ['d', 'No dia do salário, antes de qualquer gasto: depositar na Reserva e na Caixinha "Espanha" o valor do mês (Finanças)'],
+  ['d', 'No dia do salário, antes de qualquer gasto: depositar na Reserva e na Caixinha "Apê" o valor do mês (Finanças)'],
   ['v', 'Todo o dinheiro do tráfego pago vai para a Caixinha "Espanha"'],
   ['d', 'Depois de cada depósito, atualizar o valor guardado nas Finanças'],
   ['d', 'Espanhol todo dia: 30 minutos no mínimo'],
@@ -967,7 +967,7 @@ function espSummaryLines(done, fromKey, toKey, todayKey) {
   const week = [];
   for (const x of ESP_MONTHS) x.k.forEach((t, i) => { const v = d[espKey(x.m, i)]; if (v && v >= fromKey && v <= toKey) week.push(`- ${ESP_WHO[t[0]]}: ${t[1]}`); });
   const nx = espNext(d);
-  return [`ESPANHA (meta: setembro de 2029): ${c.done}/${c.total} tarefas · ${days > 0 ? `faltam ${days} dias` : 'mês da mudança'}${late ? ` · ${late} atrasadas` : ''}`,
+  return [`ESPANHA (sem data fixa, revisão em dezembro de 2027): ${c.done}/${c.total} tarefas${late ? ` · ${late} atrasadas` : ''}`,
     ...(week.length ? ['Feito na semana:', ...week] : ['Nenhuma tarefa da Espanha feita na semana.']),
     nx ? `Próxima: ${espMonthName(ESP_MONTHS[nx.mi].m)} · ${ESP_WHO[nx.t[0]]}: ${nx.t[1]}` : 'Plano da Espanha completo.'];
 }
@@ -1036,3 +1036,4 @@ const BODY_MAP = {
     ['panturrilha', 'ellipse', { cx: 79, cy: 346, rx: 12, ry: 30 }], ['panturrilha', 'ellipse', { cx: 121, cy: 346, rx: 12, ry: 30 }],
   ],
 };
+
