@@ -950,3 +950,257 @@ body:not([data-view="hoje"]) .lvl-chip { margin-top: 6px; padding: 5px 9px 6px; 
   .mission.done .mission-ic, .boss-face, .boss-face.hit, .boss-dmg { animation: none; }
   .boss-dmg { opacity: 0; }
 }
+
+/* =====================================================================
+   LAYOUTS (Mais › Layout). Mudam a estrutura; as cores continuam vindo do tema.
+   ===================================================================== */
+body { font-family: var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+
+/* seletor */
+.layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.layout-opt { font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 8px; text-align: left; cursor: pointer; display: grid; gap: 6px; }
+.layout-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.layout-opt b { font-size: .88rem; }
+.layout-opt small { color: var(--muted); font-size: .7rem; line-height: 1.3; }
+.lp { position: relative; height: 112px; border-radius: 9px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; padding: 6px; }
+.lp i { display: block; flex: none; }
+.lp .h { height: 30px; border-radius: 7px; background: linear-gradient(135deg, var(--hero-night), var(--hero-dawn)); position: relative; }
+.lp .h::after { content: ""; position: absolute; right: 6px; top: 7px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--hero-sun); }
+.lp .c { height: 15px; border-radius: 5px; background: var(--card); border: 1px solid var(--line); }
+.lp .c.s { width: 70%; }
+.lp .n { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 12px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
+.lp .n::after { content: ""; position: absolute; left: 10%; top: 3px; width: 14%; height: 4px; border-radius: 2px; background: var(--accent); }
+/* miniaturas de cada layout */
+.lp-arena .h { clip-path: polygon(0 0, 100% 0, 100% 70%, 92% 100%, 0 100%); border-radius: 0; }
+.lp-arena .c { border-radius: 0; border-left: 3px solid var(--accent); clip-path: polygon(0 0, 94% 0, 100% 35%, 100% 100%, 0 100%); }
+.lp-arena .n { border-radius: 0; border-top: 2px solid var(--accent); }
+.lp-zen { gap: 8px; }
+.lp-zen .h { background: none; height: 26px; border-bottom: 1px solid var(--line); border-radius: 0; }
+.lp-zen .h::after { border-width: 1px; }
+.lp-zen .c { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; height: 10px; }
+.lp-zen .n { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.lp-zen .n::after { left: 46%; width: 4px; border-radius: 50%; }
+.lp-bento { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; }
+.lp-bento .h { grid-column: span 2; border-radius: 10px; }
+.lp-bento .c { height: 26px; border-radius: 10px; width: auto; }
+.lp-bento .c.s { width: auto; }
+.lp-bento .n { left: 25%; right: 25%; border-radius: 999px; }
+.lp-bento .n::after { left: 12%; width: 10px; height: 6px; top: 2px; border-radius: 999px; }
+.lp-brutal .h { background: var(--accent); border: 2px solid var(--text); border-radius: 3px; box-shadow: 3px 3px 0 var(--text); }
+.lp-brutal .h::after { border-color: var(--text); }
+.lp-brutal .c { border: 2px solid var(--text); border-radius: 3px; box-shadow: 3px 3px 0 var(--text); }
+.lp-brutal .n { border: 2px solid var(--text); border-radius: 3px; }
+.lp-painel .h { height: 16px; }
+.lp-painel .h::after { width: 8px; height: 8px; top: 2px; border-width: 1px; }
+.lp-painel .t { height: 9px; display: flex; gap: 3px; }
+.lp-painel .t::before, .lp-painel .t::after { content: ""; flex: 1; border-radius: 999px; background: var(--accent); }
+.lp-painel .t::after { background: var(--line); flex: 3; }
+.lp-painel .c { height: 10px; border-radius: 3px; }
+.lp-painel .n { display: none; }
+.lp-original .c { border-radius: 6px; }
+
+/* tela de escolha */
+.layout-pick { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .72); display: grid; place-items: end center; padding: 16px 12px calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.layout-pick .card { width: 100%; max-width: 520px; margin: auto 0 0; animation: pick-in .45s cubic-bezier(.2, 1.2, .4, 1); }
+.layout-pick h2 { margin-bottom: 4px; }
+@keyframes pick-in { from { transform: translateY(40px); opacity: 0; } }
+
+/* ---------------- 1. ARENA: visual de jogo, painel de HUD, cantos cortados ---------------- */
+html[data-layout="arena"] { --font: "Chakra Petch", system-ui, sans-serif; --radius: 0px; }
+html[data-layout="arena"] h2, html[data-layout="arena"] h3 { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+html[data-layout="arena"] h2 { font-size: .92rem; }
+html[data-layout="arena"] .hero {
+  border-radius: 0; margin-left: 0; margin-right: 0; padding: 16px 16px 14px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+  border-bottom: 2px solid var(--accent);
+}
+html[data-layout="arena"] .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / .035) 0 1px, transparent 1px 4px); }
+html[data-layout="arena"] .hero h1 { text-transform: uppercase; letter-spacing: .03em; }
+html[data-layout="arena"] .quote { border-left: 0; padding: 8px 12px; background: rgb(0 0 0 / .28); font-size: .92rem;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+html[data-layout="arena"] .lvl-chip { border-radius: 0; width: 100%; max-width: 280px; border-color: var(--hero-sun);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+html[data-layout="arena"] .ring circle { stroke-linecap: butt; stroke-width: 5; }
+html[data-layout="arena"] .card, html[data-layout="arena"] .task, html[data-layout="arena"] .exc, html[data-layout="arena"] .stat,
+html[data-layout="arena"] .manage-item, html[data-layout="arena"] .skin, html[data-layout="arena"] .layout-opt, html[data-layout="arena"] .glass-toggle {
+  border-radius: 0; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+html[data-layout="arena"] .card { border-left: 3px solid var(--accent); }
+html[data-layout="arena"] .task { border-left: 3px solid var(--line); padding: 12px 14px; }
+html[data-layout="arena"] .task.done { border-left-color: var(--ok); }
+html[data-layout="arena"] .task .check { border-radius: 3px; transform: rotate(45deg); width: 20px; height: 20px; margin: 0 4px; }
+html[data-layout="arena"] .task .check { font-size: 0; }
+html[data-layout="arena"] .task.done .check::after { content: ""; width: 6px; height: 6px; background: #fff; }
+html[data-layout="arena"] .btn { border-radius: 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 700;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding-left: 20px; padding-right: 20px; }
+html[data-layout="arena"] .xp-bar, html[data-layout="arena"] .fin-bar, html[data-layout="arena"] .hp-bar, html[data-layout="arena"] .per-item .track { border-radius: 0; }
+html[data-layout="arena"] .xp-bar div { border-radius: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 10px); }
+html[data-layout="arena"] h3.period { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+html[data-layout="arena"] h3.period .pc, html[data-layout="arena"] .chip { border-radius: 0; }
+html[data-layout="arena"] .mission, html[data-layout="arena"] .boss-avatar, html[data-layout="arena"] .mission-ic { border-radius: 0; }
+html[data-layout="arena"] .tabs { border-top: 2px solid var(--accent); }
+html[data-layout="arena"] .tabs button { text-transform: uppercase; letter-spacing: .04em; position: relative; }
+html[data-layout="arena"] .tabs button.active::before { content: ""; position: absolute; top: -2px; left: 18%; right: 18%; height: 4px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+html[data-layout="arena"] .tabs button.active span { transform: scale(1.18); }
+
+/* ---------------- 2. ZEN: minimalista, sem caixas, muito respiro ---------------- */
+html[data-layout="zen"] { --font: "Inter", system-ui, sans-serif; }
+html[data-layout="zen"] main { padding: 0 22px; }
+html[data-layout="zen"] .hero { background: none !important; color: var(--text); margin: 0 6px; padding: 28px 16px 18px; border-radius: 0; border-bottom: 1px solid var(--line); }
+html[data-layout="zen"] .hero::after, html[data-layout="zen"] .hero::before { display: none; }
+html[data-layout="zen"] .hero h1 { font-size: 1.9rem; font-weight: 300; letter-spacing: -.02em; }
+html[data-layout="zen"] .hero-day { color: var(--accent); }
+html[data-layout="zen"] .greeting { color: var(--muted); }
+html[data-layout="zen"] .quote { border-left-color: var(--line); font-weight: 400; color: var(--muted); font-style: italic; font-size: .95rem; }
+html[data-layout="zen"] .hero .ring-bg { stroke: var(--line); }
+html[data-layout="zen"] .hero .ring-fg { stroke: var(--accent); }
+html[data-layout="zen"] .ring circle { stroke-width: 1.5; }
+html[data-layout="zen"] .lvl-chip { background: none; border-color: var(--line); color: var(--text); }
+html[data-layout="zen"] .hero .sync { color: var(--muted); }
+html[data-layout="zen"] body:not([data-view="hoje"]) .hero h1 { font-size: 1.2rem; }
+html[data-layout="zen"] .card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 22px 2px; margin: 0; box-shadow: none; }
+html[data-layout="zen"] .card.tip { border-left: 0; padding-left: 2px; }
+html[data-layout="zen"] .card.tip b { color: var(--accent); }
+html[data-layout="zen"] h2 { font-weight: 500; font-size: 1.05rem; }
+html[data-layout="zen"] h3 { font-weight: 500; margin-top: 30px; }
+html[data-layout="zen"] .task { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 16px 2px; box-shadow: none; }
+html[data-layout="zen"] .task .check { width: 22px; height: 22px; border-width: 1.5px; }
+html[data-layout="zen"] .task.is-now { box-shadow: none; }
+html[data-layout="zen"] .task.is-now .t-title { color: var(--accent); font-weight: 600; }
+html[data-layout="zen"] .exc { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 18px 2px; margin: 0; }
+html[data-layout="zen"] .stat { background: none; border: 0; border-radius: 0; }
+html[data-layout="zen"] .stat span { font-weight: 300; font-size: 1.9rem; }
+html[data-layout="zen"] .btn { border-radius: 999px; font-weight: 500; }
+html[data-layout="zen"] .btn.ghost { background: none; border: 1px solid var(--line); color: var(--text); }
+html[data-layout="zen"] .mission { background: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; }
+html[data-layout="zen"] .mission-ic { background: none; border: 1px solid var(--line); }
+html[data-layout="zen"] .missions.all { box-shadow: none; }
+html[data-layout="zen"] .xp-bar, html[data-layout="zen"] .hp-bar, html[data-layout="zen"] .fin-bar { height: 3px; }
+html[data-layout="zen"] .now-card { border: 0; border-bottom: 1px solid var(--line); }
+html[data-layout="zen"] .tabs { background: var(--bg); border-top: 1px solid var(--line); }
+html[data-layout="zen"] .tabs button span { display: none; }
+html[data-layout="zen"] .tabs button { font-size: .72rem; padding: 18px 0 20px; position: relative; }
+html[data-layout="zen"] .tabs button.active::after { content: ""; position: absolute; bottom: 10px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+html[data-layout="zen"] .manage-item { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+
+/* ---------------- 3. BENTO: blocos arredondados em grade, abas numa ilha flutuante ---------------- */
+html[data-layout="bento"] { --font: "Space Grotesk", system-ui, sans-serif; --radius: 26px; }
+html[data-layout="bento"] .hero { border-radius: 30px; padding: 22px 20px 18px; }
+html[data-layout="bento"] .hero h1 { font-size: 1.55rem; letter-spacing: -.01em; }
+html[data-layout="bento"] .quote { border-left: 0; padding: 12px 14px; border-radius: 18px; background: rgb(0 0 0 / .22); }
+html[data-layout="bento"] .lvl-chip { border-radius: 16px; }
+html[data-layout="bento"] .card { border-radius: 26px; padding: 18px; border: 0; box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 28px -18px rgb(0 0 0 / .6); }
+html[data-layout="bento"] .task { border-radius: 20px; border: 0; padding: 15px 16px; margin-bottom: 6px; }
+html[data-layout="bento"] .task.done { opacity: .65; }
+html[data-layout="bento"] .task .check { border-radius: 9px; }
+html[data-layout="bento"] .exc { border-radius: 24px; border: 0; }
+html[data-layout="bento"] .btn { border-radius: 16px; }
+html[data-layout="bento"] .stats { gap: 10px; }
+html[data-layout="bento"] .stat { border-radius: 22px; border: 0; padding: 18px 8px; }
+html[data-layout="bento"] .stat:first-child { grid-column: span 2; }
+html[data-layout="bento"] .mission { border-radius: 18px; }
+html[data-layout="bento"] h3.period { margin-top: 22px; }
+/* missões em três blocos lado a lado */
+html[data-layout="bento"] .mission-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-layout="bento"] .mission { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 10px; position: relative; }
+html[data-layout="bento"] .mission-txt b { font-size: .78rem; }
+html[data-layout="bento"] .mission-xp { position: absolute; top: 12px; right: 10px; }
+html[data-layout="bento"] .water-card { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, var(--card)), var(--card)); }
+html[data-layout="bento"] .tabs {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 28px); max-width: 520px; border-radius: 999px;
+  border: 1px solid var(--line); padding: 4px; box-shadow: 0 12px 30px -10px rgb(0 0 0 / .6);
+}
+html[data-layout="bento"] .tabs button { border-radius: 999px; padding: 7px 0 8px; font-size: .58rem; }
+html[data-layout="bento"] .tabs button.active { background: var(--accent-soft); }
+html[data-layout="bento"] .tabs button span { font-size: 1.15rem; }
+html[data-layout="bento"] body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+html[data-layout="bento"] .timer { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); border-radius: 22px; }
+
+/* ---------------- 4. BRUTAL: bordas grossas, sombra dura, letras pesadas ---------------- */
+html[data-layout="brutal"] { --font: "Archivo", system-ui, sans-serif; --radius: 6px; --bw: 2.5px; --sh: 4px 4px 0 var(--text); }
+html[data-layout="brutal"] h1, html[data-layout="brutal"] h2 { font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
+html[data-layout="brutal"] .hero { background: var(--accent) !important; color: var(--on-accent); border: var(--bw) solid var(--text); border-radius: 6px; box-shadow: 6px 6px 0 var(--text); }
+html[data-layout="brutal"] .hero::after { display: none; }
+html[data-layout="brutal"] .hero h1 { font-size: 1.6rem; }
+html[data-layout="brutal"] .hero-day { color: var(--on-accent); background: var(--text); color: var(--bg); display: inline-block; padding: 2px 6px; }
+html[data-layout="brutal"] .quote { border-left: 0; background: var(--bg); color: var(--text); border: var(--bw) solid var(--text); padding: 10px 12px; font-weight: 700; }
+html[data-layout="brutal"] .lvl-chip { background: var(--bg); color: var(--text); border: var(--bw) solid var(--text); border-radius: 4px; }
+html[data-layout="brutal"] .lvl-top b, html[data-layout="brutal"] .combo { color: var(--accent); }
+html[data-layout="brutal"] .hero .ring-bg { stroke: rgb(0 0 0 / .2); }
+html[data-layout="brutal"] .hero .ring-fg { stroke: var(--text); }
+html[data-layout="brutal"] .hero .sync { color: var(--on-accent); }
+html[data-layout="brutal"] .card, html[data-layout="brutal"] .task, html[data-layout="brutal"] .exc, html[data-layout="brutal"] .stat,
+html[data-layout="brutal"] .manage-item, html[data-layout="brutal"] .skin, html[data-layout="brutal"] .layout-opt, html[data-layout="brutal"] .glass-toggle {
+  border: var(--bw) solid var(--text); border-radius: 6px; box-shadow: var(--sh);
+}
+html[data-layout="brutal"] .card { margin: 16px 0; }
+html[data-layout="brutal"] .task { margin-bottom: 12px; transition: transform .08s, box-shadow .08s; }
+html[data-layout="brutal"] .task:active, html[data-layout="brutal"] .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--text); }
+html[data-layout="brutal"] .task .check { border-radius: 4px; border: var(--bw) solid var(--text); }
+html[data-layout="brutal"] .task.done { background: color-mix(in srgb, var(--ok) 22%, var(--card)); }
+html[data-layout="brutal"] .btn { border: var(--bw) solid var(--text); border-radius: 6px; box-shadow: 3px 3px 0 var(--text); font-weight: 800; text-transform: uppercase; }
+html[data-layout="brutal"] .chip, html[data-layout="brutal"] h3.period .pc { border: 2px solid var(--text); border-radius: 4px; }
+html[data-layout="brutal"] h3 { color: var(--text); font-weight: 900; }
+html[data-layout="brutal"] .mission { border: 2px solid var(--text); border-radius: 4px; }
+html[data-layout="brutal"] .xp-bar, html[data-layout="brutal"] .hp-bar, html[data-layout="brutal"] .fin-bar { border: 2px solid var(--text); border-radius: 3px; height: 12px; }
+html[data-layout="brutal"] .tip { border-left: var(--bw) solid var(--text); background: color-mix(in srgb, var(--hero-sun) 18%, var(--card)); }
+html[data-layout="brutal"] .tabs { border-top: var(--bw) solid var(--text); }
+html[data-layout="brutal"] .tabs button { font-weight: 800; text-transform: uppercase; }
+html[data-layout="brutal"] .tabs button.active { background: var(--accent); color: var(--on-accent); border-left: var(--bw) solid var(--text); border-right: var(--bw) solid var(--text); }
+html[data-layout="brutal"] .tabs button.active span { transform: rotate(-8deg) scale(1.1); }
+
+/* ---------------- 5. PAINEL: compacto, abas no topo, mais coisa na tela ---------------- */
+html[data-layout="painel"] { --font: "IBM Plex Sans", system-ui, sans-serif; --radius: 10px; font-size: 15px; }
+html[data-layout="painel"] body { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+html[data-layout="painel"] .hero { order: 0; margin: 8px 12px 0; padding: 12px 14px; border-radius: 12px; }
+html[data-layout="painel"] body:not(.in-claude) .hero { margin-top: calc(8px + env(safe-area-inset-top, 0px)); }
+html[data-layout="painel"] .hero .greeting { display: none; }
+html[data-layout="painel"] .hero h1 { font-size: 1.1rem; }
+html[data-layout="painel"] .quote { margin-top: 8px; font-size: .85rem; font-weight: 500; }
+html[data-layout="painel"] .ring { width: 48px; height: 48px; }
+html[data-layout="painel"] .tabs {
+  order: 1; position: sticky; top: 0; bottom: auto; left: auto; transform: none; z-index: 20; max-width: none;
+  border-top: 0; border-bottom: 1px solid var(--line); background: var(--bg); padding: 8px 12px;
+  overflow-x: auto; scrollbar-width: none; gap: 6px; justify-content: flex-start;
+}
+html[data-layout="painel"] .tabs::-webkit-scrollbar { display: none; }
+html[data-layout="painel"] .tabs button {
+  flex: none; flex-direction: row; gap: 5px; padding: 7px 12px; border-radius: 999px; font-size: .8rem;
+  background: var(--card); border: 1px solid var(--line);
+}
+html[data-layout="painel"] .tabs button span { font-size: .95rem; filter: none; opacity: 1; }
+html[data-layout="painel"] .tabs button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+html[data-layout="painel"] main { order: 2; padding: 0 12px; }
+html[data-layout="painel"] .card { padding: 12px; margin: 8px 0; }
+html[data-layout="painel"] h2 { font-size: .9rem; margin-bottom: 8px; }
+html[data-layout="painel"] h3 { margin: 14px 2px 6px; }
+html[data-layout="painel"] .task { padding: 9px 11px; margin-bottom: 5px; border-radius: 9px; font-size: .9rem; gap: 10px; }
+html[data-layout="painel"] .task .check { width: 20px; height: 20px; font-size: .75rem; }
+html[data-layout="painel"] .exc { padding: 10px; gap: 8px; border-radius: 10px; }
+html[data-layout="painel"] .btn { padding: 9px 13px; border-radius: 8px; }
+html[data-layout="painel"] .mission-list { gap: 5px; }
+html[data-layout="painel"] .mission { padding: 6px 8px; border-radius: 9px; }
+html[data-layout="painel"] .mission-ic { width: 26px; height: 26px; font-size: .85rem; }
+html[data-layout="painel"] .stat { padding: 8px 4px; }
+html[data-layout="painel"] .stat span { font-size: 1.2rem; }
+html[data-layout="painel"] .timer { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+html[data-layout="painel"] body.has-timer { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+html[data-layout="painel"] .toast { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+html[data-layout="painel"] body.has-timer .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.water-btns .btn { white-space: nowrap; }
+html[data-layout="arena"] .water-btns .btn, html[data-layout="brutal"] .water-btns .btn { padding: 8px 12px; letter-spacing: 0; }
+html[data-layout="arena"] .water-btns .btn { padding: 8px 16px; }
+html[data-layout="arena"] .tabs button { font-size: .56rem; letter-spacing: 0; }
+html[data-layout="brutal"] .tabs button { font-size: .56rem; }
+/* a escolha fica numa folha baixa, com o app aparecendo por trás */
+.layout-pick { background: rgb(0 0 0 / .3); overflow: hidden; }
+.layout-pick .card { padding: 14px; box-shadow: 0 -10px 40px rgb(0 0 0 / .5); clip-path: none !important; }
+.layout-pick .layouts { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; padding-bottom: 6px; margin: 0 -14px 10px; padding-left: 14px; padding-right: 14px; scrollbar-width: none; }
+.layout-pick .layouts::-webkit-scrollbar { display: none; }
+.layout-pick .layout-opt { flex: none; width: 128px; scroll-snap-align: start; }
+.layout-pick .lp { height: 92px; }
+.layout-pick .layout-opt small { display: none; }
+.layout-pick .pick-sub { margin: -4px 0 10px; min-height: 2.6em; }
+.layout-pick { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.layout-pick .card { min-width: 0; overflow: hidden; }

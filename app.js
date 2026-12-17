@@ -2,14 +2,14 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '6.2';
+const APP_VERSION = '7.0';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const NEW_APP_URL = 'https://claude.ai/artifact/AJ2totqj2CjhetECE5RrwH'; // endereço do app novo (artifact)
 const ICS_BASE = 'victtorbrennon-gif.github.io/Reposit-rio-teste/';
-const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study', 'esp'];
+const CONFIG_FIELDS = ['items', 'presetVersion', 'loads', 'body', 'shop', 'waterGoal', 'startDate', 'skin', 'glass', 'study', 'esp', 'layout'];
 const PERIODS = { manha: '🌅 Manhã', tarde: '☀️ Tarde', noite: '🌙 Noite' };
 const DAY_NAMES = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -33,6 +33,7 @@ const DEFAULT_STATE = {
   notes: {},  // { 'AAAA-MM-DD': texto }
   waterGoal: 3, // garrafas de 1 L por dia
   skin: 'floresta', // tema: floresta | vinho | amanhecer | rubronegro
+  layout: null, // modelo de layout: arena | zen | bento | brutal | painel | original (null = ainda não escolheu)
   glass: false, // modo Vidro (efeito liquid glass em CSS, por cima de qualquer tema)
   startDate: null, // primeiro dia de uso; dias anteriores não contam nas estatísticas
 };
@@ -524,6 +525,7 @@ function applySkin(skin) {
   const s = SKINS[skin] ? skin : 'floresta';
   document.documentElement.dataset.skin = s;
   document.documentElement.toggleAttribute('data-glass', !!state.glass);
+  applyLayout(state.layout);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', s === 'rubronegro' ? '#000000' : s === 'vinho' ? '#0b0809' : s === 'floresta' ? '#0d0f0e' : '#4f46e5');
   syncRealGlass();
@@ -661,7 +663,73 @@ function syncRealGlass() {
     realGlass = null;
   }
 }
+// ---------- Modelos de layout (mudam a estrutura; as cores vêm do tema) ----------
+const LAYOUTS = {
+  arena: { name: 'Arena', sub: 'cara de jogo: painel de HUD, cantos cortados, letras de game', font: 'Chakra+Petch:wght@400;600;700' },
+  zen: { name: 'Zen', sub: 'minimalista: sem caixas, linhas finas, muito respiro', font: 'Inter:wght@300;400;500;600;700' },
+  bento: { name: 'Bento', sub: 'blocos bem redondos, missões lado a lado, abas numa ilha flutuante', font: 'Space+Grotesk:wght@400;500;700' },
+  brutal: { name: 'Brutal', sub: 'bordas grossas, sombra dura, tudo em caixa alta', font: 'Archivo:wght@400;600;800;900' },
+  painel: { name: 'Painel', sub: 'compacto: abas no topo e mais coisa na tela de uma vez', font: 'IBM+Plex+Sans:wght@400;500;600;700' },
+  original: { name: 'Original', sub: 'o layout de antes', font: null },
+};
+function applyLayout(l) {
+  const key = LAYOUTS[l] ? l : 'original';
+  if (key === 'original') delete document.documentElement.dataset.layout; else document.documentElement.dataset.layout = key;
+  const f = LAYOUTS[key].font;
+  let link = document.getElementById('layout-font');
+  if (!f) { link?.remove(); return; }
+  const href = `https://fonts.googleapis.com/css2?family=${f}&display=swap`;
+  if (!link) { link = document.createElement('link'); link.id = 'layout-font'; link.rel = 'stylesheet'; document.head.append(link); }
+  if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+}
+function layoutPreview(key) {
+  const i = (c) => el('i', { class: c });
+  const parts = key === 'painel' ? [i('h'), i('t'), i('c'), i('c'), i('c s'), i('c')] : key === 'bento' ? [i('h'), i('c'), i('c'), i('c'), i('c'), i('n')] : [i('h'), i('c'), i('c s'), i('c'), i('n')];
+  return el('div', { class: `lp lp-${key}`, 'aria-hidden': 'true' }, parts);
+}
+function layoutGrid(onPick, cur = state.layout || 'original') {
+  return el('div', { class: 'layouts' }, Object.entries(LAYOUTS).map(([key, l]) => el('button', {
+    type: 'button', class: 'layout-opt' + (cur === key ? ' on' : ''), 'aria-pressed': String(cur === key), onclick: () => onPick(key),
+  }, layoutPreview(key), el('b', {}, l.name), el('small', {}, l.sub))));
+}
+function setLayout(key) {
+  state.layout = key; applyLayout(key); save();
+  if (realGlass) { try { placeTabHighlight(); } catch (e) { /* ignora */ } }
+  toast(`Layout ${LAYOUTS[key].name} ✓`);
+}
+function renderLayouts() {
+  const box = $('#layouts');
+  if (!box) return;
+  box.innerHTML = '';
+  box.append(layoutGrid((key) => { setLayout(key); renderLayouts(); }));
+}
+// na primeira vez depois da atualização, pergunta qual layout ele quer
+function maybeAskLayout() {
+  if (state.layout || $('#layout-pick') || $('#levelup')) return;
+  let body;
+  const close = () => { box.remove(); if (!state.layout) setLayout('original'); renderAll(); };
+  const draw = () => {
+    body.innerHTML = '';
+    const cur = LAYOUTS[state.layout];
+    body.append(layoutGrid((key) => { state.layout = key; applyLayout(key); draw(); }, state.layout),
+      el('p', { class: 'small pick-sub' }, cur ? el('span', {}, el('b', {}, cur.name + ': '), cur.sub) : 'Arraste para o lado para ver os 5 modelos.'),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn grow', type: 'button', ...(state.layout ? {} : { disabled: '' }), onclick: () => { box.remove(); setLayout(state.layout); renderAll(); } }, state.layout ? `Usar o ${LAYOUTS[state.layout].name}` : 'Toque num modelo')));
+    body.querySelector('.layout-opt.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  };
+  body = el('div');
+  const box = el('div', { class: 'layout-pick', id: 'layout-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Escolha o layout' },
+    el('div', { class: 'card' },
+      el('h2', {}, '🎨 Layout novo!'),
+      el('p', { class: 'muted small' }, 'Toque num modelo e veja o app mudar aqui atrás. Dá para trocar quando quiser em Mais › Layout.'),
+      body,
+      el('button', { class: 'undo', type: 'button', onclick: () => { state.layout = null; close(); } }, 'Manter o layout de antes')));
+  draw();
+  document.body.append(box);
+}
+
 function renderSkins() {
+  renderLayouts();
   const box = $('#skins');
   if (!box) return;
   box.innerHTML = '';
@@ -2289,6 +2357,7 @@ function renderGameChip() {
   checkTrophies(g);
   checkMissions(g);
   checkBosses(g);
+  maybeAskLayout();
   if (gameLast && g.xp > gameLast.xp) xpPop(g.xp - gameLast.xp);
   gameLast = { xp: g.xp, lvl: g.lvl };
 }
