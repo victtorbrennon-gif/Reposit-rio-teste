@@ -1542,6 +1542,19 @@ body.in-claude .hud { padding-top: 10px; }
   .retro-bars > i.now > i { animation: none; width: 50%; }
 }
 
+/* Como fazer o exercício */
+.eye.how { margin-left: auto; border-color: var(--accent); }
+.eye.how + .eye { margin-left: 6px; }
+.how-sheet { max-height: 88vh; overflow-y: auto; }
+.how-name { margin: 0; font-size: 1.1rem; }
+.how-maq { margin: 0; display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.how-maq span { font-size: .75rem; color: var(--muted); }
+.how-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; line-height: 1.4; }
+.how-err { margin: 0; font-size: .9rem; color: var(--muted); }
+.how-links { display: grid; gap: 8px; }
+.how-links .btn { text-align: center; text-decoration: none; }
+.how-note { font-size: .75rem; }
+
 </style>
 <header class="hero">
     <div class="hero-head">
@@ -3593,13 +3606,138 @@ const BODY_MAP = {
 };
 
 
+// ---------- Como fazer cada exercício ----------
+// maq: o aparelho como chamam na academia. passos: execução. erro: o erro mais comum.
+// mw: página do MuscleWiki (boneco 3D em vídeo, de frente e de lado). Sem mw, só o vídeo do YouTube.
+const MW = 'https://musclewiki.com/exercise/';
+const EX_GUIDE = {
+  'Supino reto (barra ou halter)': { maq: 'Banco reto com suporte de barra (ou banco reto + halteres)', mw: 'barbell-bench-press',
+    passos: ['Deite com os olhos embaixo da barra, pés firmes no chão e escápulas juntas.', 'Pegada um pouco mais aberta que os ombros.', 'Desça a barra controlando até encostar no meio do peito.', 'Empurre pra cima sem travar o cotovelo lá no alto.'],
+    erro: 'Tirar o quadril do banco ou quicar a barra no peito.' },
+  'Supino inclinado com halter': { maq: 'Banco inclinado (regulado em uns 30°) + halteres', mw: 'dumbbell-incline-bench-press',
+    passos: ['Regule o banco em uns 30°. Mais que isso vira exercício de ombro.', 'Halteres na linha do peito, cotovelos uns 45° do corpo.', 'Desça até sentir o peito alongar.', 'Suba juntando os halteres por cima do peito.'],
+    erro: 'Banco inclinado demais e cotovelo aberto a 90°.' },
+  'Supino inclinado com barra': { maq: 'Banco inclinado com suporte de barra (ou Smith)', mw: 'barbell-incline-bench-press',
+    passos: ['Banco entre 30° e 45°, escápulas juntas.', 'Pegada um pouco mais aberta que os ombros.', 'Desça a barra até a parte de cima do peito.', 'Empurre pra cima e um pouco pra trás.'],
+    erro: 'Descer a barra no pescoço ou na barriga.' },
+  'Desenvolvimento com halter sentado': { maq: 'Banco com encosto em pé (90°) + halteres', mw: 'dumbbell-seated-overhead-press',
+    passos: ['Costas coladas no encosto o tempo todo.', 'Halteres na altura das orelhas, palmas pra frente.', 'Empurre pra cima até quase esticar os braços.', 'Desça devagar até a altura das orelhas.'],
+    erro: 'Arquear a lombar pra conseguir subir o peso.' },
+  'Desenvolvimento na máquina': { maq: 'Máquina de desenvolvimento (shoulder press)', mw: null,
+    passos: ['Regule o banco: as pegadas ficam na altura dos ombros.', 'Costas coladas no encosto.', 'Empurre pra cima sem travar o cotovelo.', 'Volte devagar até a altura dos ombros.'],
+    erro: 'Banco baixo demais, forçando o ombro lá embaixo.' },
+  'Elevação lateral': { maq: 'Halteres (ou polia baixa)', mw: 'dumbbell-lateral-raise',
+    passos: ['Em pé, halteres do lado do corpo, cotovelo levemente dobrado.', 'Suba os braços abrindo pro lado até a altura dos ombros.', 'Segure 1 segundo lá em cima.', 'Desça devagar.'],
+    erro: 'Balançar o corpo e subir acima da linha do ombro.' },
+  'Crucifixo ou peck deck': { maq: 'Peck deck (voador) ou banco reto + halteres', mw: 'machine-pec-fly',
+    passos: ['Regule o banco: as pegadas ficam na altura do peito.', 'Cotovelos levemente dobrados e parados nessa posição.', 'Feche os braços na frente apertando o peito.', 'Abra devagar até sentir o peito alongar.'],
+    erro: 'Abrir demais e sentir no ombro em vez do peito.' },
+  'Tríceps na polia com corda': { maq: 'Polia alta (crossover) com corda', mw: 'cable-rope-pushdown',
+    passos: ['Polia lá em cima, corda encaixada.', 'Cotovelos colados do lado do corpo, parados.', 'Empurre a corda pra baixo e abra as pontas no final.', 'Volte devagar até o antebraço ficar paralelo ao chão.'],
+    erro: 'Mexer o cotovelo e jogar o corpo por cima do peso.' },
+  'Tríceps francês': { maq: 'Halter (sentado em banco com encosto)', mw: 'dumbbell-overhead-tricep-extension',
+    passos: ['Segure um halter com as duas mãos acima da cabeça.', 'Cotovelos apontando pra frente e perto da cabeça.', 'Desça o halter atrás da cabeça dobrando só o cotovelo.', 'Estique os braços de novo.'],
+    erro: 'Abrir os cotovelos pros lados.' },
+  'Puxada frente (ou barra fixa)': { maq: 'Puxador alto (pulley) com barra longa', mw: 'machine-pulldown',
+    passos: ['Joelhos presos embaixo do apoio, pegada aberta.', 'Incline o tronco um pouco pra trás.', 'Puxe a barra até a parte de cima do peito, juntando as escápulas.', 'Suba devagar até esticar os braços.'],
+    erro: 'Puxar atrás da nuca ou balançar o tronco.' },
+  'Puxada com pegada fechada': { maq: 'Puxador alto com triângulo (ou barra fechada)', mw: 'narrow-pulldown',
+    passos: ['Encaixe o triângulo, joelhos presos no apoio.', 'Peito pra fora, tronco levemente pra trás.', 'Puxe até o triângulo chegar no peito, cotovelos rentes ao corpo.', 'Volte devagar esticando os braços.'],
+    erro: 'Puxar com os braços em vez das costas.' },
+  'Remada curvada com barra': { maq: 'Barra livre com anilhas', mw: 'barbell-bent-over-row',
+    passos: ['Pegada na largura dos ombros, joelhos levemente dobrados.', 'Incline o tronco pra frente com as costas retas.', 'Puxe a barra até a parte de cima da barriga.', 'Desça controlando, sem mudar a posição do tronco.'],
+    erro: 'Arredondar a coluna ou levantar o tronco pra puxar.' },
+  'Remada unilateral (serrote)': { maq: 'Banco reto + halter', mw: 'dumbbell-single-arm-row-knee',
+    passos: ['Um joelho e uma mão no banco, costas retas.', 'O outro braço segura o halter esticado.', 'Puxe o halter até o quadril, cotovelo rente ao corpo.', 'Desça devagar até esticar o braço.'],
+    erro: 'Girar o tronco pra subir o peso.' },
+  'Remada na máquina': { maq: 'Remada sentada (polia baixa ou máquina de remada)', mw: 'machine-seated-cable-row',
+    passos: ['Peito apoiado (ou tronco reto), pés firmes.', 'Puxe as pegadas até a barriga juntando as escápulas.', 'Segure 1 segundo.', 'Volte devagar esticando os braços.'],
+    erro: 'Jogar o tronco pra trás pra ajudar.' },
+  'Face pull na polia': { maq: 'Polia alta (crossover) com corda', mw: 'machine-face-pulls',
+    passos: ['Polia na altura do rosto, corda encaixada.', 'Puxe a corda na direção da testa abrindo os cotovelos.', 'No final, as mãos ficam do lado das orelhas.', 'Volte devagar.'],
+    erro: 'Usar peso demais e puxar com a lombar.' },
+  'Rosca direta': { maq: 'Barra reta ou W', mw: 'barbell-curl',
+    passos: ['Em pé, pegada na largura dos ombros, palmas pra cima.', 'Cotovelos colados no corpo.', 'Suba a barra dobrando só o cotovelo.', 'Desça devagar até quase esticar.'],
+    erro: 'Balançar o corpo pra subir.' },
+  'Rosca martelo': { maq: 'Halteres', mw: 'dumbbell-hammer-curl',
+    passos: ['Em pé, halteres com as palmas viradas uma pra outra.', 'Cotovelos colados no corpo.', 'Suba até a altura do peito.', 'Desça devagar.'],
+    erro: 'Mexer o ombro e o cotovelo pra frente.' },
+  'Rosca + tríceps na polia (em sequência)': { maq: 'Polia baixa com barra (rosca) e polia alta com corda (tríceps)', mw: 'cable-rope-pushdown',
+    passos: ['Faça a série de rosca na polia baixa, cotovelos colados.', 'Sem descanso, vá pra polia alta e faça o tríceps.', 'Descanse só depois das duas.', 'O link abre o tríceps. Pra rosca, use o vídeo.'],
+    erro: 'Correr na execução pra terminar rápido.' },
+  'Agachamento livre ou hack': { maq: 'Gaiola de agachamento (rack) ou máquina hack', mw: 'barbell-squat',
+    passos: ['Barra nas costas (no trapézio), pés na largura dos ombros.', 'Peito aberto, olhar pra frente.', 'Desça como se fosse sentar, até a coxa passar do paralelo.', 'Suba empurrando o chão, joelhos na direção dos pés.'],
+    erro: 'Joelho entrando pra dentro ou calcanhar saindo do chão.' },
+  'Leg press': { maq: 'Leg press 45°', mw: 'machine-leg-press',
+    passos: ['Costas e quadril colados no banco.', 'Pés na largura dos ombros, no meio da plataforma.', 'Desça até o joelho fazer uns 90°.', 'Empurre sem travar o joelho lá em cima.'],
+    erro: 'Descer demais e tirar o quadril do banco.' },
+  'Leg press com pés altos e afastados (posterior e glúteo)': { maq: 'Leg press 45°', mw: 'machine-leg-press',
+    passos: ['Pés na parte de cima da plataforma, mais afastados que os ombros.', 'Quadril colado no banco.', 'Desça até o joelho fazer uns 90°.', 'Empurre com o calcanhar, sem travar o joelho.'],
+    erro: 'Tirar o quadril do banco no final da descida.' },
+  'Cadeira extensora': { maq: 'Cadeira extensora', mw: 'machine-leg-extension',
+    passos: ['Regule o encosto: o joelho fica na linha do eixo da máquina.', 'Rolo em cima do tornozelo.', 'Estique as pernas e segure 1 segundo.', 'Desça devagar.'],
+    erro: 'Chutar o peso e deixar cair na descida.' },
+  'Stiff': { maq: 'Barra livre (ou halteres)', mw: 'barbell-stiff-leg-deadlifts',
+    passos: ['Em pé, barra na frente da coxa, joelhos quase esticados.', 'Empurre o quadril pra trás descendo a barra rente às pernas.', 'Desça até sentir a parte de trás da coxa esticar.', 'Suba apertando o glúteo.'],
+    erro: 'Arredondar as costas pra descer mais.' },
+  'Panturrilha em pé': { maq: 'Máquina de panturrilha em pé (ou Smith com degrau)', mw: 'machine-standing-calf-raises',
+    passos: ['Ombros embaixo do apoio, ponta dos pés no degrau.', 'Desça o calcanhar até alongar bem.', 'Suba o máximo que der na ponta dos pés.', 'Segure 1 segundo lá em cima.'],
+    erro: 'Fazer rápido e curto, sem alongar embaixo.' },
+  'Panturrilha sentado': { maq: 'Máquina de panturrilha sentado (gêmeos sentado)', mw: 'machine-seated-calf-raises',
+    passos: ['Sente com o apoio em cima da coxa, perto do joelho.', 'Ponta dos pés na plataforma.', 'Desça o calcanhar até alongar.', 'Suba o máximo e segure 1 segundo.'],
+    erro: 'Quicar embaixo.' },
+  'Agachamento búlgaro': { maq: 'Banco reto + halteres', mw: 'dumbbell-bulgarian-split-squat',
+    passos: ['Peito do pé de trás apoiado no banco.', 'Pé da frente uns dois passos à frente do banco.', 'Desça reto até a coxa da frente ficar paralela ao chão.', 'Suba empurrando com o pé da frente.'],
+    erro: 'Pé da frente perto demais do banco.' },
+  'Mesa flexora': { maq: 'Mesa flexora (ou cadeira flexora)', mw: 'seated-leg-curl',
+    passos: ['Regule: o joelho fica na linha do eixo da máquina.', 'Rolo logo acima do calcanhar.', 'Dobre as pernas trazendo o calcanhar pro glúteo.', 'Volte devagar sem deixar o peso bater.'],
+    erro: 'Levantar o quadril pra ajudar.' },
+  'Elevação pélvica': { maq: 'Banco reto + barra com protetor (ou máquina de glúteo)', mw: 'barbell-hip-thrust',
+    passos: ['Costas apoiadas no banco, barra em cima do quadril.', 'Pés firmes, na largura do quadril.', 'Suba o quadril até o tronco ficar reto, apertando o glúteo.', 'Desça devagar.'],
+    erro: 'Arquear a lombar lá em cima em vez de contrair o glúteo.' },
+  'Cadeira abdutora': { maq: 'Cadeira abdutora', mw: null,
+    passos: ['Sente com as costas no encosto, almofadas do lado de fora dos joelhos.', 'Abra as pernas pros lados.', 'Segure 1 segundo aberto.', 'Feche devagar.'],
+    erro: 'Deixar o peso bater ao fechar.' },
+  'Prancha': { maq: 'Colchonete', mw: 'forearm-plank',
+    passos: ['Antebraços no chão, cotovelos embaixo dos ombros.', 'Corpo reto da cabeça ao calcanhar.', 'Aperte a barriga e o glúteo.', 'Respire normal até acabar o tempo.'],
+    erro: 'Quadril caindo ou subindo demais.' },
+  'Prancha lateral': { maq: 'Colchonete', mw: null,
+    passos: ['Deite de lado com o antebraço no chão, embaixo do ombro.', 'Suba o quadril até o corpo ficar reto.', 'Segure o tempo todo sem deixar o quadril cair.', 'Troque de lado.'],
+    erro: 'Quadril caindo pra trás.' },
+  'Abdominal infra (elevação de pernas)': { maq: 'Colchonete (ou banco reto)', mw: 'laying-leg-raises',
+    passos: ['Deitado, mãos do lado do corpo ou embaixo do quadril.', 'Pernas esticadas e juntas.', 'Suba as pernas até uns 90°.', 'Desça devagar sem encostar no chão.'],
+    erro: 'Tirar a lombar do chão na descida.' },
+  'Cardio: esteira inclinada, ritmo de caminhada': { maq: 'Esteira', mw: null,
+    passos: ['Inclinação entre 8 e 12, velocidade entre 4,5 e 5,5 km/h.', 'Não segure nos apoios.', 'Passo firme, tronco reto.', 'Tem que dar pra falar, mas meio ofegante.'],
+    erro: 'Segurar no apoio, que tira metade do esforço.' },
+  'Cardio: esteira inclinada': { maq: 'Esteira', mw: null,
+    passos: ['Inclinação entre 8 e 12, velocidade entre 4,5 e 5,5 km/h.', 'Não segure nos apoios.', 'Passo firme, tronco reto.', 'Tem que dar pra falar, mas meio ofegante.'],
+    erro: 'Segurar no apoio, que tira metade do esforço.' },
+  'Cardio: esteira inclinada ou bike': { maq: 'Esteira ou bicicleta ergométrica', mw: null,
+    passos: ['Esteira: inclinação entre 8 e 12, de 4,5 a 5,5 km/h, sem segurar.', 'Bike: banco na altura do quadril, carga moderada.', 'Ritmo em que dá pra falar, meio ofegante.', 'Mantenha até acabar o tempo.'],
+    erro: 'Ir leve demais e virar passeio.' },
+  'Cardio: bicicleta moderada': { maq: 'Bicicleta ergométrica', mw: null,
+    passos: ['Banco na altura do quadril: a perna quase estica embaixo.', 'Carga moderada, uns 70 a 90 giros por minuto.', 'Tronco firme, sem balançar.', 'Ritmo em que dá pra falar, meio ofegante.'],
+    erro: 'Banco baixo demais, que força o joelho.' },
+  'Cardio HIIT na bike: 30 s forte / 60 s leve': { maq: 'Bicicleta ergométrica', mw: null,
+    passos: ['Aqueça 2 min leve.', '30 s pedalando o mais forte que der, com carga alta.', '60 s leve pra recuperar.', 'Repita até fechar os 10 min.'],
+    erro: 'Ir forte demais no começo e não aguentar o resto.' },
+  'Cardio: caminhada leve': { maq: 'Esteira ou rua', mw: null,
+    passos: ['Ritmo confortável.', 'Serve pra soltar as pernas depois do treino.'], erro: '' },
+  'Caminhada rápida, bike, pelada ou natação': { maq: 'Livre: rua, bike, quadra ou piscina', mw: null,
+    passos: ['Escolha o que der vontade.', 'Mantenha um ritmo em que dá pra falar, meio ofegante, por 30 a 40 min.'], erro: '' },
+  'Caminhada leve (opcional)': { maq: 'Rua ou esteira', mw: null, passos: ['Ritmo confortável, só pra mexer o corpo.'], erro: '' },
+  'Alongamento / mobilidade': { maq: 'Colchonete', mw: null,
+    passos: ['Segure cada alongamento 30 s, sem dor.', 'Foque em quadril, posterior da coxa, peito e ombros.'], erro: '' },
+};
+
 </script>
   <script>
 'use strict';
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '9.1';
+const APP_VERSION = '9.2';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -5044,6 +5182,31 @@ function focusButton(i, active) {
     onclick: (e) => { e.stopPropagation(); planFocus = { day: planDay, i: active ? -1 : i }; renderPlan(); },
   }, '👁');
 }
+// Botão "como fazer": aparelho, passo a passo, erro comum e links pro boneco 3D e pro vídeo
+function howButton(name) {
+  return el('button', { type: 'button', class: 'eye how', 'aria-label': `Como fazer: ${name}`,
+    onclick: (e) => { e.stopPropagation(); openHow(name); } }, '🎬');
+}
+function openHow(name) {
+  $('#how-sheet')?.remove();
+  const g = EX_GUIDE[name] || null;
+  const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name.replace(/^Cardio:\s*/, '').replace(/\s*\(.*?\)/g, '').split(/[:/]/)[0].trim() + ' execução correta');
+  const close = () => box.remove();
+  const box = el('div', { class: 'gmenu', id: 'how-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Como fazer: ${name}`, onclick: (e) => { if (e.target === box) close(); } },
+    el('div', { class: 'gmenu-sheet how-sheet' },
+      el('b', { class: 'gmenu-title' }, 'COMO FAZER'),
+      el('h3', { class: 'how-name' }, name),
+      g ? el('p', { class: 'how-maq' }, el('span', {}, '🏋️ Aparelho'), el('b', {}, g.maq)) : null,
+      g && g.passos.length ? el('ol', { class: 'how-steps' }, g.passos.map((t) => el('li', {}, t))) : null,
+      g && g.erro ? el('p', { class: 'how-err' }, '⚠️ ', el('b', {}, 'Erro comum: '), g.erro) : null,
+      el('div', { class: 'how-links' },
+        g && g.mw ? el('a', { class: 'btn', href: MW + g.mw, target: '_blank', rel: 'noopener' }, '🧍 Ver o boneco 3D') : null,
+        el('a', { class: 'btn' + (g && g.mw ? ' ghost' : ''), href: yt, target: '_blank', rel: 'noopener' }, '▶ Vídeo no YouTube')),
+      g && g.mw ? el('small', { class: 'muted how-note' }, 'O boneco 3D é do site MuscleWiki (em inglês): mostra o movimento de frente e de lado, com os músculos marcados.') : null,
+      el('button', { type: 'button', class: 'btn ghost', onclick: close }, 'Fechar')));
+  document.body.append(box);
+  sfx('menu');
+}
 function renderDayMuscles(w, active) {
   const box = $('#recovery');
   if (!box) return;
@@ -5145,6 +5308,7 @@ function renderPlan() {
         el('div', { class: 'exc-head' },
           el('span', { class: 'check' }, done ? '✓' : ''),
           el('span', { class: 't-title' }, name, el('small', {}, specText)),
+          howButton(name),
           focusButton(i, i === active)),
         i === active ? bodyView(levelsForExercise(name)) : null,
         sugRow,
@@ -5184,6 +5348,7 @@ function renderPlan() {
               save(); renderPlan(); toast(`${name} concluído ✓`);
             }); } }, `▶ ${Math.round(ex.secs / 60)} min`)
         : (!isCardio ? loadInput('load') : null),
+      howButton(name),
       musclesFor(name).p.length ? focusButton(i, i === active) : null,
     ));
     if (i === active && musclesFor(name).p.length) list.append(el('div', { class: 'card muscle-card' }, bodyView(levelsForExercise(name))));

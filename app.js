@@ -2,7 +2,7 @@
 
 // ---------- Estado e armazenamento ----------
 const KEY = 'minha-rotina-v1';
-const APP_VERSION = '9.1';
+const APP_VERSION = '9.2';
 // Aba Estudo religada em 17/12/2026 (trilha de tráfego pago). Para pausar: false. Os dados do estudo ficam guardados.
 const STUDY_ON = true;
 // Dentro do Claude (artifact) os dados ficam online no banco do artifact; fora dele, só no aparelho.
@@ -1447,6 +1447,31 @@ function focusButton(i, active) {
     onclick: (e) => { e.stopPropagation(); planFocus = { day: planDay, i: active ? -1 : i }; renderPlan(); },
   }, '👁');
 }
+// Botão "como fazer": aparelho, passo a passo, erro comum e links pro boneco 3D e pro vídeo
+function howButton(name) {
+  return el('button', { type: 'button', class: 'eye how', 'aria-label': `Como fazer: ${name}`,
+    onclick: (e) => { e.stopPropagation(); openHow(name); } }, '🎬');
+}
+function openHow(name) {
+  $('#how-sheet')?.remove();
+  const g = EX_GUIDE[name] || null;
+  const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name.replace(/^Cardio:\s*/, '').replace(/\s*\(.*?\)/g, '').split(/[:/]/)[0].trim() + ' execução correta');
+  const close = () => box.remove();
+  const box = el('div', { class: 'gmenu', id: 'how-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Como fazer: ${name}`, onclick: (e) => { if (e.target === box) close(); } },
+    el('div', { class: 'gmenu-sheet how-sheet' },
+      el('b', { class: 'gmenu-title' }, 'COMO FAZER'),
+      el('h3', { class: 'how-name' }, name),
+      g ? el('p', { class: 'how-maq' }, el('span', {}, '🏋️ Aparelho'), el('b', {}, g.maq)) : null,
+      g && g.passos.length ? el('ol', { class: 'how-steps' }, g.passos.map((t) => el('li', {}, t))) : null,
+      g && g.erro ? el('p', { class: 'how-err' }, '⚠️ ', el('b', {}, 'Erro comum: '), g.erro) : null,
+      el('div', { class: 'how-links' },
+        g && g.mw ? el('a', { class: 'btn', href: MW + g.mw, target: '_blank', rel: 'noopener' }, '🧍 Ver o boneco 3D') : null,
+        el('a', { class: 'btn' + (g && g.mw ? ' ghost' : ''), href: yt, target: '_blank', rel: 'noopener' }, '▶ Vídeo no YouTube')),
+      g && g.mw ? el('small', { class: 'muted how-note' }, 'O boneco 3D é do site MuscleWiki (em inglês): mostra o movimento de frente e de lado, com os músculos marcados.') : null,
+      el('button', { type: 'button', class: 'btn ghost', onclick: close }, 'Fechar')));
+  document.body.append(box);
+  sfx('menu');
+}
 function renderDayMuscles(w, active) {
   const box = $('#recovery');
   if (!box) return;
@@ -1548,6 +1573,7 @@ function renderPlan() {
         el('div', { class: 'exc-head' },
           el('span', { class: 'check' }, done ? '✓' : ''),
           el('span', { class: 't-title' }, name, el('small', {}, specText)),
+          howButton(name),
           focusButton(i, i === active)),
         i === active ? bodyView(levelsForExercise(name)) : null,
         sugRow,
@@ -1587,6 +1613,7 @@ function renderPlan() {
               save(); renderPlan(); toast(`${name} concluído ✓`);
             }); } }, `▶ ${Math.round(ex.secs / 60)} min`)
         : (!isCardio ? loadInput('load') : null),
+      howButton(name),
       musclesFor(name).p.length ? focusButton(i, i === active) : null,
     ));
     if (i === active && musclesFor(name).p.length) list.append(el('div', { class: 'card muscle-card' }, bodyView(levelsForExercise(name))));
