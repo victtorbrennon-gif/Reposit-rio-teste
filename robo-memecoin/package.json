@@ -1,0 +1,13 @@
+{
+  "name": "robo-memecoin",
+  "version": "0.1.0",
+  "description": "Scanner de memecoins na pump.fun com paper trading (dinheiro fictício) e painel.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node index.js",
+    "demo": "node index.js --demo",
+    "test": "node --test test/*.test.js"
+  }
+}

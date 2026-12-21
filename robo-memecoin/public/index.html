@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robô de memecoins · paper trading</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #121722; --line: #1f2633; --text: #e6e9ef; --muted: #8a93a6;
+    --green: #3ddc97; --red: #ff5c7a; --amber: #ffb547; --blue: #6aa8ff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.paper { color: var(--amber); border-color: #5a4320; background: #2a2112; }
+  .pill.ok { color: var(--green); border-color: #1f4d3a; }
+  .pill.bad { color: var(--red); border-color: #5a2532; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px; max-width: 1400px; margin: 0 auto; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .full { grid-column: 1 / -1; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .kpi .v { font: 600 22px/1.2 var(--mono); }
+  .kpi .l { color: var(--muted); font-size: 12px; }
+  .kpi small { display: block; font: 12px/1.4 system-ui, sans-serif; color: var(--muted); margin-top: 2px; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  .empty { color: var(--muted); padding: 12px 0; }
+  .dec { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .dec:last-child { border-bottom: 0; }
+  .dec-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sym { font-weight: 650; }
+  .dots { display: flex; gap: 4px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #2a3242; position: relative; cursor: help; }
+  .dot.y { background: var(--green); }
+  .dot.n { background: #3a4152; }
+  .dot.v { background: var(--red); }
+  .tag { font-size: 12px; padding: 1px 8px; border-radius: 6px; }
+  .tag.buy { background: #123826; color: var(--green); }
+  .tag.no { background: #1d2230; color: var(--muted); }
+  .why { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; gap: 6px; align-items: center; }
+  .legend .dot { width: 10px; height: 10px; }
+  .scroll { max-height: 520px; overflow: auto; }
+  .warn { grid-column: 1 / -1; background: #2a2112; border-color: #5a4320; color: #f3d9a8; font-size: 13px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Robô de memecoins</h1>
+  <span class="pill paper">PAPER TRADING · dinheiro fictício</span>
+  <span class="pill" id="mode">–</span>
+  <span class="pill" id="feed">–</span>
+  <span class="pill" id="uptime">–</span>
+</header>
+<main>
+  <section class="warn" id="demoWarn" hidden>Modo demonstração: os tokens e os preços são inventados só para testar o painel. Os resultados daqui não dizem nada sobre o mercado real.</section>
+
+  <section class="full">
+    <h2>Resultado</h2>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="full">
+    <h2>Posições abertas</h2>
+    <div id="positions"></div>
+  </section>
+
+  <section>
+    <h2>A roda · últimas decisões</h2>
+    <div class="legend">
+      <span><i class="dot y"></i>votou sim</span>
+      <span><i class="dot n"></i>votou não</span>
+      <span><i class="dot v"></i>vetou</span>
+      <span>passe o mouse nas bolinhas para ver o motivo</span>
+    </div>
+    <div class="scroll" id="decisions"></div>
+  </section>
+
+  <section>
+    <h2>Operações fechadas</h2>
+    <div class="scroll" id="closed"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sol = (n, d = 4) => `${Number(n).toFixed(d)} SOL`;
+const signed = (n, d = 4, suf = '') => `${n >= 0 ? '+' : ''}${Number(n).toFixed(d)}${suf}`;
+const cls = (n) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
+const ago = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}min` : `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`; };
+let demoMode = false;
+const link = (mint, sym) => demoMode ? `<span class="sym">$${esc(sym)}</span>` : `<a class="sym" style="color:inherit" href="https://pump.fun/coin/${encodeURIComponent(mint)}" target="_blank" rel="noopener">$${esc(sym)}</a>`;
+
+function render(s) {
+  demoMode = s.mode.startsWith('demo');
+  $('mode').textContent = s.mode;
+  $('demoWarn').hidden = !s.mode.startsWith('demo');
+  const f = $('feed');
+  f.textContent = `feed: ${s.feedStatus}`;
+  f.className = 'pill ' + (s.feedStatus === 'conectado' ? 'ok' : 'bad');
+  $('uptime').textContent = `rodando há ${ago(s.now - s.startedAt)}`;
+
+  const st = s.stats, c = s.counters;
+  $('kpis').innerHTML = [
+    ['Patrimônio', sol(st.equity), ''],
+    ['Lucro / prejuízo', `${signed(st.pnlSol)} SOL<small>${signed(st.pnlPct, 1, '%')}</small>`, cls(st.pnlSol)],
+    ['Saldo livre', sol(st.balance), ''],
+    ['Operações', `${st.trades}<small>${st.wins} verdes · ${st.losses} vermelhas</small>`, ''],
+    ['Taxa de acerto', `${st.winRate.toFixed(0)}%`, ''],
+    ['Maior ganho', signed(st.best), cls(st.best)],
+    ['Maior perda', signed(st.worst), cls(st.worst)],
+    ['Funil', `${c.seen} → ${c.analyzed} → ${c.approved}<small>vistos → analisados → aprovados · ${c.watching} em observação</small>`, ''],
+  ].map(([l, v, k]) => `<div class="kpi"><div class="l">${l}</div><div class="v ${k}">${v}</div></div>`).join('');
+
+  $('positions').innerHTML = s.positions.length ? `<table>
+    <tr><th>Token</th><th class="num">Investido</th><th class="num">Vale agora</th><th class="num">Resultado</th><th class="num">Market cap</th><th class="num">Há</th></tr>
+    ${s.positions.map((p) => `<tr><td>${link(p.mint, p.symbol)}</td><td class="num">${sol(p.cost)}</td><td class="num">${sol(p.value)}</td>
+      <td class="num ${cls(p.pnlPct)}">${signed(p.pnlPct, 1, '%')}</td><td class="num">${p.mcapSol.toFixed(0)} SOL</td><td class="num">${ago(s.now - p.openedAt)}</td></tr>`).join('')}
+  </table>` : '<div class="empty">Nenhuma posição aberta. O robô está observando tokens novos.</div>';
+
+  $('decisions').innerHTML = s.decisions.length ? s.decisions.map((d) => `<div class="dec">
+    <div class="dec-top">${link(d.mint, d.symbol)}
+      <div class="dots">${d.agents.map((a) => `<i class="dot ${a.vote ? 'y' : a.veto ? 'v' : 'n'}" title="${esc(a.label)}: ${esc(a.why)}"></i>`).join('')}</div>
+      <span>${d.yes}/10</span>
+      <span class="tag ${d.action === 'comprou' ? 'buy' : 'no'}">${esc(d.action)}</span>
+      <span class="why">há ${ago(s.now - d.at)}</span>
+    </div>
+    ${d.vetoedBy.length ? `<div class="why">vetado por: ${d.vetoedBy.map(esc).join(', ')}</div>` : ''}
+  </div>`).join('') : `<div class="empty">Esperando o primeiro token terminar os ${s.config.OBSERVE_SECONDS}s de observação…</div>`;
+
+  $('closed').innerHTML = s.closed.length ? `<table>
+    <tr><th>Token</th><th class="num">Resultado</th><th class="num">%</th><th>Motivo da saída</th><th class="num">Durou</th></tr>
+    ${s.closed.map((t) => `<tr><td>${link(t.mint, t.symbol)}</td><td class="num ${cls(t.pnlSol)}">${signed(t.pnlSol)}</td>
+      <td class="num ${cls(t.pnlPct)}">${signed(t.pnlPct, 1, '%')}</td><td>${esc(t.reason)}</td><td class="num">${ago(t.closedAt - t.openedAt)}</td></tr>`).join('')}
+  </table>` : '<div class="empty">Nenhuma operação fechada ainda.</div>';
+}
+
+const es = new EventSource('/events');
+es.onmessage = (e) => render(JSON.parse(e.data));
+es.onerror = () => { $('feed').textContent = 'painel desconectado do robô'; $('feed').className = 'pill bad'; };
+</script>
+</body>
+</html>
