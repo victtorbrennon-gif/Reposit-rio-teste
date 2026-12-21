@@ -30,8 +30,21 @@ pelas regras de saída e anota o resultado.
 Para parar, aperte `Ctrl + C`. O histórico fica salvo em `data/` e continua de onde
 parou na próxima vez. Para começar do zero, rode `node index.js --reset`.
 
-Não precisa instalar nada além do Node, nem de chave de API: os dados vêm do WebSocket
-público e gratuito da PumpPortal.
+Não precisa instalar nada além do Node. Os dados vêm **direto da blockchain da Solana**: o robô
+lê os eventos do programa da pump.fun (criação de moeda, compra e venda).
+
+### De onde vêm os dados
+
+- **Sem configurar nada:** usa o RPC público da Solana. É grátis, mas às vezes limita
+  ou cai. Se o painel ficar em "reconectando" com frequência, use a Helius.
+- **Recomendado: chave grátis da Helius.** Crie uma conta em https://helius.dev, copie a
+  API key e crie o arquivo `config.local.json` na pasta `robo-memecoin`:
+
+  ```json
+  { "HELIUS_API_KEY": "cole-sua-chave-aqui" }
+  ```
+
+  A chave grátis não exige SOL nem carteira. **Não compartilhe esse arquivo com ninguém.**
 
 ## Os 10 agentes da roda
 

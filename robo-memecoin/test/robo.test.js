@@ -119,3 +119,30 @@ test('motor: compra token saudável e vende quando o dev vende', () => {
     assert.equal(eng.pf.closed[0].reason, 'dev vendeu');
   } finally { eng.stop(); }
 });
+
+test('decodifica TradeEvent e CreateEvent da pump.fun', async () => {
+  const { createHash } = await import('node:crypto');
+  const { decodeEvent, base58 } = await import('../src/feed/solana.js');
+  const disc = (n) => createHash('sha256').update(`event:${n}`).digest().subarray(0, 8);
+  const key = (b) => Buffer.alloc(32, b);
+  const u64 = (n) => { const x = Buffer.alloc(8); x.writeBigUInt64LE(BigInt(n)); return x; };
+  const str = (s) => { const b = Buffer.from(s); const l = Buffer.alloc(4); l.writeUInt32LE(b.length); return Buffer.concat([l, b]); };
+
+  const trade = Buffer.concat([disc('TradeEvent'), key(7), u64(500_000_000), u64(17_000_000_000_000), Buffer.from([1]), key(9),
+    u64(1_700_000_000), u64(35_000_000_000), u64(920_000_000_000_000), Buffer.alloc(40)]);
+  const t = decodeEvent(trade.toString('base64'));
+  assert.equal(t.txType, 'buy');
+  assert.equal(t.mint, base58(key(7)));
+  assert.equal(t.traderPublicKey, base58(key(9)));
+  assert.equal(t.solAmount, 0.5);
+  assert.equal(t.tokenAmount, 17_000_000);
+  assert.ok(Math.abs(t.marketCapSol - (35 / 920_000_000) * 1e9) < 1e-9);
+
+  const create = Buffer.concat([disc('CreateEvent'), str('Gato'), str('GATO'), str('https://x'), key(1), key(2), key(3), Buffer.alloc(64)]);
+  const c = decodeEvent(create.toString('base64'));
+  assert.equal(c.txType, 'create');
+  assert.equal(c.symbol, 'GATO');
+  assert.equal(c.mint, base58(key(1)));
+  assert.equal(c.traderPublicKey, base58(key(3)));
+  assert.equal(base58(Buffer.from([0, 0, 1])), '112');
+});

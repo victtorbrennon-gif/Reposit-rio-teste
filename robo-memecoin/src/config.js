@@ -4,6 +4,11 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const defaults = {
   PORT: 3000,
+  // De onde vêm os dados ao vivo. Com HELIUS_API_KEY (grátis em helius.dev) usa a Helius;
+  // sem ela, usa o RPC público da Solana (grátis, mas pode cair ou limitar).
+  HELIUS_API_KEY: '',
+  RPC_WS_URL: 'wss://api.mainnet-beta.solana.com',
+
   START_BALANCE_SOL: 0.35,   // saldo fictício inicial (~US$50)
   STAKE_SOL: 0.02,           // quanto "compra" em cada operação
   MAX_OPEN: 5,               // máximo de posições abertas ao mesmo tempo
@@ -42,6 +47,7 @@ const config = {};
 for (const [k, v] of Object.entries(defaults)) {
   const raw = process.env[k] ?? local[k];
   if (raw === undefined) config[k] = v;
+  else if (typeof v === 'string') config[k] = String(raw);
   else if (typeof v === 'boolean') config[k] = raw === true || raw === 'true' || raw === '1';
   else config[k] = Number(raw);
 }

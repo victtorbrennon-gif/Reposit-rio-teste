@@ -5,7 +5,7 @@
 import { rmSync } from 'node:fs';
 import config from './src/config.js';
 import { Engine } from './src/engine.js';
-import { PumpPortalFeed } from './src/feed/pumpportal.js';
+import { SolanaLogsFeed } from './src/feed/solana.js';
 import { DemoFeed } from './src/feed/demo.js';
 import { startServer } from './src/server.js';
 
@@ -18,7 +18,14 @@ if (args.includes('--reset')) {
   console.log('Histórico apagado.');
 }
 
-const feed = (demo ? new DemoFeed() : new PumpPortalFeed()).start();
+function liveFeed() {
+  if (config.HELIUS_API_KEY) {
+    return new SolanaLogsFeed(`wss://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(config.HELIUS_API_KEY)}`, 'Helius');
+  }
+  return new SolanaLogsFeed(config.RPC_WS_URL, 'RPC público da Solana');
+}
+
+const feed = (demo ? new DemoFeed() : liveFeed()).start();
 const engine = new Engine(config, feed, { dataDir });
 startServer(engine, config.PORT);
 

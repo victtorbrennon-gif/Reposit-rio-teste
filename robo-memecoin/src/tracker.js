@@ -49,6 +49,8 @@ export function applyTrade(t, ev, now) {
   if (isBuy) {
     t.holders.set(who, prev + amount);
     t.buyVolSol += ev.solAmount || 0;
+    // no feed da blockchain a compra inicial do dev chega como um trade normal
+    if (who === t.dev && now - t.createdAt <= t.sniperWindowMs) t.devInitial += amount;
     if (who !== t.dev) {
       t.buyers.add(who);
       if (now - t.createdAt <= t.sniperWindowMs) t.snipers.add(who);
